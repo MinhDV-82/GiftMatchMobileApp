@@ -1,113 +1,91 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# GiftMatchMobileApp
 
-# Getting Started
+Ứng dụng di động **GiftMatch** xây dựng bằng **React Native 0.89** (TypeScript 6, New Architecture / Fabric), chuẩn bị cho phát hành **Apple App Store** và **Google Play Store**.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+- **Thiết kế Figma:** Page `0:1` (Design System 4 tầng token) & Page `4:2` (53 màn hình thuộc 12 luồng).
+- **Quản lý state:** Redux Toolkit (4 starter slice trong `src/store/`) + `AuthContext` (Keychain JWT, Guest mode, AI consent) + `UiContext` (NetInfo offline banner, Toast, Guest gate, Apple 5.1.2 AI consent modal).
+- **UI Kit:** Atomic Design System đầy đủ tại `src/components/{atoms,molecules,organisms,templates}/` + token tại `src/theme/`.
+- **Backend API Gateway:** `../gift-match-back-end` chạy trên cổng `:8080` (`/api/v1`).
 
-## Step 1: Start Metro
+---
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## 1. Yêu cầu môi trường
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Node.js** `>= 22.11.0`
+- **Android:** JDK 17 + Android Studio (Android SDK & Emulator hoặc điện thoại Android bật USB Debugging)
+- **iOS (chỉ trên macOS):** Xcode + Ruby Bundler + CocoaPods
+- **Backend:** Chạy stack Docker tại `../gift-match-back-end` sao cho API Gateway lắng nghe cổng `8080`.
 
-```sh
-# Using npm
-npm start
+---
 
-# OR using Yarn
-yarn start
+## 2. Cài đặt & Chạy ứng dụng
+
+```bash
+npm install --legacy-peer-deps
 ```
 
-## Step 2: Build and run your app
+Khởi động Metro Bundler ở terminal 1:
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+```bash
+npm start
+```
 
-### Android
+Ở terminal 2, chạy trên nền tảng tương ứng:
 
-```sh
-# Using npm
+```bash
+# Android
 npm run android
 
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
-
-```sh
-# Using npm
+# iOS (macOS - lần đầu hoặc sau khi thêm thư viện native)
+cd ios && bundle exec pod install && cd ..
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+---
 
-```sh
-npx react-native spm update
+## 3. Kết nối Backend `:8080` trên Máy ảo & Điện thoại thật
+
+Cấu hình nằm tại `src/config/api.ts` (`resolveApiBaseUrl`):
+
+| Thiết bị test | Cách hoạt động |
+|---|---|
+| **Android Emulator** | Tự dùng `http://10.0.2.2:8080/api/v1` |
+| **iOS Simulator** | Tự dùng `http://localhost:8080/api/v1` |
+| **Điện thoại thật (cùng Wi-Fi với máy chạy Metro + Backend)** | Tự lấy IP LAN từ Metro `scriptURL` -> `http://<IP_LAN>:8080/api/v1` (không cần sửa code) |
+| **Android thật cắm cáp USB** | Chạy `adb reverse tcp:8080 tcp:8080` (nếu cần trỏ về `localhost`) |
+| **Backend chạy ở máy khác trong nhóm** | Tạm điền IP vào `DEV_API_HOST` trong `src/config/api.ts` (không commit IP cá nhân lên Git) |
+
+---
+
+## 4. Phân chia thư mục làm việc nhóm (Chống đụng Git Merge Conflict)
+
+Mọi tuyến điều hướng trong `src/navigation/RootNavigator.tsx` và `src/navigation/MainTabNavigator.tsx` đã được nối sẵn tới đúng file màn hình. Khi làm tính năng, thành viên **chỉ cần sửa trong thư mục màn hình và slice mình phụ trách**:
+
+| Nhóm tính năng | Thư mục màn hình (`src/screens/...`) | Redux Slice (`src/store/...`) |
+|---|---|---|
+| Trang chủ & Kho quà | `src/screens/home/`, `src/screens/catalog/` | — |
+| Xác thực & Chào mừng | `src/screens/auth/` | — (`AuthContext`) |
+| Trợ lý GiGi AI | `src/screens/gigi/` | — |
+| Hồ sơ Người nhận (CRM) | `src/screens/recipients/` | `src/store/recipientSlice.ts` |
+| Wishlist & Chia sẻ công khai | `src/screens/wishlist/` | `src/store/wishlistSlice.ts` |
+| Lịch nhắc (Dương / Âm lịch) | `src/screens/events/` | `src/store/eventSlice.ts` |
+| Tiện ích, Gift Coin, Điểm danh, Vòng quay | `src/screens/wallet/` | `src/store/walletSlice.ts` |
+| Tài khoản, Bảo mật, Chặn, Xóa tài khoản | `src/screens/profile/` | — (`AuthContext`) |
+
+---
+
+## 5. Quy tắc code & Cổng kiểm tra trước khi Push
+
+Đọc đầy đủ tại [AGENTS.md](./AGENTS.md) và [docs/coding-and-ai-rules.md](./docs/coding-and-ai-rules.md). Tóm tắt nhanh:
+
+1. **0 comment** trong toàn bộ file `.ts`, `.tsx`, `.js`.
+2. **Dùng alias `@/...`** cho mọi import khác thư mục trong `src/` (cấm `../`).
+3. **Dùng `@/components` và `@/theme`**, cấm inline JSX style (`style={{ ... }}`), chỉ dùng font `Be Vietnam Pro` weight `400 / 500 / 600`.
+4. **Không đặt API key / secret trong code mobile** và **không đưa `VietQR`, `PayOS`, `VIP/PLUS/PRO`, `Voucher`, `Withdrawal`** vào bản v1.
+5. **Chạy 1 lệnh duy nhất trước khi commit / mở PR:**
+
+```bash
+npm run verify
 ```
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
-
-```sh
-npx react-native spm add --deintegrate
-```
-
-#### Using CocoaPods instead
-
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
-
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
-
-To switch an existing app from Swift Package Manager to CocoaPods, run:
-
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
-
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Lệnh trên chạy tuần tự: `tsc --noEmit` -> `eslint .` -> `node scripts/verify-rules.js` (quét AST 0 comment + 0 import `../`) -> `jest --watchAll=false`.

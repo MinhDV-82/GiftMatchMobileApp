@@ -1,0 +1,1 @@
+See [AGENTS.md](./AGENTS.md) for mandatory coding & AI-assisted development rules, and [docs/coding-and-ai-rules.md](./docs/coding-and-ai-rules.md) for examples, Store compliance checklist, and prompt templates.
