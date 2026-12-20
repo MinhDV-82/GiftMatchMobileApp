@@ -1,0 +1,51 @@
+import { colors } from './colors';
+import { radius, sizing } from './spacing';
+
+export const componentTokens = {
+  button: {
+    primaryBg: colors.primary,
+    primaryBgPressed: colors.primaryPressed,
+    primaryText: colors.textOnPrimary,
+    secondaryBg: colors.primarySoft,
+    secondaryText: colors.textBrand,
+    heightSm: sizing.controlSm,
+    heightMd: sizing.controlMd,
+    heightLg: sizing.controlLg,
+    radius: radius.md,
+  },
+  input: {
+    bg: colors.surfaceSubtle,
+    border: colors.borderSubtle,
+    borderFocus: colors.borderPrimary,
+    borderError: colors.borderError,
+    height: sizing.controlMd,
+    radius: radius.md,
+  },
+  chip: {
+    bgDefault: colors.surface,
+    bgSelected: colors.primarySoft,
+    textSelected: colors.textBrand,
+  },
+  card: {
+    bg: colors.surface,
+    border: colors.borderSubtle,
+    radius: radius.card,
+  },
+  navbarNotch: {
+    barBg: colors.surface,
+    barBorder: colors.borderSubtle,
+    fabBg: colors.primary,
+    tabActive: colors.textBrand,
+    tabInactive: colors.textSecondary,
+    barHeight: sizing.tabBarHeight,
+    fabSize: sizing.fabSize,
+  },
+  modal: {
+    bg: colors.surface,
+    scrim: colors.modalScrim,
+    radius: radius.modal,
+  },
+  sheet: {
+    radius: radius.sheet,
+  },
+} as const;

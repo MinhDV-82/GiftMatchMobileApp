@@ -1,9 +1,14 @@
 import { ViewStyle } from 'react-native';
 
-/**
- * GiftMatch Mobile Design System v4.0 — Elevation & Glow
- */
 export const shadows = {
+  subtle: {
+    shadowColor: '#23272D',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  } satisfies ViewStyle,
+
   card: {
     shadowColor: '#23272D',
     shadowOffset: { width: 0, height: 8 },
@@ -20,11 +25,27 @@ export const shadows = {
     elevation: 8,
   } satisfies ViewStyle,
 
+  modal: {
+    shadowColor: '#23272D',
+    shadowOffset: { width: 0, height: 24 },
+    shadowOpacity: 0.24,
+    shadowRadius: 48,
+    elevation: 16,
+  } satisfies ViewStyle,
+
   fabGlow: {
     shadowColor: '#EF6B5B',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.42,
     shadowRadius: 22,
     elevation: 10,
+  } satisfies ViewStyle,
+
+  mediaPill: {
+    shadowColor: '#23272D',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 3,
   } satisfies ViewStyle,
 } as const;

@@ -1,0 +1,235 @@
+import React from 'react';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import {
+  borderWidth,
+  colors,
+  defaultHitSlop,
+  radius,
+  spacing,
+} from '@/theme';
+import { AppText } from './AppText';
+import { Icon } from './Icon';
+
+export interface CheckboxProps {
+  checked: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  label?: string;
+  onChange: (val: boolean) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Checkbox({
+  checked,
+  indeterminate = false,
+  disabled = false,
+  label,
+  onChange,
+  style,
+}: CheckboxProps) {
+  const isOn = checked || indeterminate;
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{
+        checked: indeterminate ? 'mixed' : checked,
+        disabled,
+      }}
+      disabled={disabled}
+      hitSlop={defaultHitSlop}
+      onPress={() => onChange(!checked)}
+      style={[styles.row, disabled ? styles.disabled : undefined, style]}
+    >
+      <View
+        style={[
+          styles.checkBox,
+          isOn ? styles.checkBoxOn : styles.checkBoxOff,
+        ]}
+      >
+        {indeterminate ? (
+          <View style={styles.minusBar} />
+        ) : checked ? (
+          <Icon name="check" size={14} color="iconOnBrand" />
+        ) : null}
+      </View>
+      {label ? (
+        <AppText variant="body" color="textPrimary" style={styles.label}>
+          {label}
+        </AppText>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export interface RadioProps {
+  selected: boolean;
+  disabled?: boolean;
+  label?: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Radio({
+  selected,
+  disabled = false,
+  label,
+  onPress,
+  style,
+}: RadioProps) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      hitSlop={defaultHitSlop}
+      onPress={onPress}
+      style={[styles.row, disabled ? styles.disabled : undefined, style]}
+    >
+      <View
+        style={[
+          styles.radioOuter,
+          selected ? styles.radioOuterOn : styles.radioOuterOff,
+        ]}
+      >
+        {selected ? <View style={styles.radioDot} /> : null}
+      </View>
+      {label ? (
+        <AppText variant="body" color="textPrimary" style={styles.label}>
+          {label}
+        </AppText>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export interface ToggleSwitchProps {
+  value: boolean;
+  disabled?: boolean;
+  label?: string;
+  onChange: (val: boolean) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function ToggleSwitch({
+  value,
+  disabled = false,
+  label,
+  onChange,
+  style,
+}: ToggleSwitchProps) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      hitSlop={defaultHitSlop}
+      onPress={() => onChange(!value)}
+      style={[styles.row, disabled ? styles.disabled : undefined, style]}
+    >
+      {label ? (
+        <AppText variant="body" color="textPrimary" style={styles.label}>
+          {label}
+        </AppText>
+      ) : null}
+      <View
+        style={[styles.track, value ? styles.trackOn : styles.trackOff]}
+      >
+        <View
+          style={[styles.thumb, value ? styles.thumbOn : styles.thumbOff]}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[10],
+  },
+  label: {
+    flexShrink: 1,
+  },
+  disabled: {
+    opacity: 0.45,
+  },
+  checkBox: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.xs,
+    borderWidth: borderWidth.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBoxOff: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderControl,
+  },
+  checkBoxOn: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  minusBar: {
+    width: 10,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: colors.iconOnBrand,
+  },
+  radioOuter: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOuterOff: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderControl,
+  },
+  radioOuterOn: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  track: {
+    width: 46,
+    height: 26,
+    borderRadius: radius.pill,
+    padding: 3,
+    justifyContent: 'center',
+  },
+  trackOff: {
+    backgroundColor: colors.borderControl,
+    alignItems: 'flex-start',
+  },
+  trackOn: {
+    backgroundColor: colors.primary,
+    alignItems: 'flex-end',
+  },
+  thumb: {
+    width: 20,
+    height: 20,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  thumbOff: {
+    marginLeft: 0,
+  },
+  thumbOn: {
+    marginRight: 0,
+  },
+});

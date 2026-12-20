@@ -1,0 +1,144 @@
+import React from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { borderWidth, colors, sizing, spacing } from '@/theme';
+import { TopAppBar } from '@/components/organisms';
+
+export interface ScreenContainerProps {
+  children: React.ReactNode;
+  scroll?: boolean;
+  withBottomTabClearance?: boolean;
+  style?: StyleProp<ViewStyle>;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+}
+
+export function ScreenContainer({
+  children,
+  scroll = false,
+  withBottomTabClearance = true,
+  style,
+  contentContainerStyle,
+}: ScreenContainerProps) {
+  const insets = useSafeAreaInsets();
+  const bottomPad = withBottomTabClearance
+    ? insets.bottom + sizing.tabBarHeight + spacing[24]
+    : insets.bottom + spacing[16];
+  const topPadStyle: ViewStyle = { paddingTop: insets.top };
+  const bottomPadStyle: ViewStyle = { paddingBottom: bottomPad };
+
+  if (scroll) {
+    return (
+      <ScrollView
+        style={[styles.canvas, topPadStyle, style]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          bottomPadStyle,
+          contentContainerStyle,
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <View style={[styles.canvas, topPadStyle, bottomPadStyle, style]}>
+      {children}
+    </View>
+  );
+}
+
+export interface FormScreenTemplateProps {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  rightSlot?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function FormScreenTemplate({
+  title,
+  subtitle,
+  onBack,
+  rightSlot,
+  footer,
+  children,
+  style,
+}: FormScreenTemplateProps) {
+  const insets = useSafeAreaInsets();
+  const topPadStyle: ViewStyle = { paddingTop: insets.top };
+  const footerPadStyle: ViewStyle = {
+    paddingBottom: Math.max(insets.bottom, spacing[16]),
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.canvas, topPadStyle, style]}
+    >
+      <View style={styles.headerWrap}>
+        <TopAppBar
+          title={title}
+          subtitle={subtitle}
+          onBack={onBack}
+          rightSlot={rightSlot}
+        />
+      </View>
+
+      <ScrollView
+        style={styles.flex1}
+        contentContainerStyle={styles.formContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </ScrollView>
+
+      {footer ? (
+        <View style={[styles.footerWrap, footerPadStyle]}>{footer}</View>
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex1: {
+    flex: 1,
+  },
+  canvas: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.screenMargin,
+    paddingTop: spacing.md,
+    gap: spacing.md,
+  },
+  headerWrap: {
+    paddingHorizontal: spacing.screenMargin,
+  },
+  formContent: {
+    paddingHorizontal: spacing.screenMargin,
+    paddingTop: spacing[12],
+    paddingBottom: spacing[24],
+    gap: spacing[14],
+  },
+  footerWrap: {
+    paddingHorizontal: spacing.screenMargin,
+    paddingTop: spacing[12],
+    backgroundColor: colors.surface,
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.borderSubtle,
+  },
+});

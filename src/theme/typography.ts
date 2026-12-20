@@ -1,10 +1,5 @@
 import { Platform, TextStyle } from 'react-native';
 
-/**
- * GiftMatch Mobile Design System v4.0 — Typography
- * Font: Be Vietnam Pro (400 Regular · 500 Medium · 600 SemiBold)
- * Note: Avoid 700/800 weights to keep Vietnamese diacritics crisp.
- */
 export const fontFamily = {
   regular: Platform.select({
     ios: 'BeVietnamPro-Regular',
@@ -57,6 +52,13 @@ export const typography = {
     fontSize: 15,
     lineHeight: 20,
     fontWeight: '600',
+    letterSpacing: 0,
+  },
+  bodyLarge: {
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '400',
     letterSpacing: 0,
   },
   body: {

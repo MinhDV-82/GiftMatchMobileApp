@@ -1,54 +1,73 @@
-/**
- * GiftMatch Mobile Design System v4.0 — Color Tokens
- * Rule: 90% Canvas Cream & Surface White / 8% Coral / 2% Accent Gold
- * Light Mode Only · WCAG 2.2 AA Checked
- */
+import { primitives } from './primitives';
+
 export const colors = {
-  // Brand & Interactive (Coral)
-  primary: '#EF6B5B',
-  primaryPressed: '#D95D4C',
-  primaryText: '#B83B2D',
-  primarySoft: '#FFF5F3',
-  coral200: '#F2D8D2',
-  coral300: '#F2C7BF',
-  coral400: '#FF9486',
-  coral500: '#EF6B5B',
-  coral600: '#D95D4C',
-  coral750: '#B83B2D',
-  fabGradient: ['#FF8374', '#EF6B5B', '#DF5949'] as const,
+  canvas: primitives.cream50,
+  surface: primitives.neutral0,
+  surfaceSubtle: primitives.cream75,
+  surfaceMuted: primitives.cream100,
+  primary: primitives.coral500,
+  primaryPressed: primitives.coral600,
+  primarySoft: primitives.coral50,
+  coin: primitives.gold500,
+  coinSoft: primitives.gold100,
+  successSoft: primitives.green50,
+  warningSoft: primitives.amber50,
+  errorSoft: primitives.red50,
+  infoSoft: primitives.blue50,
 
-  // Accent (Gift Coin · GiGi Ribbon · Lunar Calendar)
-  coin: '#F2B544',
-  coinSoft: '#FEF6E4',
+  textPrimary: primitives.neutral900,
+  textSecondary: primitives.neutral500,
+  textMuted: primitives.neutral400,
+  textOnPrimary: primitives.neutral0,
+  textOnBrand: primitives.neutral0,
+  textBrand: primitives.coral750,
+  primaryText: primitives.coral750,
+  textCoin: primitives.gold800,
+  textSuccess: primitives.green700,
+  success: primitives.green700,
+  textWarning: primitives.amber700,
+  warning: primitives.amber700,
+  textError: primitives.red500,
+  error: primitives.red500,
+  textInfo: primitives.blue600,
+  info: primitives.blue600,
 
-  // Background & Surface (90% neutral base)
-  canvas: '#FCF9F2',
-  surface: '#FFFFFF',
-  surfaceMuted: '#F5EFE6',
-  cream150: '#EFEAE0',
+  borderSubtle: primitives.cream200,
+  borderControl: primitives.cream300,
+  borderPrimary: primitives.coral500,
+  borderFocus: primitives.coral500,
+  borderGold: primitives.gold500,
+  borderBrandSoft: primitives.coral200,
+  borderError: primitives.red500,
+  borderSuccess: primitives.green200,
 
-  // Borders
-  borderSubtle: '#ECE6DA',
-  borderControl: '#DFD7CA',
-  borderBrandSoft: '#F2D8D2',
-  borderFocus: '#EF6B5B',
+  iconPrimary: primitives.neutral900,
+  iconSecondary: primitives.neutral500,
+  iconBrand: primitives.coral500,
+  iconOnBrand: primitives.neutral0,
+  iconGold: primitives.gold500,
 
-  // Text & Icons
-  textPrimary: '#23272D',
-  textSecondary: '#5F6670',
-  textMuted: '#8C919C',
-  textOnBrand: '#FFFFFF',
-  iconPrimary: '#23272D',
-  iconSecondary: '#5F6670',
-  iconOnBrand: '#FFFFFF',
+  glassSurface: '#FFFDF9',
+  glassNestedPill: '#FFF2EE',
+  glassTabActive: primitives.coral600,
+  glassTabInactive: primitives.neutral650,
+  glassBorderSpecular: primitives.neutral0,
+  orbGigiFill: primitives.coral500,
+  ambientHeroPeach: '#FDD4C6',
+  ambientHeroGold: '#FDF0CE',
 
-  // Semantic
-  success: '#15803D',
-  error: '#C23E24',
-  errorSoft: '#FCE8E2',
-
-  // Overlays
+  modalScrim: 'rgba(35, 39, 45, 0.45)',
   scrim: 'rgba(35, 39, 45, 0.45)',
+  teaserScrim: 'rgba(252, 249, 242, 0.25)',
+
+  coral200: primitives.coral200,
+  coral300: primitives.coral300,
+  coral400: primitives.coral400,
+  coral500: primitives.coral500,
+  coral600: primitives.coral600,
+  coral750: primitives.coral750,
+  cream150: primitives.cream150,
+  fabGradient: ['#FF8374', '#EF6B5B', '#DF5949'] as const,
 } as const;
 
 export type ColorToken = keyof typeof colors;

@@ -3,9 +3,6 @@ import { colors } from './colors';
 import { shadows } from './shadows';
 import { borderWidth, radius, spacing } from './spacing';
 
-/**
- * Reusable base StyleSheet primitives for screens & components.
- */
 export const baseStyles = StyleSheet.create({
   flex1: {
     flex: 1,
@@ -40,6 +37,13 @@ export const baseStyles = StyleSheet.create({
     borderColor: colors.borderSubtle,
     padding: spacing.cardPad,
     ...shadows.card,
+  },
+  cardSubtle: {
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radius.card,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderSubtle,
+    padding: spacing.cardPad,
   },
   cardMuted: {
     backgroundColor: colors.surfaceMuted,
