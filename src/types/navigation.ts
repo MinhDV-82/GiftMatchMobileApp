@@ -1,0 +1,31 @@
+export type MainTabName = 'Home' | 'Recipients' | 'Events' | 'Discover';
+
+export type RootStackParamList = {
+  MainTabs: { tab?: MainTabName } | undefined;
+  Onboarding: undefined;
+  Login: { redirectNote?: string } | undefined;
+  Register: undefined;
+  ForgotPassword: { email?: string } | undefined;
+  ResetPassword: { hash: string; email?: string };
+  ResetExpired: { email?: string } | undefined;
+  OtpVerify: { email: string };
+  GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
+  GigiResults: { sessionId: number };
+  GigiHistory: undefined;
+  Catalog: { keyword?: string; tag?: string } | undefined;
+  ProductDetail: { productId: number; matchScore?: number };
+  RecipientDetail: { recipientId: number };
+  RecipientForm: { recipientId?: number } | undefined;
+  WishlistManage: undefined;
+  WishlistPublic: { token: string };
+  Wallet: undefined;
+  DailyCheckin: undefined;
+  LuckySpin: undefined;
+  Profile: undefined;
+  ProfileEdit: undefined;
+  ChangePassword: undefined;
+  PrivacyTerms: { tab?: 'privacy' | 'terms' } | undefined;
+  BlockedUsers: undefined;
+  DeleteAccount: undefined;
+  DeleteAccountSuccess: undefined;
+};

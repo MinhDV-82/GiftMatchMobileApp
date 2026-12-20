@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { BottomTabBar, MainTabKey } from '../components';
-import {
-  DiscoverScreen,
-  EventsScreen,
-  GiGiModal,
-  HomeScreen,
-  RecipientsScreen,
-} from '../screens';
-import { baseStyles } from '../theme';
+import { BottomTabBar, MainTabKey } from '@/components';
+import { useUi } from '@/context';
+import { EventsScreen } from '@/screens/events/EventsScreen';
+import { HomeScreen } from '@/screens/home/HomeScreen';
+import { RecipientsScreen } from '@/screens/recipients/RecipientsScreen';
+import { DiscoverScreen } from '@/screens/wallet/DiscoverScreen';
+import { baseStyles } from '@/theme';
 
 export function MainTabNavigator() {
   const [activeTab, setActiveTab] = useState<MainTabKey>('Home');
-  const [gigiVisible, setGigiVisible] = useState(false);
+  const { openGigi } = useUi();
 
   const renderScreen = () => {
     switch (activeTab) {
@@ -34,12 +32,7 @@ export function MainTabNavigator() {
       <BottomTabBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onPressGiGi={() => setGigiVisible(true)}
-      />
-
-      <GiGiModal
-        visible={gigiVisible}
-        onClose={() => setGigiVisible(false)}
+        onPressGiGi={() => openGigi()}
       />
     </View>
   );

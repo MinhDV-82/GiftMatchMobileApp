@@ -1,13 +1,13 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, ScreenContainer } from '../components';
+import { AppText, ScreenContainer } from '@/components';
 
-export function HomeScreen() {
+export function EventsScreen() {
   return (
     <ScreenContainer>
       <View style={styles.center}>
         <AppText variant="h1Screen" color="textPrimary">
-          Xin chào - Trang chủ
+          Xin chào - Lịch nhắc
         </AppText>
       </View>
     </ScreenContainer>
