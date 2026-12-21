@@ -33,6 +33,7 @@ export interface ListRowProps {
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   showChevron?: boolean;
+  flush?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -46,6 +47,7 @@ export function ListRow({
   leftSlot,
   rightSlot,
   showChevron,
+  flush = false,
   onPress,
   style,
 }: ListRowProps) {
@@ -63,7 +65,7 @@ export function ListRow({
       : 'textSecondary';
 
   const body = (
-    <View style={[styles.rowBox, style]}>
+    <View style={[styles.rowBox, flush ? styles.rowFlush : undefined, style]}>
       {leftSlot ? (
         leftSlot
       ) : leftIcon ? (
@@ -280,11 +282,16 @@ export function CoinStreakCard({
         <AppText variant="bodySemibold" color="textPrimary" numberOfLines={1}>
           {checkedIn ? 'Đã điểm danh' : 'Điểm danh'}
         </AppText>
-        <AppText variant="caption" color="textBrand" tabularNums numberOfLines={1}>
+        <AppText
+          variant="caption"
+          color="textBrand"
+          tabularNums
+          numberOfLines={1}
+        >
           {subText}
         </AppText>
       </View>
-      <Icon2D name="diemDanh" size="sm" />
+      <Icon2D name="diemDanh" size={30} />
     </View>
   );
 
@@ -317,6 +324,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
+  },
+  rowFlush: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
   },
   rowIconWrap: {
     width: 36,
@@ -394,8 +406,9 @@ const styles = StyleSheet.create({
   streakCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[10],
-    padding: spacing[12],
+    gap: spacing[6],
+    paddingVertical: spacing[10],
+    paddingHorizontal: spacing[10],
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: borderWidth.hairline,

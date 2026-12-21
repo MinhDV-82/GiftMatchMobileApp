@@ -28,6 +28,9 @@ export interface ConfirmModalProps {
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  iconSlot?: React.ReactNode;
+  stackedActions?: boolean;
+  children?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -40,9 +43,18 @@ export function ConfirmModal({
   cancelLabel = 'Hủy',
   destructive = false,
   loading = false,
+  iconSlot,
+  stackedActions = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  if (!visible) {
+    return null;
+  }
+
+  const centered = Boolean(iconSlot || stackedActions);
+
   return (
     <Modal
       visible={visible}
@@ -52,30 +64,62 @@ export function ConfirmModal({
     >
       <View style={styles.modalBackdrop}>
         <View style={styles.modalCard}>
-          <AppText variant="h2Section" color="textPrimary">
+          {iconSlot ? <View style={styles.modalIcon}>{iconSlot}</View> : null}
+          <AppText
+            variant="h2Section"
+            color="textPrimary"
+            align={centered ? 'center' : 'left'}
+          >
             {title}
           </AppText>
-          <AppText variant="body" color="textSecondary">
+          <AppText
+            variant="bodyCompact"
+            color="textSecondary"
+            align={centered ? 'center' : 'left'}
+            tabularNums
+          >
             {message}
           </AppText>
-          <View style={styles.modalActions}>
-            <Button
-              label={cancelLabel}
-              variant="outline"
-              size="md"
-              onPress={onCancel}
-              disabled={loading}
-              style={styles.flex1}
-            />
-            <Button
-              label={confirmLabel}
-              variant={destructive ? 'destructive' : 'primary'}
-              size="md"
-              loading={loading}
-              onPress={onConfirm}
-              style={styles.flex1}
-            />
-          </View>
+          {children}
+          {stackedActions ? (
+            <View style={styles.stackedActions}>
+              <Button
+                label={confirmLabel}
+                variant={destructive ? 'destructive' : 'primary'}
+                size="md"
+                fullWidth
+                loading={loading}
+                onPress={onConfirm}
+              />
+              <Button
+                label={cancelLabel}
+                variant="outline"
+                size="md"
+                fullWidth
+                disabled={loading}
+                onPress={onCancel}
+              />
+            </View>
+          ) : (
+            <View style={styles.modalActions}>
+              <Button
+                label={cancelLabel}
+                variant="outline"
+                size="md"
+                onPress={onCancel}
+                disabled={loading}
+                style={styles.flex1}
+              />
+              <Button
+                label={confirmLabel}
+                variant={destructive ? 'destructive' : 'primary'}
+                size="md"
+                loading={loading}
+                onPress={onConfirm}
+                style={styles.flex1}
+              />
+            </View>
+          )}
         </View>
       </View>
     </Modal>
@@ -216,12 +260,19 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
     padding: spacing.modalPad,
-    gap: spacing[14],
+    gap: spacing[12],
     ...shadows.modal,
+  },
+  modalIcon: {
+    alignItems: 'center',
   },
   modalActions: {
     flexDirection: 'row',
     gap: spacing[10],
+    marginTop: spacing[4],
+  },
+  stackedActions: {
+    gap: spacing[8],
     marginTop: spacing[4],
   },
   sheetBackdrop: {

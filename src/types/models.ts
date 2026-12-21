@@ -150,15 +150,21 @@ export interface MatchingRec {
   affiliateUrl: string | null;
   merchantSource: string | null;
   totalScore: number;
+  matchScore?: number;
   reasonSummary?: string | null;
+  matchReasons?: string[];
+  meaningStatement?: string | null;
+  tierMatched?: string | null;
+  rankOrder?: number;
   scoreBreakdown?: Array<{ label: string; score: number }>;
 }
 
 export interface MatchingSession {
-  id: number;
+  id: string | number;
   status: string;
   recipientId?: number | null;
   occasion?: string | null;
+  occasionSlug?: string | null;
   budgetMin?: number | null;
   budgetMax?: number | null;
   prompt?: string | null;
@@ -253,7 +259,7 @@ export interface WalletInfo {
 }
 
 export interface CoinLedgerItem {
-  id: number;
+  id: number | string;
   type: 'CREDIT' | 'DEBIT';
   amount: number;
   balanceAfter?: number;
@@ -267,6 +273,8 @@ export interface CheckinStatus {
   currentStreak: number;
   todayRewardCoin: number;
   checkedDays?: string[];
+  coinBalance?: number;
+  nextRewardCoins?: number;
 }
 
 export interface LuckySpinReward {

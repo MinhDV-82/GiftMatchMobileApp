@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { BottomTabBar, MainTabKey } from '@/components';
 import { useUi } from '@/context';
 import { EventsScreen } from '@/screens/events/EventsScreen';
@@ -22,12 +22,36 @@ export function MainTabNavigator({ route }: MainTabProps) {
     route?.params?.tab ?? 'Home',
   );
   const { openGigi } = useUi();
+  const fadeVal = useRef(new Animated.Value(1)).current;
+  const prevTabRef = useRef<MainTabKey>(activeTab);
 
   useEffect(() => {
     if (route?.params?.tab) {
       setActiveTab(route.params.tab);
     }
-  }, [route?.params?.tab]);
+  }, [route?.params]);
+
+  useEffect(() => {
+    if (prevTabRef.current === activeTab) {
+      return;
+    }
+    prevTabRef.current = activeTab;
+    fadeVal.setValue(0);
+    const anim = Animated.timing(fadeVal, {
+      toValue: 1,
+      duration: 160,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [activeTab, fadeVal]);
+
+  const fadeStyle = {
+    opacity: fadeVal,
+  };
 
   const renderScreen = () => {
     switch (activeTab) {
@@ -38,13 +62,15 @@ export function MainTabNavigator({ route }: MainTabProps) {
       case 'Events':
         return <EventsScreen />;
       case 'Discover':
-        return <DiscoverScreen />;
+        return <DiscoverScreen onSwitchTab={setActiveTab} />;
     }
   };
 
   return (
     <View style={baseStyles.screenCanvas}>
-      {renderScreen()}
+      <Animated.View style={[styles.content, fadeStyle]}>
+        {renderScreen()}
+      </Animated.View>
 
       <BottomTabBar
         activeTab={activeTab}
@@ -54,3 +80,9 @@ export function MainTabNavigator({ route }: MainTabProps) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    flex: 1,
+  },
+});

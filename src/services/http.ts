@@ -7,7 +7,13 @@ export interface ApiReqOpts {
   method?: string;
   body?: unknown;
   auth?: boolean;
+  optionalAuth?: boolean;
   headers?: Record<string, string>;
+}
+
+export interface ApiMetaRes<T> {
+  data: T;
+  meta?: Record<string, unknown>;
 }
 
 export type QueryParams = Record<
@@ -52,6 +58,40 @@ function unwrapEnvelope<T>(raw: unknown): T {
     }
   }
   return raw as T;
+}
+
+function unwrapEnvelopeWithMeta<T>(raw: unknown): ApiMetaRes<T> {
+  if (
+    raw !== null &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    'data' in raw
+  ) {
+    const wrapped = raw as { data?: T; meta?: Record<string, unknown> };
+    return {
+      data: (wrapped.data !== undefined ? wrapped.data : raw) as T,
+      ...(wrapped.meta && typeof wrapped.meta === 'object'
+        ? { meta: wrapped.meta }
+        : {}),
+    };
+  }
+  return { data: raw as T };
+}
+
+function hasAuthHeader(headers: Record<string, string>): boolean {
+  return Boolean(headers.Authorization || headers.authorization);
+}
+
+function stripAuthHeader(
+  headers: Record<string, string>,
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(headers)) {
+    if (k.toLowerCase() !== 'authorization') {
+      next[k] = v;
+    }
+  }
+  return next;
 }
 
 async function parseResponseBody(res: Response): Promise<unknown> {
@@ -127,10 +167,7 @@ async function sendFetch(
   }
 }
 
-export async function apiReq<T>(
-  path: string,
-  opts?: ApiReqOpts,
-): Promise<T> {
+async function executeReq(path: string, opts?: ApiReqOpts): Promise<unknown> {
   const method = opts?.method ?? 'GET';
   const useAuth = opts?.auth !== false;
   const headers: Record<string, string> = {
@@ -139,27 +176,28 @@ export async function apiReq<T>(
     ...(opts?.headers ?? {}),
   };
 
-  if (useAuth && !headers.Authorization) {
+  if (useAuth && !hasAuthHeader(headers)) {
     const tok = await getTokens();
     if (tok?.token) {
       headers.Authorization = `Bearer ${tok.token}`;
     }
   }
 
+  const hadAuth = hasAuthHeader(headers);
   const url = buildUrl(path);
   let res = await sendFetch(url, method, headers, opts?.body);
 
-  if (res.status === 401 && useAuth) {
+  if (res.status === 401 && useAuth && hadAuth) {
     const nextToken = await refreshAccessToken();
     if (nextToken) {
       const retryHeaders: Record<string, string> = {
-        ...headers,
+        ...stripAuthHeader(headers),
         Authorization: `Bearer ${nextToken}`,
       };
       res = await sendFetch(url, method, retryHeaders, opts?.body);
-    } else {
-      const errBody = await parseResponseBody(res);
-      throw parseApiErr(errBody, res.status);
+    }
+    if (res.status === 401 && opts?.optionalAuth) {
+      res = await sendFetch(url, method, stripAuthHeader(headers), opts?.body);
     }
   }
 
@@ -167,5 +205,21 @@ export async function apiReq<T>(
   if (!res.ok) {
     throw parseApiErr(raw, res.status);
   }
+  return raw;
+}
+
+export async function apiReq<T>(
+  path: string,
+  opts?: ApiReqOpts,
+): Promise<T> {
+  const raw = await executeReq(path, opts);
   return unwrapEnvelope<T>(raw);
+}
+
+export async function apiReqWithMeta<T>(
+  path: string,
+  opts?: ApiReqOpts,
+): Promise<ApiMetaRes<T>> {
+  const raw = await executeReq(path, opts);
+  return unwrapEnvelopeWithMeta<T>(raw);
 }

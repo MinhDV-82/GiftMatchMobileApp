@@ -291,7 +291,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
     let targetUrl = item.affiliateUrl ?? '';
     try {
       const res = await trackAffiliateClick(item.id, {
-        recipientId: targetRec?.id,
+        ...(recipientId && recipientId > 0 ? { recipientId } : {}),
         sourceScreen: 'PRODUCT_DETAIL',
       });
       targetUrl = res.redirectUrl || res.affiliateUrl || res.url || targetUrl;

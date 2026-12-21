@@ -19,6 +19,7 @@ import {
   Avatar,
   Badge,
   Chip,
+  Divider,
   Icon,
   Icon2D,
   IconButton,
@@ -261,10 +262,13 @@ export function RecipientCard({
 
 export interface EventCardProps {
   title: string;
-  dateText: string;
+  dateText?: string;
   lunarText?: string;
-  daysLeftText: string;
+  daysLeftText?: string;
   recipientName?: string;
+  elevated?: boolean;
+  rightSlot?: React.ReactNode;
+  footerSlot?: React.ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -275,27 +279,53 @@ export function EventCard({
   lunarText,
   daysLeftText,
   recipientName,
+  elevated = true,
+  rightSlot,
+  footerSlot,
   onPress,
   style,
 }: EventCardProps) {
   return (
-    <Card onPress={onPress} style={[styles.eventCard, style]}>
-      <Icon2D name="lichAmDuong" size="md" />
-      <View style={styles.flex1}>
-        <AppText variant="titleCard" color="textPrimary" numberOfLines={1}>
-          {title}
-        </AppText>
-        <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-          {dateText}
-          {lunarText ? ` · ${lunarText}` : ''}
-        </AppText>
-        {recipientName ? (
-          <AppText variant="micro" color="textMuted" numberOfLines={1}>
-            Người nhận: {recipientName}
+    <Card
+      elevated={elevated}
+      onPress={onPress}
+      style={[styles.eventCard, style]}
+    >
+      <View style={styles.eventMainRow}>
+        <Icon2D name="lichAmDuong" size="sm" />
+        <View style={styles.eventTextCol}>
+          <AppText variant="titleNav" color="textPrimary" numberOfLines={2}>
+            {title}
           </AppText>
+          {dateText ? (
+            <AppText
+              variant="caption"
+              color="textSecondary"
+              tabularNums
+              numberOfLines={1}
+            >
+              {dateText}
+              {lunarText ? ` · ${lunarText}` : ''}
+            </AppText>
+          ) : null}
+          {recipientName ? (
+            <AppText variant="micro" color="textMuted" numberOfLines={1}>
+              Người nhận: {recipientName}
+            </AppText>
+          ) : null}
+        </View>
+        {rightSlot ? (
+          rightSlot
+        ) : daysLeftText ? (
+          <Badge label={daysLeftText} tone="coin" />
         ) : null}
       </View>
-      <Badge label={daysLeftText} tone="coin" />
+      {footerSlot ? (
+        <>
+          <Divider />
+          {footerSlot}
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -596,9 +626,16 @@ const styles = StyleSheet.create({
     gap: spacing[6],
   },
   eventCard: {
+    gap: spacing[12],
+  },
+  eventMainRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[12],
+  },
+  eventTextCol: {
+    flex: 1,
+    gap: spacing[2],
   },
   scoreCard: {
     gap: spacing[12],

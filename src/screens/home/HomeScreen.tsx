@@ -90,17 +90,40 @@ function getNextHoliday() {
 
 function mapRelToSlug(rel?: string | null): string {
   const txt = (rel ?? '').toLowerCase();
-  if (txt.includes('mẹ') || txt.includes('me') || txt.includes('mother')) {
+  if (
+    txt.includes('sếp') ||
+    txt.includes('sep') ||
+    txt.includes('boss') ||
+    txt.includes('cap-tren') ||
+    txt.includes('cấp trên')
+  ) {
+    return 'boss';
+  }
+  if (
+    txt.includes('mẹ') ||
+    txt.includes('mother') ||
+    /(^|[\s_-])me($|[\s_-])/.test(txt)
+  ) {
     return 'mother';
   }
-  if (txt.includes('bố') || txt.includes('bo') || txt.includes('cha')) {
+  if (
+    txt.includes('bố') ||
+    txt.includes('cha') ||
+    txt.includes('father') ||
+    /(^|[\s_-])bo($|[\s_-])/.test(txt)
+  ) {
     return 'father';
   }
-  if (txt.includes('người yêu') || txt.includes('vợ') || txt.includes('partner')) {
+  if (
+    txt.includes('người yêu') ||
+    txt.includes('nguoi-yeu') ||
+    txt.includes('vợ') ||
+    txt.includes('vo-chong') ||
+    txt.includes('chồng') ||
+    txt.includes('lover') ||
+    txt.includes('partner')
+  ) {
     return 'partner';
-  }
-  if (txt.includes('sếp') || txt.includes('sep') || txt.includes('boss')) {
-    return 'boss';
   }
   return 'friend';
 }
@@ -128,6 +151,7 @@ function collectHomeProducts(data: DiscoveryHomeRes | null): GiftProduct[] {
     ...(data.featuredDeals ?? []),
     ...(data.trendingProducts ?? []),
     ...(data.dailyGiftIdeas ?? []),
+    ...(data.under100kCollection ?? []),
     ...(data.under500kCollection ?? []),
     ...(data.heroProduct ? [data.heroProduct] : []),
     ...(data.products ?? []),
@@ -180,10 +204,14 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
       }
 
       if (user) {
+        const evReq =
+          user.id > 0
+            ? getUpcomingEvents({ userId: user.id })
+            : Promise.resolve([]);
         const [wRes, rRes, eRes, wlRes] = await Promise.allSettled([
           getWallet(),
           getRecipients(),
-          getUpcomingEvents(),
+          evReq,
           getMyWishlist(),
         ]);
         if (wRes.status === 'fulfilled' && wRes.value) {
@@ -234,7 +262,14 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
       return sub.length > 0 ? sub : allProds;
     }
     if (chipKey === 'partner') {
-      const sub = allProds.filter(p => getTagSlugList(p).includes('partner'));
+      const sub = allProds.filter(p => {
+        const slugs = getTagSlugList(p);
+        return (
+          slugs.includes('partner') ||
+          slugs.includes('nguoi-yeu') ||
+          slugs.includes('vo-chong')
+        );
+      });
       return sub.length > 0 ? sub : allProds;
     }
     return allProds;
@@ -528,6 +563,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
             message={err}
             actionLabel="Thử lại"
             onAction={() => getData(false)}
+            style={styles.errState}
           />
         ) : (
           <View style={styles.feedGap}>
@@ -540,7 +576,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
                 badgeLabel={
                   hasRec
                     ? `✦ Hợp nhất cho ${firstRecName} · 96%`
-                    : `✦ ${homeData?.todaysMeaning?.title || 'Quà ý nghĩa hôm nay'}`
+                    : `✦ ${(homeData?.todaysMeaning?.title || 'Quà ý nghĩa hôm nay').replace(/^Ý nghĩa hôm nay:\s*/i, '')}`
                 }
                 badgeTone="brand"
                 quote={`“${spotItem.customMeaningText || homeData?.todaysMeaning?.quote || 'Món quà nhỏ trao đúng lúc luôn ấm áp.'}”`}
@@ -602,16 +638,16 @@ const styles = StyleSheet.create({
   },
   heroMascot: {
     position: 'absolute',
-    right: -4,
-    top: 2,
-    width: 136,
-    height: 142,
+    right: -10,
+    top: 4,
+    width: 120,
+    height: 126,
   },
   heroBody: {
     gap: spacing[8],
   },
   heroTitle: {
-    maxWidth: '72%',
+    maxWidth: '58%',
   },
   promptRow: {
     flexDirection: 'row',
@@ -672,6 +708,9 @@ const styles = StyleSheet.create({
   },
   feedGap: {
     gap: spacing[10],
+  },
+  errState: {
+    paddingVertical: spacing[12],
   },
   gridWrap: {
     flexDirection: 'row',

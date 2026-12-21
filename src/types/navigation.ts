@@ -10,7 +10,7 @@ export type RootStackParamList = {
   ResetExpired: { email?: string } | undefined;
   OtpVerify: { email: string };
   GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
-  GigiResults: { sessionId: number };
+  GigiResults: { sessionId: string | number };
   GigiHistory: undefined;
   Catalog:
     | {

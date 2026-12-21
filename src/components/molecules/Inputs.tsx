@@ -24,6 +24,7 @@ export interface InputProps extends TextInputProps {
   helperText?: string;
   error?: string;
   readOnly?: boolean;
+  passwordToggle?: boolean;
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
@@ -34,16 +35,19 @@ export function Input({
   helperText,
   error,
   readOnly = false,
+  passwordToggle = false,
   leftSlot,
   rightSlot,
   containerStyle,
   style,
   editable = true,
+  secureTextEntry,
   onFocus,
   onBlur,
   ...rest
 }: InputProps) {
   const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const canEdit = editable && !readOnly;
 
   const bdClr = error
@@ -56,6 +60,24 @@ export function Input({
     borderColor: bdClr,
     borderWidth: focused || error ? borderWidth.focus : borderWidth.hairline,
   };
+
+  const endSlot = rightSlot ? (
+    rightSlot
+  ) : passwordToggle ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'}
+      hitSlop={defaultHitSlop}
+      disabled={!canEdit}
+      onPress={() => setHidden(prev => !prev)}
+    >
+      <Icon
+        name={hidden ? 'eye' : 'eyeOff'}
+        size="sm"
+        color="iconSecondary"
+      />
+    </Pressable>
+  ) : null;
 
   return (
     <View style={[styles.wrap, containerStyle]}>
@@ -76,6 +98,7 @@ export function Input({
         {leftSlot ? <View style={styles.slot}>{leftSlot}</View> : null}
         <TextInput
           editable={canEdit}
+          secureTextEntry={passwordToggle ? hidden : secureTextEntry}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, style]}
           onFocus={e => {
@@ -88,7 +111,7 @@ export function Input({
           }}
           {...rest}
         />
-        {rightSlot ? <View style={styles.slot}>{rightSlot}</View> : null}
+        {endSlot ? <View style={styles.slot}>{endSlot}</View> : null}
       </View>
 
       {error ? (

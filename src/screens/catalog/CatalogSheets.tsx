@@ -181,6 +181,30 @@ export function getMeaningSlugList(item: GiftProduct): string[] {
   return out;
 }
 
+const REC_ALIASES: Record<string, string[]> = {
+  mother: ['mother', 'me'],
+  me: ['me', 'mother'],
+  father: ['father', 'bo'],
+  bo: ['bo', 'father'],
+  partner: ['partner', 'nguoi-yeu', 'vo-chong'],
+  'nguoi-yeu': ['nguoi-yeu', 'partner', 'vo-chong'],
+  'vo-chong': ['vo-chong', 'nguoi-yeu', 'partner'],
+  boss: ['boss', 'sep', 'cap-tren'],
+  sep: ['sep', 'boss', 'cap-tren'],
+  friend: ['friend', 'ban-be', 'dong-nghiep'],
+  'ban-be': ['ban-be', 'friend', 'dong-nghiep'],
+};
+
+const OCC_ALIASES: Record<string, string[]> = {
+  'le-tet': ['tet', 'le-tet', 'giang-sinh'],
+  tet: ['tet', 'le-tet'],
+};
+
+function matchesAny(list: string[], key: string, map: Record<string, string[]>): boolean {
+  const candidates = map[key] ?? [key];
+  return candidates.some(slug => list.includes(slug));
+}
+
 export function filterLocalList(
   items: GiftProduct[],
   f: FilterVal,
@@ -202,7 +226,7 @@ export function filterLocalList(
     }
     const tags = getTagSlugList(item);
     const meanings = getMeaningSlugList(item);
-    if (f.recipient && tags.length > 0 && !tags.includes(f.recipient)) {
+    if (f.recipient && tags.length > 0 && !matchesAny(tags, f.recipient, REC_ALIASES)) {
       return false;
     }
     if (f.tag && tags.length > 0 && !tags.includes(f.tag)) {
@@ -211,10 +235,11 @@ export function filterLocalList(
     if (f.meaning && meanings.length > 0 && !meanings.includes(f.meaning)) {
       return false;
     }
-    if (f.occasion === 'sinh-nhat' && tags.length > 0 && !tags.includes('sinh-nhat')) {
-      return false;
-    }
-    if (f.occasion === 'cam-on' && meanings.length > 0 && !meanings.includes('biet-on')) {
+    if (f.occasion === 'cam-on') {
+      if (meanings.length > 0 && !meanings.includes('biet-on')) {
+        return false;
+      }
+    } else if (f.occasion && tags.length > 0 && !matchesAny(tags, f.occasion, OCC_ALIASES)) {
       return false;
     }
     if (q) {

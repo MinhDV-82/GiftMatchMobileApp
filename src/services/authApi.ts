@@ -4,14 +4,14 @@ import { apiReq } from './http';
 export interface EmailLoginPayload {
   email: string;
   password: string;
+  referralCode?: string;
 }
 
 export interface EmailRegisterPayload {
   email: string;
   password: string;
-  fullName?: string;
-  firstName?: string;
-  lastName?: string;
+  fullName: string;
+  referralCode?: string;
 }
 
 export interface VerifyOtpPayload {
@@ -28,8 +28,7 @@ export interface ForgotPasswordPayload {
 }
 
 export interface ResetPasswordPayload {
-  hash?: string;
-  token?: string;
+  hash: string;
   password: string;
 }
 
@@ -37,13 +36,22 @@ export interface GoogleLoginPayload {
   idToken?: string;
   code?: string;
   redirectUri?: string;
+  codeVerifier?: string;
+  referralCode?: string;
 }
 
 export interface AppleLoginPayload {
   identityToken: string;
-  authorizationCode?: string;
+  firstName?: string;
+  lastName?: string;
   fullName?: string;
-  email?: string;
+  referralCode?: string;
+}
+
+export interface DeleteAccountRes {
+  deleted?: boolean;
+  userId?: number;
+  deletedAt?: string;
 }
 
 export interface DeleteAccountPayload {
@@ -139,8 +147,8 @@ export function logout(): Promise<void> {
 
 export function deleteAccountPermanent(
   payload?: DeleteAccountPayload,
-): Promise<void> {
-  return apiReq<void>('/auth/account', {
+): Promise<DeleteAccountRes | void> {
+  return apiReq<DeleteAccountRes | void>('/auth/account', {
     method: 'DELETE',
     body: payload ?? {},
   });

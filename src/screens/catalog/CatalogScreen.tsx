@@ -156,15 +156,12 @@ export function CatalogScreen({ navigation, route }: Props) {
         if (filter.merchantSource) {
           query.merchantSource = filter.merchantSource;
         }
-        if (filter.occasion === 'sinh-nhat') {
-          query.occasion = 'sinh-nhat';
-        } else if (filter.occasion === 'cam-on') {
+        if (filter.occasion === 'cam-on') {
           query.meaning = filter.meaning ? `${filter.meaning},biet-on` : 'biet-on';
-        } else if (filter.occasion && !query.q) {
-          const occ = OCCASION_OPTS.find(o => o.key === filter.occasion);
-          if (occ) {
-            query.q = occ.label;
-          }
+        } else if (filter.occasion === 'le-tet') {
+          query.occasion = 'tet';
+        } else if (filter.occasion) {
+          query.occasion = filter.occasion;
         }
         if (filter.meaning && !query.meaning) {
           query.meaning = filter.meaning;

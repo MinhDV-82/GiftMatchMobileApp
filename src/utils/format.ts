@@ -128,6 +128,10 @@ function toStringRecord(val: unknown): Record<string, string> | undefined {
 export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
+    const nestedErr =
+      obj.error && typeof obj.error === 'object' && !Array.isArray(obj.error)
+        ? (obj.error as Record<string, unknown>)
+        : undefined;
     const status =
       typeof obj.status === 'number'
         ? obj.status
@@ -135,7 +139,9 @@ export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
         ? obj.statusCode
         : fallbackStatus;
     const errorCode =
-      typeof obj.errorCode === 'string' && obj.errorCode
+      typeof nestedErr?.errorCode === 'string' && nestedErr.errorCode
+        ? nestedErr.errorCode
+        : typeof obj.errorCode === 'string' && obj.errorCode
         ? obj.errorCode
         : typeof obj.code === 'string' && obj.code
         ? obj.code
@@ -143,18 +149,27 @@ export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
         ? obj.error
         : 'UNKNOWN_ERROR';
     let message = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
-    if (typeof obj.message === 'string' && obj.message.trim()) {
-      message = obj.message.trim();
-    } else if (Array.isArray(obj.message) && obj.message.length > 0) {
-      message = obj.message.map(item => String(item)).join(', ');
+    const rawMsg =
+      nestedErr?.message !== undefined ? nestedErr.message : obj.message;
+    if (typeof rawMsg === 'string' && rawMsg.trim()) {
+      message = rawMsg.trim();
+    } else if (Array.isArray(rawMsg) && rawMsg.length > 0) {
+      message = rawMsg.map(item => String(item)).join(', ');
     }
+    const rawDetails =
+      nestedErr?.details !== undefined ? nestedErr.details : obj.details;
     const details =
-      obj.details &&
-      typeof obj.details === 'object' &&
-      !Array.isArray(obj.details)
-        ? (obj.details as Record<string, unknown>)
+      rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
+        ? (rawDetails as Record<string, unknown>)
         : undefined;
-    const errors = toStringRecord(obj.errors);
+    if (Array.isArray(rawDetails) && rawDetails.length > 0 && errorCode === 'VALIDATION_ERROR') {
+      message = rawDetails.map(item => String(item)).join(', ');
+    }
+    const errors =
+      toStringRecord(nestedErr?.errors) ??
+      toStringRecord(obj.errors) ??
+      toStringRecord(nestedErr?.details) ??
+      toStringRecord(obj.details);
     return {
       status,
       errorCode,

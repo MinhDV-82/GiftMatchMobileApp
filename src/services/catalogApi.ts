@@ -85,6 +85,6 @@ export function trackAffiliateClick(
   return apiReq<AffiliateClickRes>(`/products/${id}/affiliate-click`, {
     method: 'POST',
     body: payload ?? {},
-    auth: false,
+    optionalAuth: true,
   });
 }
