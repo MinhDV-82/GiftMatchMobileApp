@@ -28,3 +28,4 @@ export { LuckySpinScreen } from './wallet/LuckySpinScreen';
 export { WalletScreen } from './wallet/WalletScreen';
 export { WishlistManageScreen } from './wishlist/WishlistManageScreen';
 export { WishlistPublicScreen } from './wishlist/WishlistPublicScreen';
+export { SplashScreen } from './auth/SplashScreen';

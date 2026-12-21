@@ -139,9 +139,10 @@ test('resolveApiBaseUrl handles LAN, emulator, override, and prod', () => {
   );
 });
 
-test('all 30 screens export cleanly from feature folders', () => {
+test('all 31 screens including Splash export cleanly from feature folders', () => {
   const list = Object.values(Screens);
-  expect(list.length).toBe(30);
+  expect(list).toHaveLength(31);
+  expect(Screens.SplashScreen).toBeDefined();
   list.forEach(comp => {
     expect(typeof comp).toBe('function');
   });
