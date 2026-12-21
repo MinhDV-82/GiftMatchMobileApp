@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Image, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { appImages } from '@/assets/images';
 import { AppText, ScreenContainer } from '@/components';
@@ -16,6 +16,49 @@ import {
 import type { RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
+
+const greeting = 'Chọn quà đúng ý cùng GiGi';
+const typingMs = 50;
+
+function Greeting() {
+  const [count, setCount] = useState(1);
+
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const next = 1 + Math.floor((Date.now() - start) / typingMs);
+      setCount(next);
+      if (next >= greeting.length) {
+        clearInterval(timer);
+      }
+    }, typingMs);
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => true)
+      .then(reduce => {
+        if (reduce) {
+          clearInterval(timer);
+          setCount(greeting.length);
+        }
+      });
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <AppText
+      variant="titleNav"
+      color="textOnPrimary"
+      align="center"
+      accessibilityLabel={greeting}
+    >
+      {greeting.slice(0, count)}
+      <AppText variant="titleNav" color="transparent">
+        {greeting.slice(count)}
+      </AppText>
+    </AppText>
+  );
+}
 
 export function SplashScreen({ navigation }: Props) {
   const { loading, user, hasSeenOnboarding } = useAuth();
@@ -43,10 +86,7 @@ export function SplashScreen({ navigation }: Props) {
     <ScreenContainer withBottomTabClearance={false} style={styles.screen}>
       <View style={styles.body}>
         <View style={styles.bubble}>
-          <AppText variant="titleNav" color="textOnPrimary" align="center">
-            Chọn quà đúng ý cùng GiGi
-          </AppText>
-
+          <Greeting />
           <View style={styles.tip} />
         </View>
 
