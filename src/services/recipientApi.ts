@@ -1,4 +1,4 @@
-import type { Recipient, RecipientGift } from '@/types';
+import type { Recipient, RecipientGift, SavedGiftStatusRes } from '@/types';
 import { apiReq, buildQuery } from './http';
 
 export function getRecipients(): Promise<Recipient[]> {
@@ -42,8 +42,8 @@ export function getRecipientGifts(
 
 export function getSavedGiftStatus(
   productId: number | string,
-): Promise<Record<string, unknown>> {
-  return apiReq<Record<string, unknown>>(
+): Promise<SavedGiftStatusRes> {
+  return apiReq<SavedGiftStatusRes>(
     `/recipients/gifts/saved-status${buildQuery({ productId })}`,
   );
 }

@@ -260,6 +260,7 @@ export interface CoinStreakCardProps {
   coins: number;
   streakDays: number;
   checkedIn?: boolean;
+  subtitle?: string;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -268,17 +269,19 @@ export function CoinStreakCard({
   coins,
   streakDays,
   checkedIn = false,
+  subtitle,
   onPress,
   style,
 }: CoinStreakCardProps) {
+  const subText = subtitle ?? `+${coins} Xu · ${streakDays} ngày`;
   const inner = (
     <View style={[styles.streakCard, style]}>
       <View style={styles.rowText}>
         <AppText variant="bodySemibold" color="textPrimary" numberOfLines={1}>
           {checkedIn ? 'Đã điểm danh' : 'Điểm danh'}
         </AppText>
-        <AppText variant="caption" color="textBrand" tabularNums>
-          +{coins} Xu · {streakDays} ngày
+        <AppText variant="caption" color="textBrand" tabularNums numberOfLines={1}>
+          {subText}
         </AppText>
       </View>
       <Icon2D name="diemDanh" size="sm" />

@@ -35,31 +35,81 @@ export interface RefreshRes {
   tokenExpires: number;
 }
 
+export interface CatalogTagItem {
+  id: number;
+  name: string;
+  slug: string;
+  category?: string;
+  isActive?: boolean;
+}
+
+export interface CatalogMeaningItem {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  defaultQuote?: string;
+  isActive?: boolean;
+}
+
 export interface GiftProduct {
   id: number;
   sku?: string;
   name: string;
+  slug?: string;
+  description?: string | null;
   price: number;
   originalPrice?: number | null;
   discountPercent?: number | null;
   thumbnailUrl: string | null;
+  images?: string[];
   affiliateUrl: string | null;
   merchantSource: string | null;
+  customMeaningText?: string | null;
   rating?: number | null;
   reviewCount?: number | null;
-  tags?: string[];
+  clickCount?: number | null;
+  status?: string;
+  tagSlugs?: string[];
+  meaningSlugs?: string[];
+  tags?: Array<string | CatalogTagItem>;
+  meanings?: CatalogMeaningItem[];
   meaning?: string | null;
 }
 
+export interface TodaysMeaningSummary {
+  slug: string;
+  title: string;
+  description: string;
+  quote: string;
+  featuredProducts: GiftProduct[];
+}
+
 export interface DiscoveryHomeRes {
+  todaysMeaning?: TodaysMeaningSummary | null;
+  featuredDeals?: GiftProduct[];
+  dailyGiftIdeas?: GiftProduct[];
+  trendingProducts?: GiftProduct[];
+  under100kCollection?: GiftProduct[];
+  under500kCollection?: GiftProduct[];
   heroProduct?: GiftProduct | null;
   collections?: Array<{
     id: number;
+    sectionType?: string;
     title: string;
-    slug: string;
+    subtitle?: string | null;
+    slug?: string;
+    meaningSlug?: string | null;
+    maxPriceFilter?: number | null;
     items: GiftProduct[];
   }>;
   products?: GiftProduct[];
+}
+
+export interface SavedGiftStatusRes {
+  productId: number;
+  savedGiftIdByRecipient: Record<string, number>;
+  lastGiftedDateByRecipient: Record<string, string>;
 }
 
 export interface Recipient {

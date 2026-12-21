@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
+  ImageSourcePropType,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -13,7 +14,16 @@ import {
   radius,
   spacing,
 } from '@/theme';
-import { AppText, Avatar, Badge, Chip, Icon, Icon2D, IconButton } from '@/components/atoms';
+import {
+  AppText,
+  Avatar,
+  Badge,
+  Chip,
+  Icon,
+  Icon2D,
+  IconButton,
+  type BadgeTone,
+} from '@/components/atoms';
 import { Card } from '@/components/molecules';
 
 export type ProductCardVariant = 'grid2Col' | 'topMatchHero';
@@ -22,10 +32,16 @@ export interface ProductCardProps {
   variant?: ProductCardVariant;
   title: string;
   priceText: string;
+  originalPriceText?: string;
   discountText?: string;
   matchScore?: number;
+  badgeLabel?: string;
+  badgeTone?: BadgeTone;
+  merchantText?: string;
+  ratingText?: string;
   quote?: string;
   imageUri?: string;
+  fallbackSource?: ImageSourcePropType;
   saved?: boolean;
   onToggleSave?: () => void;
   onPress?: () => void;
@@ -36,21 +52,41 @@ export function ProductCard({
   variant = 'grid2Col',
   title,
   priceText,
+  originalPriceText,
   discountText,
   matchScore,
+  badgeLabel,
+  badgeTone,
+  merchantText,
+  ratingText,
   quote,
   imageUri,
+  fallbackSource,
   saved = false,
   onToggleSave,
   onPress,
   style,
 }: ProductCardProps) {
+  const [imgErr, setImgErr] = useState(false);
+  const imgSource =
+    imageUri && !imgErr ? { uri: imageUri } : fallbackSource ?? null;
+
   if (variant === 'topMatchHero') {
+    const topBadge =
+      badgeLabel ??
+      (matchScore !== undefined ? `Hợp ${matchScore}%` : 'Quà ý nghĩa hôm nay');
+    const topTone: BadgeTone =
+      badgeTone ?? (matchScore !== undefined ? 'matchScore' : 'brand');
+
     return (
-      <Card onPress={onPress} style={[styles.heroCard, style]}>
+      <Card onPress={onPress} elevated={false} style={[styles.heroCard, style]}>
         <View style={styles.heroMedia}>
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.heroImg} />
+          {imgSource ? (
+            <Image
+              source={imgSource}
+              onError={() => setImgErr(true)}
+              style={styles.heroImg}
+            />
           ) : (
             <View style={styles.imgFallback}>
               <Icon2D name="luuTang" size="md" />
@@ -63,17 +99,13 @@ export function ProductCard({
 
         <View style={styles.heroInfo}>
           <View style={styles.heroTopRow}>
-            {matchScore !== undefined ? (
-              <Badge label={`Hợp ${matchScore}%`} tone="matchScore" />
-            ) : (
-              <Badge label="Quà ý nghĩa hôm nay" tone="brand" />
-            )}
+            <Badge label={topBadge} tone={topTone} />
           </View>
-          <AppText variant="titleCard" color="textPrimary" numberOfLines={2}>
+          <AppText variant="titleCard" color="textPrimary" numberOfLines={1}>
             {title}
           </AppText>
           {quote ? (
-            <AppText variant="caption" color="textSecondary" numberOfLines={2}>
+            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
               {quote}
             </AppText>
           ) : null}
@@ -82,7 +114,7 @@ export function ProductCard({
               {priceText}
             </AppText>
             <AppText variant="caption" color="textBrand">
-              Xem ngay
+              Xem ngay →
             </AppText>
           </View>
         </View>
@@ -91,15 +123,31 @@ export function ProductCard({
   }
 
   return (
-    <Card onPress={onPress} padding={spacing[10]} style={[styles.gridCard, style]}>
+    <Card
+      onPress={onPress}
+      elevated={false}
+      padding={spacing[8]}
+      style={[styles.gridCard, style]}
+    >
       <View style={styles.gridMedia}>
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.gridImg} />
+        {imgSource ? (
+          <Image
+            source={imgSource}
+            onError={() => setImgErr(true)}
+            style={styles.gridImg}
+          />
         ) : (
           <View style={styles.imgFallback}>
             <Icon2D name="luuTang" size="md" />
           </View>
         )}
+        {badgeLabel ? (
+          <Badge
+            label={badgeLabel}
+            tone={badgeTone ?? 'success'}
+            style={styles.gridBadge}
+          />
+        ) : null}
         {onToggleSave ? (
           <View style={styles.favBtnWrap}>
             <IconButton
@@ -114,19 +162,48 @@ export function ProductCard({
       </View>
 
       <View style={styles.gridBody}>
-        <AppText variant="bodySemibold" color="textPrimary" numberOfLines={2}>
+        <AppText variant="caption" color="textPrimary" numberOfLines={2}>
           {title}
         </AppText>
         <View style={styles.priceRow}>
           <AppText variant="bodySemibold" color="textPrimary" tabularNums>
             {priceText}
           </AppText>
-          {discountText ? (
-            <AppText variant="caption" color="textBrand" tabularNums>
+          {originalPriceText ? (
+            <AppText
+              variant="micro"
+              color="textMuted"
+              tabularNums
+              style={styles.strikeText}
+            >
+              {originalPriceText}
+            </AppText>
+          ) : discountText ? (
+            <AppText variant="micro" color="textBrand" tabularNums>
               {discountText}
             </AppText>
           ) : null}
         </View>
+        {merchantText || ratingText ? (
+          <View style={styles.merchantRow}>
+            <AppText
+              variant="micro"
+              color="textSecondary"
+              numberOfLines={1}
+              style={styles.flex1}
+            >
+              {merchantText ?? ''}
+            </AppText>
+            {ratingText ? (
+              <View style={styles.ratingRow}>
+                <Icon name="starFilled" size={11} color="iconGold" />
+                <AppText variant="micro" color="textPrimary" tabularNums>
+                  {ratingText}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </Card>
   );
@@ -226,10 +303,15 @@ export function EventCard({
 export interface ScoreFactorItem {
   label: string;
   score: number;
+  valueText?: string;
+  note?: string;
 }
 
 export interface ScoreCardProps {
   totalScore: number;
+  title?: string;
+  subtitle?: string;
+  scoreLabel?: string;
   factors: readonly ScoreFactorItem[];
   summary?: string;
   style?: StyleProp<ViewStyle>;
@@ -237,17 +319,30 @@ export interface ScoreCardProps {
 
 export function ScoreCard({
   totalScore,
+  title = 'Độ phù hợp GiGi AI',
+  subtitle,
+  scoreLabel,
   factors,
   summary,
   style,
 }: ScoreCardProps) {
   return (
-    <Card style={[styles.scoreCard, style]}>
+    <Card elevated={false} style={[styles.scoreCard, style]}>
       <View style={styles.scoreHeader}>
-        <AppText variant="titleCard" color="textPrimary">
-          Độ phù hợp GiGi AI
-        </AppText>
-        <Badge label={`${Math.round(totalScore)}%`} tone="matchScore" />
+        <View style={styles.flex1}>
+          <AppText variant="titleCard" color="textPrimary">
+            {title}
+          </AppText>
+          {subtitle ? (
+            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+        <Badge
+          label={scoreLabel ?? `${Math.round(totalScore)}%`}
+          tone="matchScore"
+        />
       </View>
 
       <View style={styles.factorList}>
@@ -257,16 +352,21 @@ export function ScoreCard({
           return (
             <View key={item.label} style={styles.factorRow}>
               <View style={styles.factorLabels}>
-                <AppText variant="caption" color="textSecondary">
+                <AppText variant="caption" color="textPrimary">
                   {item.label}
                 </AppText>
-                <AppText variant="caption" color="textPrimary" tabularNums>
-                  {Math.round(pct)}%
+                <AppText variant="caption" color="textSuccess" tabularNums>
+                  {item.valueText ?? `${Math.round(pct)}%`}
                 </AppText>
               </View>
               <View style={styles.factorTrack}>
                 <View style={[styles.factorFill, barW]} />
               </View>
+              {item.note ? (
+                <AppText variant="micro" color="textSecondary">
+                  {item.note}
+                </AppText>
+              ) : null}
             </View>
           );
         })}
@@ -428,7 +528,7 @@ const styles = StyleSheet.create({
   },
   gridMedia: {
     width: '100%',
-    height: 124,
+    height: 110,
     borderRadius: radius.md,
     overflow: 'hidden',
     position: 'relative',
@@ -438,6 +538,11 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  gridBadge: {
+    position: 'absolute',
+    top: spacing[6],
+    left: spacing[6],
+  },
   imgFallback: {
     flex: 1,
     alignItems: 'center',
@@ -446,16 +551,31 @@ const styles = StyleSheet.create({
   },
   favBtnWrap: {
     position: 'absolute',
-    top: spacing[8],
-    right: spacing[8],
+    top: spacing[6],
+    right: spacing[6],
   },
   gridBody: {
     gap: spacing[4],
   },
   priceRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
     gap: spacing[6],
+  },
+  strikeText: {
+    textDecorationLine: 'line-through',
+  },
+  merchantRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[4],
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
   },
   entityCard: {
     gap: spacing[10],
@@ -508,7 +628,7 @@ const styles = StyleSheet.create({
   factorFill: {
     height: '100%',
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.textSuccess,
   },
   timelineWrap: {
     gap: spacing[4],

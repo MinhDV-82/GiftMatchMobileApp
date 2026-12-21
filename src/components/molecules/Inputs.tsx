@@ -201,6 +201,8 @@ export interface SearchBarProps {
   placeholder?: string;
   onFilterPress?: () => void;
   filterLabel?: string;
+  filterActive?: boolean;
+  onPressBox?: () => void;
   onSubmit?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -211,6 +213,8 @@ export function SearchBar({
   placeholder = 'Tìm quà trong Kho quà...',
   onFilterPress,
   filterLabel = 'Lọc',
+  filterActive = false,
+  onPressBox,
   onSubmit,
   style,
 }: SearchBarProps) {
@@ -224,38 +228,65 @@ export function SearchBar({
         style,
       ]}
     >
-      <Icon name="search" size="sm" color="iconSecondary" />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        returnKeyType="search"
-        onSubmitEditing={onSubmit}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={styles.input}
-      />
-      {value.length > 0 ? (
+      {onPressBox ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xóa tìm kiếm"
-          hitSlop={defaultHitSlop}
-          onPress={() => onChangeText('')}
-          style={styles.clearBtn}
+          accessibilityLabel={placeholder}
+          onPress={onPressBox}
+          style={styles.searchTrigger}
         >
-          <Icon name="close" size="xs" color="iconSecondary" />
+          <Icon name="search" size="sm" color="iconSecondary" />
+          <AppText variant="bodyCompact" color="textMuted" numberOfLines={1}>
+            {placeholder}
+          </AppText>
         </Pressable>
-      ) : null}
+      ) : (
+        <>
+          <Icon name="search" size="sm" color="iconSecondary" />
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="search"
+            onSubmitEditing={onSubmit}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={styles.input}
+          />
+          {value.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Xóa tìm kiếm"
+              hitSlop={defaultHitSlop}
+              onPress={() => onChangeText('')}
+              style={styles.clearBtn}
+            >
+              <Icon name="close" size="xs" color="iconSecondary" />
+            </Pressable>
+          ) : null}
+        </>
+      )}
       {onFilterPress ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={filterLabel}
           onPress={onFilterPress}
-          style={styles.filterBtn}
+          style={[
+            styles.filterBtn,
+            filterActive ? styles.filterBtnActive : undefined,
+          ]}
         >
-          <Icon name="filter" size="xs" color="iconPrimary" />
-          <AppText variant="caption" color="textPrimary">
+          <Icon
+            name="filter"
+            size="xs"
+            color={filterActive ? 'iconBrand' : 'iconPrimary'}
+          />
+          <AppText
+            variant="caption"
+            color={filterActive ? 'textBrand' : 'textPrimary'}
+            tabularNums
+          >
             {filterLabel}
           </AppText>
         </Pressable>
@@ -419,6 +450,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSubtle,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.coral300,
+  },
+  searchTrigger: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
+    height: '100%',
   },
   otpRow: {
     flexDirection: 'row',
