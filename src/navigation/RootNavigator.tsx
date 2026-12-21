@@ -33,6 +33,7 @@ import { LuckySpinScreen } from '@/screens/wallet/LuckySpinScreen';
 import { WalletScreen } from '@/screens/wallet/WalletScreen';
 import { WishlistManageScreen } from '@/screens/wishlist/WishlistManageScreen';
 import { WishlistPublicScreen } from '@/screens/wishlist/WishlistPublicScreen';
+import { SplashScreen } from '@/screens/auth/SplashScreen';
 import type { RootStackParamList } from '@/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -55,9 +56,10 @@ export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} linking={LINKING}>
       <Stack.Navigator
-        initialRouteName="MainTabs"
+       initialRouteName="Splash"
         screenOptions={STACK_OPTIONS}
       >
+        <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="MainTabs" component={MainTabNavigator} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
