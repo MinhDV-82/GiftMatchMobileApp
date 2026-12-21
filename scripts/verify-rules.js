@@ -26,11 +26,23 @@ function getLine(sf, pos) {
   return sf.getLineAndCharacterOfPosition(pos).line + 1;
 }
 
+const MAX_SCREEN_LINES = 750;
+
 function checkFile(filePath, errs) {
   const txt = fs.readFileSync(filePath, 'utf8');
   const rel = path.relative(root, filePath).replace(/\\/g, '/');
   const sf = ts.createSourceFile(filePath, txt, ts.ScriptTarget.Latest, true);
   const seen = new Set();
+  const isScreenFile = rel.startsWith('src/screens/');
+
+  if (isScreenFile) {
+    const lineCount = txt.split(/\r?\n/).length;
+    if (lineCount > MAX_SCREEN_LINES) {
+      errs.push(
+        `${rel}: ${lineCount} dong (vuot ${MAX_SCREEN_LINES} dong, can dung @/components hoac tach sheet)`,
+      );
+    }
+  }
 
   function addRanges(ranges) {
     if (!ranges) {
@@ -71,6 +83,24 @@ function checkFile(filePath, errs) {
         errs.push(
           `${rel}:${getLine(sf, node.arguments[0].pos)} dung require ../ thay vi @/`,
         );
+      }
+      if (
+        isScreenFile &&
+        ts.isImportDeclaration(node) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier) &&
+        node.moduleSpecifier.text === 'react-native' &&
+        node.importClause &&
+        node.importClause.namedBindings &&
+        ts.isNamedImports(node.importClause.namedBindings)
+      ) {
+        for (const el of node.importClause.namedBindings.elements) {
+          if (el.name.text === 'TextInput') {
+            errs.push(
+              `${rel}:${getLine(sf, el.pos)} dung Input/TextArea/SearchBar tu @/components thay vi TextInput tran`,
+            );
+          }
+        }
       }
     }
 

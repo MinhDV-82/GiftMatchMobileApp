@@ -20,7 +20,8 @@ Quy tắc Backend (khi sửa API liên quan): xem [../gift-match-back-end/CLAUDE
    - Viết logic thẳng (`if/else` trực tiếp, `try/catch` rõ ràng qua `parseApiErr`), chấp nhận lặp nhẹ tự nhiên thay vì tách nhiều lớp trừu tượng thừa.
 2. **Import & Kiến trúc sạch:**
    - Dùng alias `@/...` (`@/theme`, `@/components`, `@/services`, `@/types`, `@/utils`, `@/context`, `@/config`, `@/assets/...`) cho mọi import khác thư mục; chỉ dùng `./` cho file cùng thư mục hoặc barrel `index.ts`.
-   - Tái sử dụng component có sẵn trong `@/components` và token trong `@/theme` (`primitives`, `colors`, `spacing`, `componentTokens`, `typography`, `shadows`) trước khi tạo `View` mới.
+   - **Bắt buộc tái sử dụng `@/components` và `@/theme` trước khi viết `View` mới:** luôn đối chiếu khối UI Figma với bộ có sẵn (`TopAppBar`, `SearchBar`, `Input`, `TextArea`, `Card`, `Chip`, `Badge`, `Button`, `TextLink`, `SelectionTile`, `ListRow`, `ProductCard`, `RecipientCard`, `EventCard`, `ScoreCard`, `CoinStreakCard`, `BottomSheet`, `ConfirmModal`, `SkeletonCard`, `SystemState`). Nếu component chung thiếu prop nhỏ, đề xuất/bổ sung prop optional tương thích ngược thay vì tự vẽ tay lại trong màn hình.
+   - Giữ mỗi file trong `src/screens/` gọn gàng **không quá 750 dòng** (tách BottomSheet/phần phụ vừa đủ nếu cần, không dồn toàn bộ vào 1 file phình to).
    - Format đúng Prettier (`singleQuote: true`, `trailingComma: 'all'`, `arrowParens: 'avoid'`).
 3. **Giao diện chuẩn Figma `0:1` & `4:2` (mộc mạc, gọn gàng):**
    - Light Mode duy nhất theo tỷ lệ `90%` Cream/White (`#FCF9F2`/`#FFFFFF`) · `8%` Coral (`#EF6B5B`) · `2%` Gold (`#F2B544`).
@@ -36,7 +37,7 @@ Quy tắc Backend (khi sửa API liên quan): xem [../gift-match-back-end/CLAUDE
 1. **CẤM 100% comment trong code** (`.ts`, `.tsx`, `.js`): không `//`, không `/* */`, không JSDoc `/** */`, không `{/* */}` trong JSX.
 2. **CẤM từ vựng mỹ miều đậm "mùi AI" / over-engineer:** cấm `orchestrate`, `initialize`, `sanitizedPayload`, `ManagementContainer`, `ComprehensiveProvider`, `executeStrategy`...
 3. **CẤM chia nhỏ quá mức:** không tạo hàng loạt custom hook / wrapper / factory chỉ để bọc 1 lệnh `fetch` hay 1 `useState` đơn giản.
-4. **CẤM inline JSX style (`style={{ ... }}`)**, cấm hardcode màu hex hoặc số đo lẻ ngoài `@/theme`, cấm `fontWeight: '700' | '800'`, cấm tự thêm gradient lòe loẹt, đổ bóng cầu kỳ, animation thừa hay icon/emoji ngoài Figma.
+4. **CẤM inline JSX style (`style={{ ... }}`)**, cấm dùng `TextInput` trần từ `react-native` trong `src/screens/` (phải dùng `Input`, `TextArea` hoặc `SearchBar` từ `@/components`), cấm hardcode màu hex hoặc số đo lẻ ngoài `@/theme`, cấm `fontWeight: '700' | '800'`, cấm tự thêm gradient lòe loẹt, đổ bóng cầu kỳ, animation thừa hay icon/emoji ngoài Figma.
 5. **CẤM hardcode API key, secret, JWT key hoặc mật khẩu trong code mobile** (mọi khóa bí mật chỉ đặt trên backend).
 6. **CẤM đưa các luồng kiếm tiền / thanh toán ngoài Store vào bản v1:** tuyệt đối không code `VietQR`, `PayOS`, gói `VIP/PLUS/PRO` trả phí, `Voucher`, đổi thưởng hay rút tiền (`Withdrawal`).
 7. **CẤM dùng kiểu `any`**, cấm import tương đối leo ngược `../` trong `src/`, cấm `catch {}` nuốt lỗi nghiệp vụ `4xx`.
@@ -46,7 +47,7 @@ Quy tắc Backend (khi sửa API liên quan): xem [../gift-match-back-end/CLAUDE
 ## 3. Quy tắc khi sử dụng AI để phát triển Code (Cho Developer & AI Agent)
 
 ### ĐƯỢC PHÉP & NÊN LÀM (DO)
-1. **Nạp ngữ cảnh thật trước khi viết code:** đọc `AGENTS.md`, soi đúng frame trên Figma (`0:1` / `4:2`), và kiểm tra DTO/endpoint thực tế bên `gift-match-back-end` trước khi nối API.
+1. **Nạp ngữ cảnh thật & Map `@/components` trước khi viết code:** đọc `AGENTS.md`, soi đúng frame trên Figma (`0:1` / `4:2`), liệt kê rõ từng khối UI sẽ dùng component nào trong `@/components` (và prop optional cần mở rộng nếu có), đồng thời kiểm tra DTO/endpoint thực tế bên `gift-match-back-end` trước khi nối API.
 2. **Khoanh vùng rõ ràng & Phân quyền file độc quyền (File Ownership):** giao từng luồng/màn nhỏ rõ đầu vào – đầu ra; khi chạy `/ak:team` hoặc nhiều subagent song song, **mỗi agent sở hữu danh sách file riêng biệt**, tuyệt đối không sửa trùng file.
 3. **Dùng AI đúng thế mạnh:** ghép màn hình từ Atomic Design System, viết lớp gọi API khớp DTO backend, viết Jest unit test, rà lỗi bảo mật/Store compliance, sửa lỗi TypeScript/ESLint.
 4. **Kiểm chứng độc lập bằng lệnh thật:** lời báo "đã xong" của AI/subagent **không phải bằng chứng**; luôn chạy lại lệnh kiểm thử trên máy trước khi chốt.
@@ -65,5 +66,5 @@ Quy tắc Backend (khi sửa API liên quan): xem [../gift-match-back-end/CLAUDE
 Trước khi báo xong hoặc commit bất kỳ thay đổi nào trên `GiftMatchMobileApp`, bắt buộc chạy `npm run verify` đạt `0` lỗi (gồm đủ 4 bước):
 1. `npm run typecheck` (`tsc --noEmit` — 0 lỗi TypeScript)
 2. `npm run lint` (`eslint .` — 0 lỗi, 0 cảnh báo ESLint / inline-style)
-3. `npm run check:rules` (`node scripts/verify-rules.js` — không còn import `../` trong `src/` và **0 comment** trong toàn bộ file `.ts`/`.tsx`/`.js`)
+3. `npm run check:rules` (`node scripts/verify-rules.js` — không còn import `../` trong `src/`, **0 comment** toàn bộ `.ts`/`.tsx`/`.js`, cấm `TextInput` trần trong `src/screens/` và mọi file trong `src/screens/` <= 750 dòng)
 4. `npm test -- --watchAll=false` (100% Jest test PASS)
