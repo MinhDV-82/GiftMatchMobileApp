@@ -2,6 +2,16 @@ import { colors } from './colors';
 import { radius, sizing } from './spacing';
 
 export const componentTokens = {
+  auth: {
+    titleSize: 21,
+    fieldHeight: 42,
+    buttonHeight: 50,
+    otpHeight: 54,
+    modalWidth: 324,
+    markRadius: 15,
+    largeMarkRadius: 18,
+    checkSize: 18,
+  },
   paginationDots: {
     size: 7,
     activeWidth: 22,
