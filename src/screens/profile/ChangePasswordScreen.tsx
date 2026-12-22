@@ -139,10 +139,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
           }
         }}
         placeholder="Nhập mật khẩu hiện tại"
-        passwordToggle
+        preset="current-password"
         maxLength={64}
-        autoCapitalize="none"
-        autoCorrect={false}
         editable={!isSocial}
         error={oldErr || undefined}
       />
@@ -157,10 +155,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
           }
         }}
         placeholder="Nhập mật khẩu mới"
-        passwordToggle
+        preset="new-password"
         maxLength={64}
-        autoCapitalize="none"
-        autoCorrect={false}
         editable={!isSocial}
         error={newErr || undefined}
       />
@@ -190,10 +186,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
           }
         }}
         placeholder="Nhập lại mật khẩu mới"
-        passwordToggle
+        preset="new-password"
         maxLength={64}
-        autoCapitalize="none"
-        autoCorrect={false}
         editable={!isSocial}
         error={confirmErr || undefined}
       />

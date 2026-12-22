@@ -524,9 +524,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.canvas,
   },
-  flex1: {
-    flex: 1,
-  },
   scrollContent: {
     paddingHorizontal: spacing.screenMargin,
     gap: spacing[12],

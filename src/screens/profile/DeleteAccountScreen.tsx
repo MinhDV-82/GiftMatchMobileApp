@@ -149,9 +149,7 @@ export function DeleteAccountScreen({ navigation }: Props) {
               setErr('');
             }
           }}
-          passwordToggle
-          autoCapitalize="none"
-          autoCorrect={false}
+          preset="current-password"
           maxLength={64}
         />
       ) : (

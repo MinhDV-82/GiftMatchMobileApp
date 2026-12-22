@@ -586,9 +586,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenMargin,
     gap: spacing[12],
   },
-  stateGap: {
-    gap: spacing[10],
-  },
   emptyBox: {
     alignItems: 'center',
     paddingVertical: spacing[32],

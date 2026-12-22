@@ -29,7 +29,6 @@ export interface InputProps extends TextInputProps {
   helperText?: string;
   error?: string;
   readOnly?: boolean;
-  passwordToggle?: boolean;
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
@@ -45,7 +44,6 @@ export function Input({
   helperText,
   error,
   readOnly = false,
-  passwordToggle = false,
   leftSlot,
   rightSlot,
   containerStyle,
@@ -58,8 +56,7 @@ export function Input({
 }: InputProps) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const isPw =
-    passwordToggle || preset === 'current-password' || preset === 'new-password';
+  const isPw = preset === 'current-password' || preset === 'new-password';
   const canEdit = editable && !readOnly;
 
   const bdClr = error
