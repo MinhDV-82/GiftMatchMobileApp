@@ -4,16 +4,19 @@ import { appImages } from '@/assets/images';
 import { avatarSvgs, brandLogoMarkSvg } from '@/assets/icons/brandSvgs';
 import { icon2dSvgs, uiIcons } from '@/assets/icons/iconSvgs';
 import { gigiExpressions, luckySpinWheelSvg } from '@/assets/icons/mascotSvgs';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import {
   API_BASE_URL,
+  API_TIMEOUT_MS,
   APP_SCHEME,
+  GOOGLE_AUTH_CONFIG,
   resolveApiBaseUrl,
   STORAGE_KEYS,
   WEB_BASE_URL,
 } from '@/config';
 import { AuthProvider, useAuth } from '@/context';
 import * as Screens from '@/screens';
-import { apiReq } from '@/services';
+import { apiClient, apiReq } from '@/services';
 import {
   calcCrmPct,
   checkPwRules,
@@ -33,8 +36,10 @@ test('assets and config exports are complete', () => {
   expect(Object.keys(gigiExpressions).length).toBe(7);
   expect(luckySpinWheelSvg.startsWith('<svg')).toBe(true);
   expect(API_BASE_URL).toContain('/api/v1');
+  expect(API_TIMEOUT_MS).toBeGreaterThan(0);
   expect(APP_SCHEME).toBe('giftmatch');
   expect(WEB_BASE_URL).toBe('https://giftmatch.vn');
+  expect(typeof GOOGLE_AUTH_CONFIG.webClientId).toBe('string');
   expect(STORAGE_KEYS.aiConsentDone).toBe('gm_ai_consent');
 });
 
@@ -76,29 +81,41 @@ test('utility formatters and deep link parser work', () => {
   expect(err.errorCode).toBe('FORBIDDEN_FREE_PLAN_LIMIT');
 });
 
-test('http client unwraps envelope and throws structured ApiErr', async () => {
-  const prevFetch = globalThis.fetch;
+test('axios http client unwraps envelope and throws structured ApiErr', async () => {
+  const prevAdapter = apiClient.defaults.adapter;
 
-  globalThis.fetch = jest.fn().mockResolvedValueOnce({
-    ok: true,
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => ({
+    data: { data: { availableCoin: 120 } },
     status: 200,
-    text: async () => JSON.stringify({ data: { availableCoin: 120 } }),
-  }) as unknown as typeof fetch;
+    statusText: 'OK',
+    headers: {},
+    config: cfg,
+  });
 
   const okRes = await apiReq<{ availableCoin: number }>('/wallet', {
     auth: false,
   });
   expect(okRes.availableCoin).toBe(120);
 
-  globalThis.fetch = jest.fn().mockResolvedValueOnce({
-    ok: false,
-    status: 409,
-    text: async () =>
-      JSON.stringify({
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => {
+    const res = {
+      data: {
         errorCode: 'ALREADY_CHECKED_IN_TODAY',
         message: 'Hôm nay bạn đã điểm danh rồi',
-      }),
-  }) as unknown as typeof fetch;
+      },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: cfg,
+    };
+    throw new AxiosError(
+      'Request failed with status code 409',
+      AxiosError.ERR_BAD_REQUEST,
+      cfg,
+      undefined,
+      res,
+    );
+  };
 
   await expect(
     apiReq('/wallet/checkin', { method: 'POST', auth: false }),
@@ -107,7 +124,7 @@ test('http client unwraps envelope and throws structured ApiErr', async () => {
     errorCode: 'ALREADY_CHECKED_IN_TODAY',
   });
 
-  globalThis.fetch = prevFetch;
+  apiClient.defaults.adapter = prevAdapter;
 });
 
 function AuthProbe() {
@@ -139,9 +156,10 @@ test('resolveApiBaseUrl handles LAN, emulator, override, and prod', () => {
   );
 });
 
-test('all 30 screens export cleanly from feature folders', () => {
+test('all 31 screens including Splash export cleanly from feature folders', () => {
   const list = Object.values(Screens);
-  expect(list.length).toBe(30);
+  expect(list).toHaveLength(31);
+  expect(Screens.SplashScreen).toBeDefined();
   list.forEach(comp => {
     expect(typeof comp).toBe('function');
   });

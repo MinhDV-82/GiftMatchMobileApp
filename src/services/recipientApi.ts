@@ -1,7 +1,7 @@
 import type { Recipient, RecipientGift, SavedGiftStatusRes } from '@/types';
 import { apiReq, buildQuery, type QueryParams } from './http';
 
-interface RawRecipient extends Partial<Recipient> {
+type RawRecipient = Partial<Recipient> & {
   ageGroup?: string | null;
   birthday?: string | null;
   isLunarBirthDate?: boolean;
@@ -10,34 +10,24 @@ interface RawRecipient extends Partial<Recipient> {
   sizes?: Record<string, string> | string | null;
   interestSlugs?: string[];
   completenessScore?: number;
-}
+};
 
-interface RawRecipientGift extends Partial<RecipientGift> {
+type RawGift = Partial<RecipientGift> & {
   thumbnailUrl?: string | null;
   giftedDate?: string | null;
   notes?: string | null;
-}
+};
 
-function fmtSizes(raw: RawRecipient['sizes'], fallback?: string | null): string | null {
-  if (typeof raw === 'string') {
-    const clean = raw.trim();
-    return clean.length > 0 ? clean : null;
+function mapRecipient(raw: RawRecipient): Recipient {
+  let sizeNotes: string | null = raw.sizeNotes ?? null;
+  if (typeof raw.sizes === 'string') {
+    sizeNotes = raw.sizes.trim() || null;
+  } else if (raw.sizes && typeof raw.sizes === 'object') {
+    const parts = Object.entries(raw.sizes)
+      .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+      .map(([k, v]) => `${k}: ${String(v).trim()}`);
+    sizeNotes = parts.length > 0 ? parts.join(', ') : null;
   }
-  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    const parts = Object.entries(raw)
-      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
-      .map(([k, val]) => `${k}: ${String(val).trim()}`);
-    return parts.length > 0 ? parts.join(', ') : null;
-  }
-  return fallback ?? null;
-}
-
-function normRecipient(raw: RawRecipient): Recipient {
-  const tags = Array.isArray(raw.tags)
-    ? raw.tags
-    : Array.isArray(raw.interestSlugs)
-    ? raw.interestSlugs
-    : [];
   return {
     id: Number(raw.id ?? 0),
     name: String(raw.name ?? ''),
@@ -50,15 +40,15 @@ function normRecipient(raw: RawRecipient): Recipient {
     budgetMax: raw.budgetMax ?? null,
     preferences: raw.preferences ?? raw.notes ?? null,
     dislikes: raw.dislikes ?? raw.avoidNotes ?? null,
-    sizeNotes: fmtSizes(raw.sizes, raw.sizeNotes),
-    tags,
+    sizeNotes,
+    tags: raw.tags ?? raw.interestSlugs ?? [],
     completionPercent: Number(
       raw.completionPercent ?? raw.completenessScore ?? 0,
     ),
   };
 }
 
-function normGift(raw: RawRecipientGift): RecipientGift {
+function mapGift(raw: RawGift): RecipientGift {
   return {
     id: Number(raw.id ?? 0),
     recipientId: Number(raw.recipientId ?? 0),
@@ -75,12 +65,12 @@ function normGift(raw: RawRecipientGift): RecipientGift {
 
 export async function getRecipients(): Promise<Recipient[]> {
   const res = await apiReq<RawRecipient[]>('/recipients');
-  return Array.isArray(res) ? res.map(normRecipient) : [];
+  return Array.isArray(res) ? res.map(mapRecipient) : [];
 }
 
 export async function getRecipient(id: number | string): Promise<Recipient> {
   const res = await apiReq<RawRecipient>(`/recipients/${id}`);
-  return normRecipient(res);
+  return mapRecipient(res);
 }
 
 export async function createRecipient(
@@ -90,7 +80,7 @@ export async function createRecipient(
     method: 'POST',
     body: payload,
   });
-  return normRecipient(res);
+  return mapRecipient(res);
 }
 
 export async function updateRecipient(
@@ -101,23 +91,21 @@ export async function updateRecipient(
     method: 'PUT',
     body: payload,
   });
-  return normRecipient(res);
+  return mapRecipient(res);
 }
 
 export function deleteRecipient(id: number | string): Promise<unknown> {
-  return apiReq<unknown>(`/recipients/${id}`, {
-    method: 'DELETE',
-  });
+  return apiReq<unknown>(`/recipients/${id}`, { method: 'DELETE' });
 }
 
 export async function getRecipientGifts(
   recipientId: number | string,
   params?: QueryParams,
 ): Promise<RecipientGift[]> {
-  const res = await apiReq<RawRecipientGift[]>(
+  const res = await apiReq<RawGift[]>(
     `/recipients/${recipientId}/gifts${buildQuery(params)}`,
   );
-  return Array.isArray(res) ? res.map(normGift) : [];
+  return Array.isArray(res) ? res.map(mapGift) : [];
 }
 
 export function getSavedGiftStatus(
@@ -132,14 +120,11 @@ export async function saveRecipientGift(
   recipientId: number | string,
   payload: Record<string, unknown>,
 ): Promise<RecipientGift> {
-  const res = await apiReq<RawRecipientGift>(
+  const res = await apiReq<RawGift>(
     `/recipients/${recipientId}/gifts/saved`,
-    {
-      method: 'POST',
-      body: payload,
-    },
+    { method: 'POST', body: payload },
   );
-  return normGift(res);
+  return mapGift(res);
 }
 
 export async function markGiftGifted(
@@ -147,14 +132,11 @@ export async function markGiftGifted(
   giftId: number | string,
   payload?: Record<string, unknown>,
 ): Promise<RecipientGift> {
-  const res = await apiReq<RawRecipientGift>(
+  const res = await apiReq<RawGift>(
     `/recipients/${recipientId}/gifts/${giftId}/mark-gifted`,
-    {
-      method: 'PATCH',
-      body: payload ?? {},
-    },
+    { method: 'PATCH', body: payload ?? {} },
   );
-  return normGift(res);
+  return mapGift(res);
 }
 
 export async function updateRecipientGift(
@@ -162,14 +144,11 @@ export async function updateRecipientGift(
   giftId: number | string,
   payload: Record<string, unknown>,
 ): Promise<RecipientGift> {
-  const res = await apiReq<RawRecipientGift>(
+  const res = await apiReq<RawGift>(
     `/recipients/${recipientId}/gifts/${giftId}`,
-    {
-      method: 'PATCH',
-      body: payload,
-    },
+    { method: 'PATCH', body: payload },
   );
-  return normGift(res);
+  return mapGift(res);
 }
 
 export function removeRecipientGift(

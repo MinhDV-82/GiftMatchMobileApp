@@ -1,6 +1,12 @@
-import { ViewStyle } from 'react-native';
+import { Platform, type ViewStyle } from 'react-native';
+import { colors } from './colors';
 
 export const shadows = {
+  splashBubble:
+    Platform.OS === 'android' && Platform.Version < 28
+      ? { elevation: 10 }
+      : { boxShadow: `0px 12px 26px ${colors.primary}6B` },
+
   subtle: {
     shadowColor: '#23272D',
     shadowOffset: { width: 0, height: 2 },

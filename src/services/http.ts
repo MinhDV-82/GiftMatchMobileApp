@@ -1,4 +1,5 @@
-import { API_BASE_URL } from '@/config';
+import axios, { type Method } from 'axios';
+import { API_BASE_URL, API_TIMEOUT_MS } from '@/config';
 import type { RefreshRes } from '@/types';
 import { parseApiErr } from '@/utils';
 import { clearTokens, getTokens, saveTokens } from './storage';
@@ -9,6 +10,7 @@ export interface ApiReqOpts {
   auth?: boolean;
   optionalAuth?: boolean;
   headers?: Record<string, string>;
+  params?: QueryParams;
 }
 
 export interface ApiMetaRes<T> {
@@ -21,205 +23,183 @@ export type QueryParams = Record<
   string | number | boolean | undefined | null
 >;
 
-let pendingRefresh: Promise<string | null> | null = null;
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL.replace(/\/+$/, ''),
+  timeout: API_TIMEOUT_MS,
+  headers: {
+    Accept: 'application/json',
+  },
+});
+
+let refreshJob: Promise<string | null> | null = null;
 
 export function buildQuery(params?: QueryParams): string {
   if (!params) {
     return '';
   }
   const parts: string[] = [];
-  Object.keys(params).forEach(key => {
+  for (const key of Object.keys(params)) {
     const val = params[key];
     if (val !== undefined && val !== null && val !== '') {
       parts.push(
         `${encodeURIComponent(key)}=${encodeURIComponent(String(val))}`,
       );
     }
-  });
+  }
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 
-function buildUrl(path: string): string {
-  const base = API_BASE_URL.replace(/\/+$/, '');
-  const rel = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${rel}`;
-}
-
-function unwrapEnvelope<T>(raw: unknown): T {
-  if (
-    raw !== null &&
-    typeof raw === 'object' &&
-    !Array.isArray(raw) &&
-    'data' in raw
-  ) {
-    const wrapped = raw as { data?: T };
-    if (wrapped.data !== undefined) {
-      return wrapped.data;
-    }
+async function getNewToken(): Promise<string | null> {
+  if (refreshJob) {
+    return refreshJob;
   }
-  return raw as T;
-}
-
-function unwrapEnvelopeWithMeta<T>(raw: unknown): ApiMetaRes<T> {
-  if (
-    raw !== null &&
-    typeof raw === 'object' &&
-    !Array.isArray(raw) &&
-    'data' in raw
-  ) {
-    const wrapped = raw as { data?: T; meta?: Record<string, unknown> };
-    return {
-      data: (wrapped.data !== undefined ? wrapped.data : raw) as T,
-      ...(wrapped.meta && typeof wrapped.meta === 'object'
-        ? { meta: wrapped.meta }
-        : {}),
-    };
-  }
-  return { data: raw as T };
-}
-
-function hasAuthHeader(headers: Record<string, string>): boolean {
-  return Boolean(headers.Authorization || headers.authorization);
-}
-
-function stripAuthHeader(
-  headers: Record<string, string>,
-): Record<string, string> {
-  const next: Record<string, string> = {};
-  for (const [k, v] of Object.entries(headers)) {
-    if (k.toLowerCase() !== 'authorization') {
-      next[k] = v;
-    }
-  }
-  return next;
-}
-
-async function parseResponseBody(res: Response): Promise<unknown> {
-  if (res.status === 204) {
-    return undefined;
-  }
-  const txt = await res.text();
-  if (!txt) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(txt);
-  } catch {
-    return txt;
-  }
-}
-
-async function runTokenRefresh(): Promise<string | null> {
-  const cur = await getTokens();
-  if (!cur || !cur.refreshToken) {
-    await clearTokens();
-    return null;
-  }
-  try {
-    const res = await fetch(buildUrl('/auth/refresh'), {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${cur.refreshToken}`,
-      },
-    });
-    const raw = await parseResponseBody(res);
-    if (!res.ok) {
+  refreshJob = (async () => {
+    const cur = await getTokens();
+    if (!cur?.refreshToken) {
       await clearTokens();
       return null;
     }
-    const data = unwrapEnvelope<RefreshRes>(raw);
-    if (!data || typeof data.token !== 'string' || !data.token) {
+    try {
+      const res = await apiClient.post('/auth/refresh', undefined, {
+        headers: { Authorization: `Bearer ${cur.refreshToken}` },
+      });
+      const raw = res.data as { data?: RefreshRes } | RefreshRes;
+      const data =
+        raw && typeof raw === 'object' && 'data' in raw && raw.data
+          ? raw.data
+          : (raw as RefreshRes);
+      if (!data?.token) {
+        await clearTokens();
+        return null;
+      }
+      await saveTokens(data.token, data.refreshToken || cur.refreshToken);
+      return data.token;
+    } catch {
       await clearTokens();
       return null;
     }
-    await saveTokens(data.token, data.refreshToken || cur.refreshToken);
-    return data.token;
-  } catch {
-    await clearTokens();
-    return null;
-  }
+  })().finally(() => {
+    refreshJob = null;
+  });
+  return refreshJob;
 }
 
-async function refreshAccessToken(): Promise<string | null> {
-  if (!pendingRefresh) {
-    pendingRefresh = runTokenRefresh().finally(() => {
-      pendingRefresh = null;
-    });
+function throwErr(err: unknown): never {
+  if (axios.isAxiosError(err)) {
+    const status = err.response?.status ?? 0;
+    const body = err.response?.data;
+    if (body && typeof body === 'object') {
+      throw parseApiErr(body, status);
+    }
+    const msg =
+      typeof body === 'string' && body.trim() ? body.trim() : err.message;
+    throw parseApiErr({ code: err.code, message: msg }, status);
   }
-  return pendingRefresh;
+  throw parseApiErr(err, 0);
 }
 
-async function sendFetch(
-  url: string,
-  method: string,
-  headers: Record<string, string>,
-  body: unknown,
-): Promise<Response> {
-  try {
-    return await fetch(url, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  } catch (err) {
-    throw parseApiErr(err, 0);
-  }
-}
-
-async function executeReq(path: string, opts?: ApiReqOpts): Promise<unknown> {
-  const method = opts?.method ?? 'GET';
+async function requestRaw(path: string, opts?: ApiReqOpts): Promise<unknown> {
+  const url = path.startsWith('/') ? path : `/${path}`;
+  const method = (opts?.method ?? 'GET') as Method;
   const useAuth = opts?.auth !== false;
-  const headers: Record<string, string> = {
+  const baseHeaders: Record<string, string> = {
     Accept: 'application/json',
-    ...(opts?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...(opts?.headers ?? {}),
   };
+  const headers: Record<string, string> = { ...baseHeaders };
 
-  if (useAuth && !hasAuthHeader(headers)) {
+  let hadAuth = Boolean(headers.Authorization || headers.authorization);
+  if (useAuth && !hadAuth) {
     const tok = await getTokens();
     if (tok?.token) {
       headers.Authorization = `Bearer ${tok.token}`;
+      hadAuth = true;
     }
   }
 
-  const hadAuth = hasAuthHeader(headers);
-  const url = buildUrl(path);
-  let res = await sendFetch(url, method, headers, opts?.body);
+  const send = (h: Record<string, string>) =>
+    apiClient.request({
+      url,
+      method,
+      headers: h,
+      data: opts?.body,
+      params: opts?.params,
+    });
 
-  if (res.status === 401 && useAuth && hadAuth) {
-    const nextToken = await refreshAccessToken();
-    if (nextToken) {
-      const retryHeaders: Record<string, string> = {
-        ...stripAuthHeader(headers),
-        Authorization: `Bearer ${nextToken}`,
-      };
-      res = await sendFetch(url, method, retryHeaders, opts?.body);
+  try {
+    const res = await send(headers);
+    return res.status === 204 || res.data === '' ? undefined : res.data;
+  } catch (err) {
+    if (!axios.isAxiosError(err) || err.response?.status !== 401) {
+      throwErr(err);
     }
-    if (res.status === 401 && opts?.optionalAuth) {
-      res = await sendFetch(url, method, stripAuthHeader(headers), opts?.body);
+    if (!useAuth || !hadAuth) {
+      throwErr(err);
     }
+    const newTok = await getNewToken();
+    if (newTok) {
+      try {
+        const res = await send({
+          ...baseHeaders,
+          Authorization: `Bearer ${newTok}`,
+        });
+        return res.status === 204 || res.data === '' ? undefined : res.data;
+      } catch (err2) {
+        if (!axios.isAxiosError(err2) || err2.response?.status !== 401) {
+          throwErr(err2);
+        }
+        if (!opts?.optionalAuth) {
+          throwErr(err2);
+        }
+      }
+    }
+    if (opts?.optionalAuth) {
+      try {
+        const guestHeaders = { ...baseHeaders };
+        delete guestHeaders.Authorization;
+        delete guestHeaders.authorization;
+        const res = await send(guestHeaders);
+        return res.status === 204 || res.data === '' ? undefined : res.data;
+      } catch (err3) {
+        throwErr(err3);
+      }
+    }
+    throwErr(err);
   }
-
-  const raw = await parseResponseBody(res);
-  if (!res.ok) {
-    throw parseApiErr(raw, res.status);
-  }
-  return raw;
 }
 
-export async function apiReq<T>(
-  path: string,
-  opts?: ApiReqOpts,
-): Promise<T> {
-  const raw = await executeReq(path, opts);
-  return unwrapEnvelope<T>(raw);
+export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
+  const raw = await requestRaw(path, opts);
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    'data' in raw
+  ) {
+    const data = (raw as { data?: T }).data;
+    if (data !== undefined) {
+      return data;
+    }
+  }
+  return raw as T;
 }
 
 export async function apiReqWithMeta<T>(
   path: string,
   opts?: ApiReqOpts,
 ): Promise<ApiMetaRes<T>> {
-  const raw = await executeReq(path, opts);
-  return unwrapEnvelopeWithMeta<T>(raw);
+  const raw = await requestRaw(path, opts);
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    !Array.isArray(raw) &&
+    'data' in raw
+  ) {
+    const obj = raw as { data?: T; meta?: Record<string, unknown> };
+    return {
+      data: (obj.data !== undefined ? obj.data : raw) as T,
+      ...(obj.meta && typeof obj.meta === 'object' ? { meta: obj.meta } : {}),
+    };
+  }
+  return { data: raw as T };
 }

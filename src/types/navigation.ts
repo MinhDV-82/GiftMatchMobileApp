@@ -1,6 +1,7 @@
 export type MainTabName = 'Home' | 'Recipients' | 'Events' | 'Discover';
 
 export type RootStackParamList = {
+  Splash: undefined;
   MainTabs: { tab?: MainTabName } | undefined;
   Onboarding: undefined;
   Login: { redirectNote?: string } | undefined;

@@ -1,7 +1,7 @@
 import type { EventItem, NotifItem, NotifSettings } from '@/types';
 import { apiReq, buildQuery, type QueryParams } from './http';
 
-interface RawEventItem extends Partial<EventItem> {
+type RawEvent = Partial<EventItem> & {
   eventDay?: number;
   eventMonth?: number;
   eventYear?: number | null;
@@ -10,28 +10,18 @@ interface RawEventItem extends Partial<EventItem> {
   remindDaysBefore?: number[];
   isActive?: boolean;
   recipientNameSnapshot?: string | null;
-}
+};
 
-interface RawNotifSettings extends Partial<NotifSettings> {
+type RawSettings = Partial<NotifSettings> & {
   channelWebPush?: boolean;
   channelEmail?: boolean;
-  channelInApp?: boolean;
   remindEvent7Days?: boolean;
   remindEvent3Days?: boolean;
   remindEvent1Day?: boolean;
   remindEventSameDay?: boolean;
-}
+};
 
-interface RawHolidayRes {
-  items?: Record<string, unknown>[];
-}
-
-interface RawNotifRes {
-  items?: NotifItem[];
-}
-
-function normEvent(raw: RawEventItem): EventItem {
-  const cal = raw.calendarType === 'LUNAR' ? 'LUNAR' : 'SOLAR';
+function mapEvent(raw: RawEvent): EventItem {
   return {
     id: Number(raw.id ?? 0),
     userId: raw.userId,
@@ -39,7 +29,7 @@ function normEvent(raw: RawEventItem): EventItem {
     recipientName: raw.recipientName ?? raw.recipientNameSnapshot ?? null,
     title: String(raw.title ?? ''),
     eventType: raw.eventType ?? 'OTHER',
-    calendarType: cal,
+    calendarType: raw.calendarType === 'LUNAR' ? 'LUNAR' : 'SOLAR',
     day: Number(raw.day ?? raw.eventDay ?? 1),
     month: Number(raw.month ?? raw.eventMonth ?? 1),
     year: raw.year ?? raw.eventYear ?? null,
@@ -50,25 +40,12 @@ function normEvent(raw: RawEventItem): EventItem {
   };
 }
 
-function normEventList(raw: unknown): EventItem[] {
-  if (Array.isArray(raw)) {
-    return raw.map(it => normEvent(it as RawEventItem));
-  }
-  const obj = raw as { items?: RawEventItem[] } | null;
-  if (obj && Array.isArray(obj.items)) {
-    return obj.items.map(it => normEvent(it));
-  }
-  return [];
-}
-
-function normNotifSettings(raw: RawNotifSettings | null | undefined): NotifSettings {
+function mapSettings(raw?: RawSettings | null): NotifSettings {
   if (!raw) {
     return { pushEnabled: false, emailEnabled: false, remindDaysBefore: [7, 3, 1] };
   }
-  const days: number[] = [];
-  if (Array.isArray(raw.remindDaysBefore)) {
-    days.push(...raw.remindDaysBefore);
-  } else {
+  const days = Array.isArray(raw.remindDaysBefore) ? [...raw.remindDaysBefore] : [];
+  if (days.length === 0) {
     if (raw.remindEvent7Days) {
       days.push(7);
     }
@@ -89,60 +66,40 @@ function normNotifSettings(raw: RawNotifSettings | null | undefined): NotifSetti
   };
 }
 
-function toBackendNotifPayload(
-  payload: Partial<NotifSettings> | Record<string, unknown>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  const src = payload as Partial<NotifSettings> & Record<string, unknown>;
-  if (typeof src.pushEnabled === 'boolean') {
-    out.channelWebPush = src.pushEnabled;
-    out.channelInApp = true;
-  }
-  if (typeof src.emailEnabled === 'boolean') {
-    out.channelEmail = src.emailEnabled;
-  }
-  if (Array.isArray(src.remindDaysBefore)) {
-    out.remindEvent7Days = src.remindDaysBefore.includes(7);
-    out.remindEvent3Days = src.remindDaysBefore.includes(3);
-    out.remindEvent1Day = src.remindDaysBefore.includes(1);
-    out.remindEventSameDay = src.remindDaysBefore.includes(0);
-  }
-  for (const [k, v] of Object.entries(src)) {
-    if (k !== 'pushEnabled' && k !== 'emailEnabled' && k !== 'remindDaysBefore') {
-      out[k] = v;
-    }
-  }
-  return out;
-}
-
 export async function getEvents(params?: QueryParams): Promise<EventItem[]> {
-  const res = await apiReq<unknown>(`/events${buildQuery(params)}`);
-  return normEventList(res);
+  const res = await apiReq<RawEvent[] | { items?: RawEvent[] }>(
+    `/events${buildQuery(params)}`,
+  );
+  const list = Array.isArray(res) ? res : res?.items ?? [];
+  return list.map(mapEvent);
 }
 
 export async function getUpcomingEvents(
   params?: QueryParams,
 ): Promise<EventItem[]> {
-  const res = await apiReq<unknown>(`/events/upcoming${buildQuery(params)}`);
-  return normEventList(res);
+  const res = await apiReq<RawEvent[] | { items?: RawEvent[] }>(
+    `/events/upcoming${buildQuery(params)}`,
+  );
+  const list = Array.isArray(res) ? res : res?.items ?? [];
+  return list.map(mapEvent);
 }
 
 export async function getEvent(
   id: number | string,
   params?: QueryParams,
 ): Promise<EventItem> {
-  const res = await apiReq<RawEventItem>(`/events/${id}${buildQuery(params)}`);
-  return normEvent(res);
+  const res = await apiReq<RawEvent>(`/events/${id}${buildQuery(params)}`);
+  return mapEvent(res);
 }
 
 export async function createEvent(
   payload: Record<string, unknown>,
 ): Promise<EventItem> {
-  const res = await apiReq<RawEventItem>('/events', {
+  const res = await apiReq<RawEvent>('/events', {
     method: 'POST',
     body: payload,
   });
-  return normEvent(res);
+  return mapEvent(res);
 }
 
 export async function updateEvent(
@@ -150,14 +107,11 @@ export async function updateEvent(
   payload: Record<string, unknown>,
   params?: QueryParams,
 ): Promise<EventItem> {
-  const res = await apiReq<RawEventItem>(
-    `/events/${id}${buildQuery(params)}`,
-    {
-      method: 'PATCH',
-      body: payload,
-    },
-  );
-  return normEvent(res);
+  const res = await apiReq<RawEvent>(`/events/${id}${buildQuery(params)}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+  return mapEvent(res);
 }
 
 export function deleteEvent(
@@ -172,26 +126,17 @@ export function deleteEvent(
 export async function getHolidays(
   params?: QueryParams,
 ): Promise<Record<string, unknown>[]> {
-  const res = await apiReq<Record<string, unknown>[] | RawHolidayRes>(
-    `/notifications/holidays${buildQuery(params)}`,
-    {
-      auth: false,
-    },
-  );
-  if (Array.isArray(res)) {
-    return res;
-  }
-  return Array.isArray(res?.items) ? res.items : [];
+  const res = await apiReq<
+    Record<string, unknown>[] | { items?: Record<string, unknown>[] }
+  >(`/notifications/holidays${buildQuery(params)}`, { auth: false });
+  return Array.isArray(res) ? res : res?.items ?? [];
 }
 
 export async function getNotifs(params?: QueryParams): Promise<NotifItem[]> {
-  const res = await apiReq<NotifItem[] | RawNotifRes>(
+  const res = await apiReq<NotifItem[] | { items?: NotifItem[] }>(
     `/notifications${buildQuery(params)}`,
   );
-  if (Array.isArray(res)) {
-    return res;
-  }
-  return Array.isArray(res?.items) ? res.items : [];
+  return Array.isArray(res) ? res : res?.items ?? [];
 }
 
 export function markNotifRead(
@@ -206,22 +151,37 @@ export function markNotifRead(
 export async function getNotifSettings(
   params?: QueryParams,
 ): Promise<NotifSettings> {
-  const res = await apiReq<RawNotifSettings>(
+  const res = await apiReq<RawSettings>(
     `/notifications/settings${buildQuery(params)}`,
   );
-  return normNotifSettings(res);
+  return mapSettings(res);
 }
 
 export async function updateNotifSettings(
   payload: Partial<NotifSettings> | Record<string, unknown>,
   params?: QueryParams,
 ): Promise<NotifSettings> {
-  const res = await apiReq<RawNotifSettings>(
+  const body: Record<string, unknown> = { ...payload };
+  const days = body.remindDaysBefore;
+  if (typeof body.pushEnabled === 'boolean') {
+    body.channelWebPush = body.pushEnabled;
+    body.channelInApp = true;
+    delete body.pushEnabled;
+  }
+  if (typeof body.emailEnabled === 'boolean') {
+    body.channelEmail = body.emailEnabled;
+    delete body.emailEnabled;
+  }
+  if (Array.isArray(days)) {
+    body.remindEvent7Days = days.includes(7);
+    body.remindEvent3Days = days.includes(3);
+    body.remindEvent1Day = days.includes(1);
+    body.remindEventSameDay = days.includes(0);
+    delete body.remindDaysBefore;
+  }
+  const res = await apiReq<RawSettings>(
     `/notifications/settings${buildQuery(params)}`,
-    {
-      method: 'PUT',
-      body: toBackendNotifPayload(payload),
-    },
+    { method: 'PUT', body },
   );
-  return normNotifSettings(res);
+  return mapSettings(res);
 }

@@ -1,42 +1,28 @@
 import type { MatchingRec, MatchingSession } from '@/types';
 import { apiReq, buildQuery, type QueryParams } from './http';
 
-interface RawMatchingRec extends Partial<Omit<MatchingRec, 'scoreBreakdown'>> {
+type RawRec = Partial<Omit<MatchingRec, 'scoreBreakdown'>> & {
   scoreBreakdown?:
     | Record<string, number>
     | Array<{ label: string; score: number }>;
-}
+};
 
-interface RawMatchingSession extends Partial<Omit<MatchingSession, 'recommendations'>> {
-  recommendations?: RawMatchingRec[];
-}
+type RawSession = Partial<Omit<MatchingSession, 'recommendations'>> & {
+  recommendations?: RawRec[];
+};
 
-interface RawSessionListRes {
-  items?: RawMatchingSession[];
-  total?: number;
-  page?: number;
-  limit?: number;
-}
-
-function normBreakdown(
-  raw: RawMatchingRec['scoreBreakdown'],
-): Array<{ label: string; score: number }> | undefined {
-  if (Array.isArray(raw)) {
-    return raw;
-  }
-  if (raw && typeof raw === 'object') {
-    return Object.entries(raw).map(([label, score]) => ({
-      label,
-      score: Number(score ?? 0),
-    }));
-  }
-  return undefined;
-}
-
-function normRec(raw: RawMatchingRec): MatchingRec {
+function mapRec(raw: RawRec): MatchingRec {
   const score = Number(raw.totalScore ?? raw.matchScore ?? 0);
   const reasons = Array.isArray(raw.matchReasons) ? raw.matchReasons : [];
-  const breakdown = normBreakdown(raw.scoreBreakdown);
+  let breakdown: Array<{ label: string; score: number }> | undefined;
+  if (Array.isArray(raw.scoreBreakdown)) {
+    breakdown = raw.scoreBreakdown;
+  } else if (raw.scoreBreakdown && typeof raw.scoreBreakdown === 'object') {
+    breakdown = Object.entries(raw.scoreBreakdown).map(([label, val]) => ({
+      label,
+      score: Number(val ?? 0),
+    }));
+  }
   return {
     productId: Number(raw.productId ?? 0),
     productName: String(raw.productName ?? ''),
@@ -56,10 +42,7 @@ function normRec(raw: RawMatchingRec): MatchingRec {
   };
 }
 
-function normSession(raw: RawMatchingSession): MatchingSession {
-  const recs = Array.isArray(raw.recommendations)
-    ? raw.recommendations.map(normRec)
-    : [];
+function mapSession(raw: RawSession): MatchingSession {
   return {
     id: raw.id ?? '',
     status: String(raw.status ?? 'PENDING'),
@@ -69,7 +52,9 @@ function normSession(raw: RawMatchingSession): MatchingSession {
     budgetMin: raw.budgetMin ?? null,
     budgetMax: raw.budgetMax ?? null,
     prompt: raw.prompt ?? null,
-    recommendations: recs,
+    recommendations: Array.isArray(raw.recommendations)
+      ? raw.recommendations.map(mapRec)
+      : [],
     createdAt: String(raw.createdAt ?? ''),
   };
 }
@@ -84,46 +69,42 @@ export interface MatchingSessionsQuery extends QueryParams {
 export async function createSession(
   payload: Record<string, unknown>,
 ): Promise<MatchingSession> {
-  const res = await apiReq<RawMatchingSession>('/matching/sessions', {
+  const res = await apiReq<RawSession>('/matching/sessions', {
     method: 'POST',
     body: payload,
   });
-  return normSession(res);
+  return mapSession(res);
 }
 
 export async function getSessions(
   params?: MatchingSessionsQuery,
 ): Promise<MatchingSession[]> {
-  const res = await apiReq<RawMatchingSession[] | RawSessionListRes>(
+  const res = await apiReq<RawSession[] | { items?: RawSession[] }>(
     `/matching/sessions${buildQuery(params)}`,
   );
-  if (Array.isArray(res)) {
-    return res.map(normSession);
-  }
-  return Array.isArray(res?.items) ? res.items.map(normSession) : [];
+  const list = Array.isArray(res) ? res : res?.items ?? [];
+  return list.map(mapSession);
 }
 
 export async function getSessionDetail(
   id: number | string,
 ): Promise<MatchingSession> {
-  const res = await apiReq<RawMatchingSession>(`/matching/sessions/${id}`);
-  return normSession(res);
+  const res = await apiReq<RawSession>(`/matching/sessions/${id}`);
+  return mapSession(res);
 }
 
 export async function getSessionRecommendations(
   id: number | string,
   params?: QueryParams,
 ): Promise<MatchingRec[]> {
-  const res = await apiReq<RawMatchingRec[]>(
+  const res = await apiReq<RawRec[]>(
     `/matching/sessions/${id}/recommendations${buildQuery(params)}`,
   );
-  return Array.isArray(res) ? res.map(normRec) : [];
+  return Array.isArray(res) ? res.map(mapRec) : [];
 }
 
 export function deleteSession(id: number | string): Promise<unknown> {
-  return apiReq<unknown>(`/matching/sessions/${id}`, {
-    method: 'DELETE',
-  });
+  return apiReq<unknown>(`/matching/sessions/${id}`, { method: 'DELETE' });
 }
 
 export function parseIntent(
@@ -132,10 +113,7 @@ export function parseIntent(
 ): Promise<Record<string, unknown>> {
   return apiReq<Record<string, unknown>>('/matching/ai/parse-intent', {
     method: 'POST',
-    body: {
-      message: text,
-      ...(extra ?? {}),
-    },
+    body: { message: text, ...(extra ?? {}) },
   });
 }
 

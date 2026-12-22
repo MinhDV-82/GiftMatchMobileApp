@@ -1,6 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { filterLocalList, EMPTY_FILTER } from '@/screens/catalog/CatalogSheets';
 import {
+  AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
+import {
+  apiClient,
   clearTokens,
   dailyCheckin,
   enableShare,
@@ -24,42 +29,79 @@ import {
   trackAffiliateClick,
   updateNotifSettings,
 } from '@/services';
-import type { GiftProduct } from '@/types';
 import { calcCrmPct, parseApiErr } from '@/utils';
 
-function mockFetchOnce(body: unknown, status = 200) {
-  const fn = jest.fn(async (_url: string, _init?: RequestInit) => ({
-    ok: status >= 200 && status < 300,
+const defaultAdapter = apiClient.defaults.adapter;
+
+function makeReply(
+  cfg: InternalAxiosRequestConfig,
+  body: unknown,
+  status: number,
+): AxiosResponse {
+  const res: AxiosResponse = {
+    data: body,
     status,
-    text: async () => JSON.stringify(body),
-  }));
-  (globalThis as unknown as { fetch: typeof fetch }).fetch =
-    fn as unknown as typeof fetch;
-  return fn;
+    statusText: String(status),
+    headers: {},
+    config: cfg,
+  };
+  if (status >= 400) {
+    throw new AxiosError(
+      `Request failed with status code ${status}`,
+      AxiosError.ERR_BAD_REQUEST,
+      cfg,
+      undefined,
+      res,
+    );
+  }
+  return res;
 }
 
-function mockFetchSeq(
-  replies: Array<{ body: unknown; status?: number }>,
-) {
+function mockAxiosOnce(body: unknown, status = 200) {
+  const calls: InternalAxiosRequestConfig[] = [];
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => {
+    calls.push(cfg);
+    return makeReply(cfg, body, status);
+  };
+  return calls;
+}
+
+function mockAxiosSeq(replies: Array<{ body: unknown; status?: number }>) {
   let idx = 0;
-  const fn = jest.fn(async (_url: string, _init?: RequestInit) => {
+  const calls: InternalAxiosRequestConfig[] = [];
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => {
+    calls.push(cfg);
     const cur = replies[Math.min(idx, replies.length - 1)];
     idx += 1;
-    const status = cur.status ?? 200;
-    return {
-      ok: status >= 200 && status < 300,
-      status,
-      text: async () => JSON.stringify(cur.body),
-    };
-  });
-  (globalThis as unknown as { fetch: typeof fetch }).fetch =
-    fn as unknown as typeof fetch;
-  return fn;
+    return makeReply(cfg, cur.body, cur.status ?? 200);
+  };
+  return calls;
+}
+
+function readAuthHeader(cfg: InternalAxiosRequestConfig): string | undefined {
+  const headers = cfg.headers as unknown as {
+    get?: (name: string) => unknown;
+    Authorization?: string;
+    authorization?: string;
+  };
+  const val = headers?.get?.('Authorization') ?? headers?.Authorization ?? headers?.authorization;
+  return typeof val === 'string' ? val : undefined;
+}
+
+function readBody(cfg: InternalAxiosRequestConfig): Record<string, unknown> {
+  if (typeof cfg.data === 'string') {
+    return JSON.parse(cfg.data) as Record<string, unknown>;
+  }
+  return (cfg.data ?? {}) as Record<string, unknown>;
 }
 
 beforeEach(async () => {
   await AsyncStorage.clear();
   await clearTokens();
+});
+
+afterEach(() => {
+  apiClient.defaults.adapter = defaultAdapter;
 });
 
 test('parseApiErr unwraps NestJS nested error envelopes and stays idempotent', () => {
@@ -105,7 +147,7 @@ test('parseApiErr unwraps NestJS nested error envelopes and stays idempotent', (
 });
 
 test('http optionalAuth retries anonymously on stale JWT and avoids double-send for guests', async () => {
-  const guestFetch = mockFetchOnce(
+  const guestCalls = mockAxiosOnce(
     {
       success: false,
       statusCode: 401,
@@ -120,18 +162,38 @@ test('http optionalAuth retries anonymously on stale JWT and avoids double-send 
       reason: 'AI_MISLEADING',
     }),
   ).rejects.toMatchObject({ status: 401, errorCode: 'UNAUTHORIZED' });
-  expect(guestFetch).toHaveBeenCalledTimes(1);
+  expect(guestCalls).toHaveLength(1);
 
   await saveTokens('expired_tok', 'bad_ref');
-  const staleFetch = mockFetchSeq([
-    { body: { statusCode: 401, error: { errorCode: 'UNAUTHORIZED', message: 'Expired' } }, status: 401 },
-    { body: { statusCode: 401, error: { errorCode: 'UNAUTHORIZED', message: 'Bad refresh' } }, status: 401 },
+  const staleCalls = mockAxiosSeq([
+    {
+      body: {
+        statusCode: 401,
+        error: { errorCode: 'UNAUTHORIZED', message: 'Expired' },
+      },
+      status: 401,
+    },
+    {
+      body: {
+        statusCode: 401,
+        error: { errorCode: 'UNAUTHORIZED', message: 'Bad refresh' },
+      },
+      status: 401,
+    },
     {
       body: {
         success: true,
         statusCode: 201,
         message: 'Created',
-        data: { id: 9, targetType: 'GIGI_AI', targetId: 'msg-1', reason: 'AI_MISLEADING', status: 'PENDING', slaHours: 24, createdAt: '2026-12-21' },
+        data: {
+          id: 9,
+          targetType: 'GIGI_AI',
+          targetId: 'msg-1',
+          reason: 'AI_MISLEADING',
+          status: 'PENDING',
+          slaHours: 24,
+          createdAt: '2026-12-21',
+        },
       },
       status: 201,
     },
@@ -143,46 +205,75 @@ test('http optionalAuth retries anonymously on stale JWT and avoids double-send 
     reason: 'AI_MISLEADING',
   });
   expect(res.slaHours).toBe(24);
-  expect(staleFetch).toHaveBeenCalledTimes(3);
-  const retryInit = staleFetch.mock.calls[2][1] as unknown as RequestInit;
-  const retryHeaders = retryInit.headers as Record<string, string>;
-  expect(retryHeaders.Authorization).toBeUndefined();
+  expect(staleCalls).toHaveLength(3);
+  expect(readAuthHeader(staleCalls[2])).toBeUndefined();
 });
 
 test('http optionalAuth refreshes token on 401 and forwards Bearer on public wishlist & affiliate click', async () => {
   await saveTokens('old_tok', 'good_ref');
-  const fn = mockFetchSeq([
+  const calls = mockAxiosSeq([
     { body: { statusCode: 401 }, status: 401 },
-    { body: { success: true, data: { token: 'new_tok', refreshToken: 'new_ref', tokenExpires: 999 } }, status: 200 },
-    { body: { success: true, data: { ownerName: 'Lan', publicTitle: null, items: [] } }, status: 200 },
-    { body: { success: true, data: { productId: 5, clickCount: 3, redirectUrl: 'https://shopee.vn/p' } }, status: 200 },
+    {
+      body: {
+        success: true,
+        data: { token: 'new_tok', refreshToken: 'new_ref', tokenExpires: 999 },
+      },
+      status: 200,
+    },
+    {
+      body: {
+        success: true,
+        data: { ownerName: 'Lan', publicTitle: null, items: [] },
+      },
+      status: 200,
+    },
+    {
+      body: {
+        success: true,
+        data: {
+          productId: 5,
+          clickCount: 3,
+          redirectUrl: 'https://shopee.vn/p',
+        },
+      },
+      status: 200,
+    },
   ]);
 
   const wl = await getPublicWishlist('tok_1234567890123456');
   expect(wl.ownerName).toBe('Lan');
-  const wlRetryHeaders = (fn.mock.calls[2][1] as unknown as RequestInit)
-    .headers as Record<string, string>;
-  expect(wlRetryHeaders.Authorization).toBe('Bearer new_tok');
+  expect(readAuthHeader(calls[2])).toBe('Bearer new_tok');
 
   const click = await trackAffiliateClick(5, { sourceScreen: 'PRODUCT_DETAIL' });
   expect(click.redirectUrl).toBe('https://shopee.vn/p');
-  const clickHeaders = (fn.mock.calls[3][1] as unknown as RequestInit)
-    .headers as Record<string, string>;
-  expect(clickHeaders.Authorization).toBe('Bearer new_tok');
+  expect(readAuthHeader(calls[3])).toBe('Bearer new_tok');
 
-  mockFetchOnce({ success: true, data: { isActive: true, shareToken: 'abc', shareUrl: null, publicTitle: null, viewCount: 0 } });
+  const shareCalls = mockAxiosOnce({
+    success: true,
+    data: {
+      isActive: true,
+      shareToken: 'abc',
+      shareUrl: null,
+      publicTitle: null,
+      viewCount: 0,
+    },
+  });
   await enableShare('');
-  const shareBody = JSON.parse(
-    String(((globalThis as unknown as { fetch: jest.Mock }).fetch.mock.calls[0][1] as RequestInit).body),
-  );
-  expect(shareBody).toEqual({ publicTitle: '' });
+  expect(readBody(shareCalls[0])).toEqual({ publicTitle: '' });
 });
 
 test('safetyApi, matchingApi, recipientApi normalize real backend shapes', async () => {
-  mockFetchOnce({
+  mockAxiosOnce({
     success: true,
     data: {
-      items: [{ id: 1, blockedUserId: 9, blockedUserName: 'Spam', createdAt: '2026-12-20' }],
+      items: [
+        {
+          id: 1,
+          blockedUserId: 9,
+          blockedUserName: 'Spam',
+          createdAt: '2026-12-20',
+        },
+      ],
       total: 1,
     },
   });
@@ -190,7 +281,7 @@ test('safetyApi, matchingApi, recipientApi normalize real backend shapes', async
   expect(blocks).toHaveLength(1);
   expect(blocks[0].blockedUserId).toBe(9);
 
-  const matchFetch = mockFetchSeq([
+  const matchCalls = mockAxiosSeq([
     {
       body: {
         success: true,
@@ -236,7 +327,7 @@ test('safetyApi, matchingApi, recipientApi normalize real backend shapes', async
   ]);
 
   const sessions = await getSessions({ userId: 7 });
-  expect(String(matchFetch.mock.calls[0][0])).toContain('userId=7');
+  expect(String(matchCalls[0].url)).toContain('userId=7');
   expect(sessions[0].id).toBe('550e8400-e29b-41d4-a716-446655440000');
   expect(sessions[0].occasion).toBe('sinh-nhat');
   expect(sessions[0].recommendations[0].totalScore).toBe(95);
@@ -248,7 +339,7 @@ test('safetyApi, matchingApi, recipientApi normalize real backend shapes', async
   const detail = await getSessionDetail('550e8400-e29b-41d4-a716-446655440000');
   expect(detail.occasion).toBe('ky-niem');
 
-  mockFetchSeq([
+  mockAxiosSeq([
     {
       body: {
         success: true,
@@ -314,48 +405,99 @@ test('safetyApi, matchingApi, recipientApi normalize real backend shapes', async
 });
 
 test('walletApi and eventApi normalize backend DTOs and preserve ledger meta', async () => {
-  const walletFetch = mockFetchSeq([
+  const walletCalls = mockAxiosSeq([
     {
       body: {
         success: true,
-        data: { availableCoin: 120, lockedCoin: 0, totalCoin: 120, currentStreak: 4, todayCheckedIn: true, todaySpinsLeft: 2 },
+        data: {
+          availableCoin: 120,
+          lockedCoin: 0,
+          totalCoin: 120,
+          currentStreak: 4,
+          todayCheckedIn: true,
+          todaySpinsLeft: 2,
+        },
       },
     },
     {
       body: {
         success: true,
-        data: [{ id: '1001', type: 'CREDIT', amount: 10, source: 'CHECKIN', createdAt: '2026-12-20' }],
-        meta: { page: 1, pageSize: 20, total: 25, totalPages: 2, hasNextPage: true },
+        data: [
+          {
+            id: '1001',
+            type: 'CREDIT',
+            amount: 10,
+            source: 'CHECKIN',
+            createdAt: '2026-12-20',
+          },
+        ],
+        meta: {
+          page: 1,
+          pageSize: 20,
+          total: 25,
+          totalPages: 2,
+          hasNextPage: true,
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { todayCheckedIn: false, currentStreak: 2, todayRewardCoins: 10, checkedInDates: ['2026-12-19'] },
+        data: {
+          todayCheckedIn: false,
+          currentStreak: 2,
+          todayRewardCoins: 10,
+          checkedInDates: ['2026-12-19'],
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { coinsEarned: 10, currentStreak: 3, nextRewardCoins: 15, coinBalance: 130 },
+        data: {
+          coinsEarned: 10,
+          currentStreak: 3,
+          nextRewardCoins: 15,
+          coinBalance: 130,
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { freeSpinEnabled: true, slots: [{ slotId: 1, name: '+10 Xu', rewardType: 'COIN', coinAmount: 10 }] },
+        data: {
+          freeSpinEnabled: true,
+          slots: [
+            { slotId: 1, name: '+10 Xu', rewardType: 'COIN', coinAmount: 10 },
+          ],
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { spinLogId: 'sp-1', rewardName: '+10 Xu', rewardType: 'COIN', coinsWon: 10, coinBalance: 140 },
+        data: {
+          spinLogId: 'sp-1',
+          rewardName: '+10 Xu',
+          rewardType: 'COIN',
+          coinsWon: 10,
+          coinBalance: 140,
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { items: [{ spinLogId: 'sp-1', rewardName: '+10 Xu', rewardType: 'COIN', coinsWon: 10 }] },
+        data: {
+          items: [
+            {
+              spinLogId: 'sp-1',
+              rewardName: '+10 Xu',
+              rewardType: 'COIN',
+              coinsWon: 10,
+            },
+          ],
+        },
       },
     },
   ]);
@@ -386,38 +528,73 @@ test('walletApi and eventApi normalize backend DTOs and preserve ledger meta', a
   expect(spin.spinId).toBe('sp-1');
   expect(spin.coinAwarded).toBe(10);
   expect(spin.balanceAfter).toBe(140);
-  const spinBody = JSON.parse(
-    String((walletFetch.mock.calls[5][1] as unknown as RequestInit).body),
-  );
-  expect(spinBody).toEqual({ userId: 7, mode: 'FREE', idempotencyKey: 'key-1' });
+  expect(readBody(walletCalls[5])).toEqual({
+    userId: 7,
+    mode: 'FREE',
+    idempotencyKey: 'key-1',
+  });
 
   const hist = await getLuckySpinHistory({ userId: 7 });
-  expect(String(walletFetch.mock.calls[6][0])).toContain('userId=7');
+  expect(String(walletCalls[6].url)).toContain('userId=7');
   expect(hist[0].rewardLabel).toBe('+10 Xu');
 
-  const evFetch = mockFetchSeq([
+  const evCalls = mockAxiosSeq([
     {
       body: {
         success: true,
-        data: [{ id: 15, title: 'Sinh nhật Mẹ', calendarType: 'LUNAR', eventDay: 15, eventMonth: 8, nextOccurrenceSolar: '2026-09-25', daysLeft: 3, remindDaysBefore: [7, 3, 1], isActive: false, recipientNameSnapshot: 'Mẹ Lan' }],
+        data: [
+          {
+            id: 15,
+            title: 'Sinh nhật Mẹ',
+            calendarType: 'LUNAR',
+            eventDay: 15,
+            eventMonth: 8,
+            nextOccurrenceSolar: '2026-09-25',
+            daysLeft: 3,
+            remindDaysBefore: [7, 3, 1],
+            isActive: false,
+            recipientNameSnapshot: 'Mẹ Lan',
+          },
+        ],
       },
     },
     {
       body: {
         success: true,
-        data: { userId: 7, items: [{ key: 'tet', name: 'Tết Nguyên Đán', day: 1, month: 1, calendarType: 'LUNAR', daysLeft: 30 }] },
+        data: {
+          userId: 7,
+          items: [
+            {
+              key: 'tet',
+              name: 'Tết Nguyên Đán',
+              day: 1,
+              month: 1,
+              calendarType: 'LUNAR',
+              daysLeft: 30,
+            },
+          ],
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { channelWebPush: true, channelEmail: false, remindEvent7Days: true, remindEvent1Day: true },
+        data: {
+          channelWebPush: true,
+          channelEmail: false,
+          remindEvent7Days: true,
+          remindEvent1Day: true,
+        },
       },
     },
     {
       body: {
         success: true,
-        data: { channelWebPush: false, channelEmail: true, remindEvent7Days: true },
+        data: {
+          channelWebPush: false,
+          channelEmail: true,
+          remindEvent7Days: true,
+        },
       },
     },
   ]);
@@ -429,46 +606,21 @@ test('walletApi and eventApi normalize backend DTOs and preserve ledger meta', a
   expect(evs[0].recipientName).toBe('Mẹ Lan');
 
   const hols = await getHolidays({ userId: 7 });
-  expect(String(evFetch.mock.calls[1][0])).toContain('userId=7');
+  expect(String(evCalls[1].url)).toContain('userId=7');
   expect(hols[0].key).toBe('tet');
 
   const ns = await getNotifSettings({ userId: 7 });
   expect(ns.pushEnabled).toBe(true);
   expect(ns.remindDaysBefore).toEqual([7, 1]);
 
-  const updated = await updateNotifSettings({ pushEnabled: false, emailEnabled: true, remindDaysBefore: [7] }, { userId: 7 });
+  const updated = await updateNotifSettings(
+    { pushEnabled: false, emailEnabled: true, remindDaysBefore: [7] },
+    { userId: 7 },
+  );
   expect(updated.pushEnabled).toBe(false);
-  const putBody = JSON.parse(String((evFetch.mock.calls[3][1] as unknown as RequestInit).body));
+  const putBody = readBody(evCalls[3]);
   expect(putBody.channelWebPush).toBe(false);
   expect(putBody.channelEmail).toBe(true);
   expect(putBody.remindEvent7Days).toBe(true);
   expect(putBody.remindEvent3Days).toBe(false);
-});
-
-test('filterLocalList handles canonical Vietnamese slugs and tet alias', () => {
-  const sample: GiftProduct[] = [
-    {
-      id: 1,
-      name: 'Nến thơm',
-      price: 250000,
-      thumbnailUrl: null,
-      affiliateUrl: null,
-      merchantSource: 'SHOPEE',
-      tagSlugs: ['nguoi-yeu', 'ky-niem'],
-    },
-    {
-      id: 2,
-      name: 'Hộp trà Tết',
-      price: 450000,
-      thumbnailUrl: null,
-      affiliateUrl: null,
-      merchantSource: 'SHOPEE',
-      tagSlugs: ['me', 'tet'],
-    },
-  ];
-
-  expect(filterLocalList(sample, { ...EMPTY_FILTER, recipient: 'partner' }).map(i => i.id)).toEqual([1]);
-  expect(filterLocalList(sample, { ...EMPTY_FILTER, recipient: 'mother' }).map(i => i.id)).toEqual([2]);
-  expect(filterLocalList(sample, { ...EMPTY_FILTER, occasion: 'le-tet' }).map(i => i.id)).toEqual([2]);
-  expect(filterLocalList(sample, { ...EMPTY_FILTER, occasion: 'ky-niem' }).map(i => i.id)).toEqual([1]);
 });

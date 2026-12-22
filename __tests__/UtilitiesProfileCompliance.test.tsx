@@ -2,6 +2,11 @@ import React from 'react';
 import { TextInput } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
@@ -28,7 +33,13 @@ import { PrivacyTermsScreen } from '@/screens/profile/PrivacyTermsScreen';
 import { ProfileEditScreen } from '@/screens/profile/ProfileEditScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { DiscoverScreen } from '@/screens/wallet/DiscoverScreen';
-import { clearTokens, getTokens, saveTokens, setJsonItem } from '@/services';
+import {
+  apiClient,
+  clearTokens,
+  getTokens,
+  saveTokens,
+  setJsonItem,
+} from '@/services';
 import {
   makeStore,
   setRecipients,
@@ -36,6 +47,8 @@ import {
   setWishlistItems,
 } from '@/store';
 import type { BlockedUser, EventItem, User } from '@/types';
+
+const defaultAdapter = apiClient.defaults.adapter;
 
 const SAFE_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -260,8 +273,39 @@ function mockBackendFetch(cfg: FetchMockConfig = {}) {
     },
   );
 
-  (globalThis as unknown as { fetch: typeof fetch }).fetch =
-    fn as unknown as typeof fetch;
+  apiClient.defaults.adapter = async (
+    reqCfg: InternalAxiosRequestConfig,
+  ): Promise<AxiosResponse> => {
+    const bodyStr =
+      reqCfg.data === undefined
+        ? undefined
+        : typeof reqCfg.data === 'string'
+        ? reqCfg.data
+        : JSON.stringify(reqCfg.data);
+    const res = await fn(reqCfg.url ?? '', {
+      method: (reqCfg.method ?? 'get').toUpperCase(),
+      body: bodyStr,
+    });
+    const rawTxt = await res.text();
+    const parsed = rawTxt ? JSON.parse(rawTxt) : undefined;
+    const reply: AxiosResponse = {
+      data: parsed,
+      status: res.status,
+      statusText: String(res.status),
+      headers: {},
+      config: reqCfg,
+    };
+    if (res.status >= 400) {
+      throw new AxiosError(
+        `Request failed with status code ${res.status}`,
+        AxiosError.ERR_BAD_REQUEST,
+        reqCfg,
+        undefined,
+        reply,
+      );
+    }
+    return reply;
+  };
   return fn;
 }
 
@@ -339,6 +383,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  apiClient.defaults.adapter = defaultAdapter;
   logSpy.mockRestore();
 });
 

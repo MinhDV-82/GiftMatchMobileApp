@@ -1,5 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import {
+  AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { AppText, Button } from '@/components';
@@ -7,9 +12,11 @@ import { AuthProvider, UiProvider } from '@/context';
 import { CatalogScreen } from '@/screens/catalog/CatalogScreen';
 import { ProductDetailScreen } from '@/screens/catalog/ProductDetailScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
-import { clearTokens, saveTokens } from '@/services';
+import { apiClient, clearTokens, saveTokens } from '@/services';
 import { makeStore } from '@/store';
 import type { GiftProduct, User } from '@/types';
+
+const defaultAdapter = apiClient.defaults.adapter;
 
 const SAFE_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -231,8 +238,30 @@ function mockBackendFetch() {
     }
     return makeJsonRes({});
   });
-  (globalThis as unknown as { fetch: typeof fetch }).fetch =
-    fn as unknown as typeof fetch;
+  apiClient.defaults.adapter = async (
+    cfg: InternalAxiosRequestConfig,
+  ): Promise<AxiosResponse> => {
+    const res = await fn(cfg.url ?? '');
+    const rawTxt = await res.text();
+    const parsed = rawTxt ? JSON.parse(rawTxt) : undefined;
+    const reply: AxiosResponse = {
+      data: parsed,
+      status: res.status,
+      statusText: String(res.status),
+      headers: {},
+      config: cfg,
+    };
+    if (res.status >= 400) {
+      throw new AxiosError(
+        `Request failed with status code ${res.status}`,
+        AxiosError.ERR_BAD_REQUEST,
+        cfg,
+        undefined,
+        reply,
+      );
+    }
+    return reply;
+  };
   return fn;
 }
 
@@ -253,6 +282,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  apiClient.defaults.adapter = defaultAdapter;
   logSpy.mockRestore();
 });
 

@@ -3,7 +3,6 @@ import type {
   CoinLedgerItem,
   LuckySpinConfig,
   LuckySpinResult,
-  LuckySpinReward,
   WalletInfo,
 } from '@/types';
 import { apiReq, apiReqWithMeta, buildQuery, type QueryParams } from './http';
@@ -17,137 +16,48 @@ export interface CoinLedgerRes {
   hasNextPage?: boolean;
 }
 
-interface RawWalletInfo extends Partial<WalletInfo> {
-  todayCheckedIn?: boolean;
-  todaySpinsLeft?: number;
-}
-
-interface RawCheckinStatus extends Partial<CheckinStatus> {
-  todayCheckedIn?: boolean;
-  todayRewardCoins?: number;
-  coinsEarned?: number;
-  checkedInDates?: string[];
-}
-
-interface RawSpinSlot {
-  id?: number;
-  slotId?: number;
-  label?: string;
-  name?: string;
-  rewardType?: string;
-  coinAmount?: number;
-  displayOrder?: number;
-}
-
-interface RawSpinConfig extends Partial<LuckySpinConfig> {
-  freeSpinEnabled?: boolean;
-  slots?: RawSpinSlot[];
-}
-
-interface RawSpinResult extends Partial<LuckySpinResult> {
+type RawSpin = Partial<LuckySpinResult> & {
   spinLogId?: string | number;
   rewardName?: string;
   coinsWon?: number;
   coinBalance?: number;
   availableCoin?: number;
-}
+};
 
-interface RawSpinHistoryRes {
-  items?: RawSpinResult[];
-}
+type RawCheckin = Partial<CheckinStatus> & {
+  todayCheckedIn?: boolean;
+  todayRewardCoins?: number;
+  coinsEarned?: number;
+  checkedInDates?: string[];
+};
 
-function normWallet(raw: RawWalletInfo | null | undefined): WalletInfo {
-  const avail = Number(raw?.availableCoin ?? 0);
-  const locked = Number(raw?.lockedCoin ?? 0);
-  return {
-    availableCoin: avail,
-    lockedCoin: locked,
-    totalCoin: Number(raw?.totalCoin ?? avail + locked),
-    currentStreak: Number(raw?.currentStreak ?? 0),
-    checkedInToday: Boolean(raw?.checkedInToday ?? raw?.todayCheckedIn ?? false),
-    freeSpinsRemaining: Number(
-      raw?.freeSpinsRemaining ?? raw?.todaySpinsLeft ?? 0,
-    ),
-  };
-}
-
-function normCheckin(
-  raw: RawCheckinStatus | null | undefined,
-  forceChecked = false,
-): CheckinStatus {
-  const checkedDates = Array.isArray(raw?.checkedDays)
-    ? raw.checkedDays
-    : Array.isArray(raw?.checkedInDates)
-    ? raw.checkedInDates
-    : undefined;
-  return {
-    checkedInToday:
-      forceChecked || Boolean(raw?.checkedInToday ?? raw?.todayCheckedIn),
-    currentStreak: Number(raw?.currentStreak ?? 0),
-    todayRewardCoin: Number(
-      raw?.todayRewardCoin ?? raw?.todayRewardCoins ?? raw?.coinsEarned ?? 0,
-    ),
-    ...(checkedDates ? { checkedDays: checkedDates } : {}),
-    ...(typeof raw?.coinBalance === 'number'
-      ? { coinBalance: raw.coinBalance }
-      : {}),
-    ...(typeof raw?.nextRewardCoins === 'number'
-      ? { nextRewardCoins: raw.nextRewardCoins }
-      : {}),
-  };
-}
-
-function normSpinConfig(raw: RawSpinConfig | null | undefined): LuckySpinConfig {
-  const rawList = Array.isArray(raw?.rewards)
-    ? raw.rewards
-    : Array.isArray(raw?.slots)
-    ? raw.slots
-    : [];
-  const rewards: LuckySpinReward[] = rawList.map((item, idx) => {
-    const slot = item as RawSpinSlot;
-    return {
-      id: Number(slot.id ?? slot.slotId ?? idx + 1),
-      label: String(slot.label ?? slot.name ?? ''),
-      rewardType: String(slot.rewardType ?? 'EMPTY'),
-      ...(typeof slot.coinAmount === 'number'
-        ? { coinAmount: slot.coinAmount }
-        : {}),
-      displayOrder: Number(slot.displayOrder ?? idx + 1),
-    };
-  });
-  const freePerDay =
-    typeof raw?.freeSpinsPerDay === 'number'
-      ? raw.freeSpinsPerDay
-      : raw?.freeSpinEnabled === false
-      ? 0
-      : 1;
-  return {
-    freeSpinsPerDay: freePerDay,
-    rewards,
-  };
-}
-
-function normSpinResult(raw: RawSpinResult): LuckySpinResult {
+function mapSpin(raw: RawSpin): LuckySpinResult {
+  const balance = raw.balanceAfter ?? raw.coinBalance ?? raw.availableCoin;
   return {
     spinId: raw.spinId ?? raw.spinLogId,
     rewardLabel: String(raw.rewardLabel ?? raw.rewardName ?? ''),
     rewardType: String(raw.rewardType ?? 'EMPTY'),
     coinAwarded: Number(raw.coinAwarded ?? raw.coinsWon ?? 0),
-    ...(typeof raw.balanceAfter === 'number' ||
-    typeof raw.coinBalance === 'number' ||
-    typeof raw.availableCoin === 'number'
-      ? {
-          balanceAfter: Number(
-            raw.balanceAfter ?? raw.coinBalance ?? raw.availableCoin,
-          ),
-        }
-      : {}),
+    ...(typeof balance === 'number' ? { balanceAfter: balance } : {}),
   };
 }
 
 export async function getWallet(params?: QueryParams): Promise<WalletInfo> {
-  const res = await apiReq<RawWalletInfo>(`/wallet${buildQuery(params)}`);
-  return normWallet(res);
+  const res = await apiReq<
+    Partial<WalletInfo> & { todayCheckedIn?: boolean; todaySpinsLeft?: number }
+  >(`/wallet${buildQuery(params)}`);
+  const avail = Number(res?.availableCoin ?? 0);
+  const locked = Number(res?.lockedCoin ?? 0);
+  return {
+    availableCoin: avail,
+    lockedCoin: locked,
+    totalCoin: Number(res?.totalCoin ?? avail + locked),
+    currentStreak: Number(res?.currentStreak ?? 0),
+    checkedInToday: Boolean(res?.checkedInToday ?? res?.todayCheckedIn ?? false),
+    freeSpinsRemaining: Number(
+      res?.freeSpinsRemaining ?? res?.todaySpinsLeft ?? 0,
+    ),
+  };
 }
 
 export async function getLedger(params?: QueryParams): Promise<CoinLedgerRes> {
@@ -177,27 +87,74 @@ export async function getLedger(params?: QueryParams): Promise<CoinLedgerRes> {
 export async function getCheckinStatus(
   params?: QueryParams,
 ): Promise<CheckinStatus> {
-  const res = await apiReq<RawCheckinStatus>(
+  const res = await apiReq<RawCheckin>(
     `/wallet/checkin/status${buildQuery(params)}`,
   );
-  return normCheckin(res);
+  const days = res?.checkedDays ?? res?.checkedInDates;
+  return {
+    checkedInToday: Boolean(res?.checkedInToday ?? res?.todayCheckedIn),
+    currentStreak: Number(res?.currentStreak ?? 0),
+    todayRewardCoin: Number(
+      res?.todayRewardCoin ?? res?.todayRewardCoins ?? res?.coinsEarned ?? 0,
+    ),
+    ...(Array.isArray(days) ? { checkedDays: days } : {}),
+    ...(typeof res?.coinBalance === 'number'
+      ? { coinBalance: res.coinBalance }
+      : {}),
+    ...(typeof res?.nextRewardCoins === 'number'
+      ? { nextRewardCoins: res.nextRewardCoins }
+      : {}),
+  };
 }
 
 export async function dailyCheckin(userId?: number): Promise<CheckinStatus> {
-  const body =
-    typeof userId === 'number' && userId > 0 ? { userId } : {};
-  const res = await apiReq<RawCheckinStatus>('/wallet/checkin', {
+  const body = userId && userId > 0 ? { userId } : {};
+  const res = await apiReq<RawCheckin>('/wallet/checkin', {
     method: 'POST',
     body,
   });
-  return normCheckin(res, true);
+  const days = res?.checkedDays ?? res?.checkedInDates;
+  return {
+    checkedInToday: true,
+    currentStreak: Number(res?.currentStreak ?? 0),
+    todayRewardCoin: Number(
+      res?.todayRewardCoin ?? res?.todayRewardCoins ?? res?.coinsEarned ?? 0,
+    ),
+    ...(Array.isArray(days) ? { checkedDays: days } : {}),
+    ...(typeof res?.coinBalance === 'number'
+      ? { coinBalance: res.coinBalance }
+      : {}),
+    ...(typeof res?.nextRewardCoins === 'number'
+      ? { nextRewardCoins: res.nextRewardCoins }
+      : {}),
+  };
 }
 
 export async function getLuckySpinConfig(): Promise<LuckySpinConfig> {
-  const res = await apiReq<RawSpinConfig>('/wallet/lucky-spin/config', {
-    auth: false,
-  });
-  return normSpinConfig(res);
+  const res = await apiReq<{
+    freeSpinsPerDay?: number;
+    freeSpinEnabled?: boolean;
+    rewards?: Array<Record<string, unknown>>;
+    slots?: Array<Record<string, unknown>>;
+  }>('/wallet/lucky-spin/config', { auth: false });
+  const list = res?.rewards ?? res?.slots ?? [];
+  return {
+    freeSpinsPerDay:
+      typeof res?.freeSpinsPerDay === 'number'
+        ? res.freeSpinsPerDay
+        : res?.freeSpinEnabled === false
+        ? 0
+        : 1,
+    rewards: list.map((slot, idx) => ({
+      id: Number(slot.id ?? slot.slotId ?? idx + 1),
+      label: String(slot.label ?? slot.name ?? ''),
+      rewardType: String(slot.rewardType ?? 'EMPTY'),
+      ...(typeof slot.coinAmount === 'number'
+        ? { coinAmount: slot.coinAmount }
+        : {}),
+      displayOrder: Number(slot.displayOrder ?? idx + 1),
+    })),
+  };
 }
 
 export async function spinLuckyWheel(opts: {
@@ -205,7 +162,7 @@ export async function spinLuckyWheel(opts: {
   mode?: 'FREE' | 'PAID';
   idempotencyKey?: string;
 }): Promise<LuckySpinResult> {
-  const res = await apiReq<RawSpinResult>('/wallet/lucky-spin', {
+  const res = await apiReq<RawSpin>('/wallet/lucky-spin', {
     method: 'POST',
     body: {
       userId: opts.userId,
@@ -216,17 +173,15 @@ export async function spinLuckyWheel(opts: {
       ? { 'Idempotency-Key': opts.idempotencyKey }
       : undefined,
   });
-  return normSpinResult(res);
+  return mapSpin(res);
 }
 
 export async function getLuckySpinHistory(
   params: QueryParams & { userId: number },
 ): Promise<LuckySpinResult[]> {
-  const res = await apiReq<RawSpinResult[] | RawSpinHistoryRes>(
+  const res = await apiReq<RawSpin[] | { items?: RawSpin[] }>(
     `/wallet/lucky-spin/history${buildQuery(params)}`,
   );
-  if (Array.isArray(res)) {
-    return res.map(normSpinResult);
-  }
-  return Array.isArray(res?.items) ? res.items.map(normSpinResult) : [];
+  const list = Array.isArray(res) ? res : res?.items ?? [];
+  return list.map(mapSpin);
 }

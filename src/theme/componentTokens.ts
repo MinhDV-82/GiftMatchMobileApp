@@ -2,6 +2,17 @@ import { colors } from './colors';
 import { radius, sizing } from './spacing';
 
 export const componentTokens = {
+  paginationDots: {
+    size: 7,
+    activeWidth: 22,
+  },
+  onboarding: {
+    imageWidth: 342,
+    imageHeight: 280,
+    textWidth: 336,
+    titleSize: 21,
+    tracking: -0.525,
+  },
   button: {
     primaryBg: colors.primary,
     primaryBgPressed: colors.primaryPressed,
