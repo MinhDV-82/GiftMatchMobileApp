@@ -99,7 +99,7 @@ export function LoginScreen({ navigation, route }: Props) {
             </AppText>
             <TextLink
               textVariant="bodyCompactMedium"
-              label="Đăng ký ngay →"
+              label="Đăng ký ngay"
               disabled={locked}
               onPress={() =>
                 navigation.navigate('Register', { email: address, productId })
