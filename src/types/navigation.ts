@@ -38,9 +38,6 @@ export type RootStackParamList = {
   RecipientForm: { recipientId?: number } | undefined;
   WishlistManage: undefined;
   WishlistPublic: { token: string };
-  Wallet: undefined;
-  DailyCheckin: undefined;
-  LuckySpin: undefined;
   Profile: undefined;
   ProfileEdit: undefined;
   ChangePassword: undefined;

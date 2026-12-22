@@ -50,7 +50,7 @@ const TEXT_COLORS: Record<ButtonVariant, string> = {
   secondary: componentTokens.button.secondaryText,
   outline: colors.textPrimary,
   ghost: colors.textSecondary,
-  destructive: colors.error,
+  destructive: colors.textError,
 };
 
 export function Button({
@@ -67,7 +67,7 @@ export function Button({
 }: ButtonProps) {
   const isDis = disabled || loading;
   const txtClr =
-    disabled && variant === 'primary' ? colors.textMuted : TEXT_COLORS[variant];
+    isDis && variant === 'primary' ? colors.textMuted : TEXT_COLORS[variant];
   const txtVar =
     size === 'lg' ? 'titleNav' : size === 'sm' ? 'caption' : 'bodySemibold';
 
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   primaryDisabled: {
-    backgroundColor: colors.cream150,
+    backgroundColor: colors.primaryDisabled,
     opacity: 1,
   },
   iconBtnBase: {
@@ -338,6 +338,6 @@ const variantStyles = StyleSheet.create({
   destructive: {
     backgroundColor: colors.errorSoft,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.coral300,
+    borderColor: colors.borderBrandDash,
   },
 });

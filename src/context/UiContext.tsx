@@ -1,23 +1,7 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { AppState, Modal, StyleSheet, View, type ViewStyle } from 'react-native';
-import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
+import React, { createContext, useContext, useRef, useState } from 'react';
+import { Modal, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  AppText,
-  Button,
-  ConfirmModal,
-  Icon,
-  TextLink,
-  ToastBar,
-} from '@/components';
+import { AppText, Button, ConfirmModal, TextLink, ToastBar } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { goTo } from '@/navigation/navRef';
 import {
@@ -37,7 +21,6 @@ export interface ToastOpts {
 }
 
 export interface UiContextValue {
-  isOffline: boolean;
   showToast: (msg: string, opts?: ToastOpts) => void;
   hideToast: () => void;
   requireAuth: (note?: string, onAuthed?: () => void) => boolean;
@@ -53,157 +36,75 @@ interface ToastState {
 
 const UiContext = createContext<UiContextValue | null>(null);
 
-function checkOffline(net: NetInfoState): boolean {
-  if (net.isConnected === false) {
-    return true;
-  }
-  if (net.isInternetReachable === false) {
-    return true;
-  }
-  return false;
-}
-
-export interface UiProviderProps {
-  children: React.ReactNode;
-}
-
-export function UiProvider({ children }: UiProviderProps) {
+export function UiProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const { user, hasAcceptedAiConsent, acceptAiConsent } = useAuth();
-  const [isOffline, setIsOffline] = useState(false);
   const [toast, setToast] = useState<ToastState>({ visible: false, msg: '' });
   const [authNote, setAuthNote] = useState<string | null>(null);
-  const [aiConsentVisible, setAiConsentVisible] = useState(false);
-  const pendingGigiRef = useRef<RootStackParamList['GigiChat']>(undefined);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [aiModal, setAiModal] = useState(false);
+  const pendingGigi = useRef<RootStackParamList['GigiChat']>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const hideToast = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+  function hideToast() {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
     }
     setToast(prev => ({ ...prev, visible: false }));
-  }, []);
+  }
 
-  const showToast = useCallback(
-    (msg: string, opts?: ToastOpts) => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-      setToast({
-        visible: true,
-        msg,
-        actionLabel: opts?.actionLabel,
-        onAction: opts?.onAction,
-      });
-      const dur = opts?.durationMs ?? 3000;
-      timerRef.current = setTimeout(() => {
-        setToast(prev => ({ ...prev, visible: false }));
-        timerRef.current = null;
-      }, dur);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    const unsubNet = NetInfo.addEventListener(net => {
-      setIsOffline(checkOffline(net));
+  function showToast(msg: string, opts?: ToastOpts) {
+    if (timer.current) {
+      clearTimeout(timer.current);
+    }
+    setToast({
+      visible: true,
+      msg,
+      actionLabel: opts?.actionLabel,
+      onAction: opts?.onAction,
     });
+    timer.current = setTimeout(() => {
+      setToast(prev => ({ ...prev, visible: false }));
+      timer.current = null;
+    }, opts?.durationMs ?? 3000);
+  }
 
-    const appSub = AppState.addEventListener('change', nextState => {
-      if (nextState !== 'active') {
-        return;
-      }
-      NetInfo.fetch()
-        .then(net => {
-          setIsOffline(checkOffline(net));
-        })
-        .catch(() => {});
-    });
+  function requireAuth(note?: string, onAuthed?: () => void): boolean {
+    if (user) {
+      onAuthed?.();
+      return true;
+    }
+    setAuthNote(
+      note ??
+        'Đăng nhập tài khoản GiftMatch để lưu và đồng bộ dữ liệu của bạn.',
+    );
+    return false;
+  }
 
-    return () => {
-      unsubNet();
-      appSub.remove();
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
+  function openGigi(params?: RootStackParamList['GigiChat']) {
+    if (hasAcceptedAiConsent) {
+      goTo('GigiChat', params);
+      return;
+    }
+    pendingGigi.current = params;
+    setAiModal(true);
+  }
 
-  const requireAuth = useCallback(
-    (note?: string, onAuthed?: () => void): boolean => {
-      if (user) {
-        onAuthed?.();
-        return true;
-      }
-      setAuthNote(
-        note ?? 'Đăng nhập tài khoản GiftMatch để lưu và đồng bộ dữ liệu của bạn.',
-      );
-      return false;
-    },
-    [user],
-  );
-
-  const openGigi = useCallback(
-    (params?: RootStackParamList['GigiChat']) => {
-      if (hasAcceptedAiConsent) {
-        goTo('GigiChat', params);
-        return;
-      }
-      pendingGigiRef.current = params;
-      setAiConsentVisible(true);
-    },
-    [hasAcceptedAiConsent],
-  );
-
-  const handleConfirmLogin = useCallback(() => {
-    const note = authNote ?? undefined;
-    setAuthNote(null);
-    goTo('Login', note ? { redirectNote: note } : undefined);
-  }, [authNote]);
-
-  const handleAgreeAi = useCallback(async () => {
-    setAiConsentVisible(false);
+  async function handleAgreeAi() {
+    setAiModal(false);
     await acceptAiConsent();
-    goTo('GigiChat', pendingGigiRef.current);
-    pendingGigiRef.current = undefined;
-  }, [acceptAiConsent]);
+    goTo('GigiChat', pendingGigi.current);
+    pendingGigi.current = undefined;
+  }
 
-  const handleOpenPrivacy = useCallback(() => {
-    setAiConsentVisible(false);
-    goTo('PrivacyTerms', { tab: 'privacy' });
-  }, []);
-
-  const val = useMemo<UiContextValue>(
-    () => ({
-      isOffline,
-      showToast,
-      hideToast,
-      requireAuth,
-      openGigi,
-    }),
-    [isOffline, showToast, hideToast, requireAuth, openGigi],
-  );
-
-  const topPad: ViewStyle = {
-    paddingTop: Math.max(insets.top, spacing[8]) + spacing[6],
-  };
   const toastBottom: ViewStyle = {
-    bottom: Math.max(insets.bottom, spacing[12]) + sizing.tabBarHeight + spacing[20],
+    bottom:
+      Math.max(insets.bottom, spacing[12]) + sizing.tabBarHeight + spacing[20],
   };
 
   return (
-    <UiContext.Provider value={val}>
+    <UiContext.Provider value={{ showToast, hideToast, requireAuth, openGigi }}>
       <View style={styles.root}>
-        {isOffline ? (
-          <View style={[styles.offlineBar, topPad]}>
-            <Icon name="wifiOff" size="xs" color="textWarning" />
-            <AppText variant="caption" color="textWarning">
-              Đang ngoại tuyến — kiểm tra kết nối mạng
-            </AppText>
-          </View>
-        ) : null}
-
         <View style={styles.root}>{children}</View>
 
         {toast.visible ? (
@@ -226,15 +127,19 @@ export function UiProvider({ children }: UiProviderProps) {
           message={authNote ?? ''}
           confirmLabel="Đăng nhập ngay"
           cancelLabel="Để sau"
-          onConfirm={handleConfirmLogin}
+          onConfirm={() => {
+            const note = authNote ?? undefined;
+            setAuthNote(null);
+            goTo('Login', note ? { redirectNote: note } : undefined);
+          }}
           onCancel={() => setAuthNote(null)}
         />
 
         <Modal
-          visible={aiConsentVisible}
+          visible={aiModal}
           transparent
           animationType="fade"
-          onRequestClose={() => setAiConsentVisible(false)}
+          onRequestClose={() => setAiModal(false)}
         >
           <View style={styles.backdrop}>
             <View style={styles.modalCard}>
@@ -242,11 +147,16 @@ export function UiProvider({ children }: UiProviderProps) {
                 Trước khi trò chuyện cùng GiGi AI
               </AppText>
               <AppText variant="bodyCompact" color="textSecondary">
-                GiftMatch chỉ gửi tiêu chí chọn quà (quan hệ, dịp tặng, sở thích, ngân sách) qua máy chủ tới dịch vụ AI đối tác để tạo gợi ý. Không gửi mật khẩu, email hay số điện thoại của bạn.
+                GiftMatch chỉ gửi tiêu chí chọn quà (quan hệ, dịp tặng, sở
+                thích, ngân sách) qua máy chủ tới dịch vụ AI để tạo gợi ý. Không
+                gửi mật khẩu, email hay số điện thoại của bạn.
               </AppText>
               <TextLink
                 label="Đọc chi tiết Chính sách bảo mật dữ liệu AI"
-                onPress={handleOpenPrivacy}
+                onPress={() => {
+                  setAiModal(false);
+                  goTo('PrivacyTerms', { tab: 'privacy' });
+                }}
               />
               <View style={styles.modalBtns}>
                 <Button
@@ -261,7 +171,7 @@ export function UiProvider({ children }: UiProviderProps) {
                   variant="ghost"
                   size="sm"
                   fullWidth
-                  onPress={() => setAiConsentVisible(false)}
+                  onPress={() => setAiModal(false)}
                 />
               </View>
             </View>
@@ -283,17 +193,6 @@ export function useUi(): UiContextValue {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  offlineBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing[6],
-    backgroundColor: colors.warningSoft,
-    paddingBottom: spacing[8],
-    paddingHorizontal: spacing[16],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderGold,
   },
   toastWrap: {
     position: 'absolute',

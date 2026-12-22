@@ -9,16 +9,12 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { avatarSvgs, type AvatarPreset } from '@/assets/icons/brandSvgs';
+import { appImages } from '@/assets/images';
 import { borderWidth, colors, componentTokens, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 
-export type { AvatarPreset };
-
 export type BadgeTone =
   | 'brand'
-  | 'coin'
   | 'success'
   | 'warning'
   | 'error'
@@ -36,7 +32,6 @@ export interface BadgeProps {
 
 const BADGE_TXT: Record<BadgeTone, string> = {
   brand: colors.textBrand,
-  coin: colors.textCoin,
   success: colors.textSuccess,
   warning: colors.textWarning,
   error: colors.textError,
@@ -101,7 +96,7 @@ export function Chip({
     : styles.chipUnselected;
 
   const txtClr = isInk
-    ? 'textOnBrand'
+    ? 'textOnPrimary'
     : selected || isDashed
     ? 'textBrand'
     : 'textPrimary';
@@ -131,21 +126,16 @@ export function Chip({
   );
 }
 
-export type AvatarSizePreset = 'sm' | 'md' | 'lg' | 'badge';
-
-const AVATAR_SZ: Record<AvatarSizePreset, number> = {
+const AVATAR_SZ = {
   sm: 32,
   md: 44,
   lg: 56,
-  badge: 44,
-};
+} as const;
 
 export interface AvatarProps {
   name?: string;
   uri?: string;
-  preset?: AvatarPreset;
-  size?: AvatarSizePreset | number;
-  badgeText?: string;
+  size?: keyof typeof AVATAR_SZ | number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -160,14 +150,7 @@ function getInitials(val: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function Avatar({
-  name = '',
-  uri,
-  preset,
-  size = 'md',
-  badgeText,
-  style,
-}: AvatarProps) {
+export function Avatar({ name = '', uri, size = 'md', style }: AvatarProps) {
   const px = typeof size === 'number' ? size : AVATAR_SZ[size];
   const dim: ViewStyle = {
     width: px,
@@ -179,42 +162,21 @@ export function Avatar({
     height: px,
     borderRadius: radius.pill,
   };
-  const showBadge = Boolean(badgeText) || size === 'badge';
   const initials = getInitials(name);
 
   return (
-    <View style={[styles.avatarWrap, dim, style]}>
+    <View style={[dim, style]}>
       {uri ? (
-        <Image
-          source={{ uri }}
-          style={[styles.avatarImg, imgDim]}
-          accessibilityLabel={name || 'Avatar'}
-        />
-      ) : preset ? (
-        <View style={[styles.avatarSvgWrap, dim]}>
-          <SvgXml xml={avatarSvgs[preset]} width={px} height={px} />
-        </View>
+        <Image source={{ uri }} style={[styles.avatarImg, imgDim]} />
       ) : initials ? (
         <View style={[styles.avatarFallback, dim]}>
-          <AppText
-            variant={px >= 48 ? 'titleNav' : 'caption'}
-            color="textBrand"
-          >
+          <AppText variant={px >= 48 ? 'titleNav' : 'caption'} color="textBrand">
             {initials}
           </AppText>
         </View>
       ) : (
-        <View style={[styles.avatarSvgWrap, dim]}>
-          <SvgXml xml={avatarSvgs.guest} width={px} height={px} />
-        </View>
+        <Image source={appImages.avatarGuest} style={[styles.avatarImg, imgDim]} />
       )}
-      {showBadge ? (
-        <View style={styles.avatarBadge}>
-          <AppText variant="micro" color="textOnPrimary">
-            {badgeText ?? '★'}
-          </AppText>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -228,7 +190,6 @@ export function Divider({ verticalSpace = 0, style }: DividerProps) {
   const mv =
     typeof verticalSpace === 'number' ? verticalSpace : spacing[verticalSpace];
   const spaceStyle: ViewStyle = { marginVertical: mv };
-
   return <View style={[styles.dividerLine, spaceStyle, style]} />;
 }
 
@@ -291,38 +252,6 @@ export function PaginationDots({
   );
 }
 
-export interface SkeletonCardProps {
-  height?: number;
-  lines?: number;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function SkeletonCard({
-  height = 78,
-  lines = 2,
-  style,
-}: SkeletonCardProps) {
-  const rows = Array.from({ length: Math.max(1, lines) }, (_, idx) => idx);
-  const boxH: ViewStyle = { minHeight: height };
-
-  return (
-    <View style={[styles.skelCard, boxH, style]}>
-      <View style={styles.skelAvatar} />
-      <View style={styles.skelLines}>
-        {rows.map(idx => (
-          <View
-            key={idx}
-            style={[
-              styles.skelBar,
-              idx === rows.length - 1 ? styles.skelShort : styles.skelFull,
-            ]}
-          />
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   badgeBase: {
     alignSelf: 'flex-start',
@@ -367,43 +296,21 @@ const styles = StyleSheet.create({
   },
   chipDashed: {
     backgroundColor: 'transparent',
-    borderColor: colors.coral300,
+    borderColor: colors.borderBrandDash,
     borderStyle: 'dashed',
   },
   chipPressed: {
     opacity: 0.78,
     transform: [{ scale: 0.96 }],
   },
-  avatarWrap: {
-    position: 'relative',
-  },
   avatarImg: {
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
-  },
-  avatarSvgWrap: {
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   avatarFallback: {
     backgroundColor: colors.primarySoft,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    borderWidth: borderWidth.active,
-    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -437,37 +344,6 @@ const styles = StyleSheet.create({
     width: dot.size,
     backgroundColor: colors.borderControl,
   },
-  skelCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[12],
-    padding: spacing[14],
-    borderRadius: radius.card,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
-  },
-  skelAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
-  },
-  skelLines: {
-    flex: 1,
-    gap: spacing[8],
-  },
-  skelBar: {
-    height: 12,
-    borderRadius: radius.xs,
-    backgroundColor: colors.surfaceMuted,
-  },
-  skelFull: {
-    width: '88%',
-  },
-  skelShort: {
-    width: '56%',
-  },
 });
 
 const badgeToneStyles = StyleSheet.create({
@@ -475,25 +351,21 @@ const badgeToneStyles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderColor: colors.borderBrandSoft,
   },
-  coin: {
-    backgroundColor: colors.coinSoft,
-    borderColor: colors.borderGold,
-  },
   success: {
     backgroundColor: colors.successSoft,
     borderColor: colors.borderSuccess,
   },
   warning: {
     backgroundColor: colors.warningSoft,
-    borderColor: colors.borderGold,
+    borderColor: colors.borderWarning,
   },
   error: {
     backgroundColor: colors.errorSoft,
-    borderColor: colors.coral300,
+    borderColor: colors.borderBrandDash,
   },
   info: {
     backgroundColor: colors.infoSoft,
-    borderColor: colors.info,
+    borderColor: colors.borderInfo,
   },
   muted: {
     backgroundColor: colors.surfaceMuted,

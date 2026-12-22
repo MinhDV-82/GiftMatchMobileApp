@@ -218,7 +218,7 @@ export function EventCard({
           </AppText>
         ) : null}
       </View>
-      <Badge label={daysLeftText} tone="coin" />
+      <Badge label={daysLeftText} tone="warning" />
     </Card>
   );
 }

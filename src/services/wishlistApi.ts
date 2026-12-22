@@ -6,43 +6,38 @@ import type {
 } from '@/types';
 import { apiReq } from './http';
 
-export function getMyWishlist(): Promise<MyWishlistRes> {
+export function getMyWishlist() {
   return apiReq<MyWishlistRes>('/wishlists/me');
 }
 
-export function addWishlistItem(productId: number): Promise<WishlistItem> {
+export function addWishlistItem(productId: number) {
   return apiReq<WishlistItem>('/wishlists/items', {
     method: 'POST',
     body: { productId },
   });
 }
 
-export function removeWishlistItem(productId: number): Promise<void> {
-  return apiReq<void>(`/wishlists/items/${productId}`, {
-    method: 'DELETE',
-  });
+export function removeWishlistItem(productId: number) {
+  return apiReq<void>(`/wishlists/items/${productId}`, { method: 'DELETE' });
 }
 
-export function getShareStatus(): Promise<WishlistShare> {
+export function getShareStatus() {
   return apiReq<WishlistShare>('/wishlists/share');
 }
 
-export function enableShare(publicTitle?: string): Promise<WishlistShare> {
+export function enableShare(publicTitle?: string) {
   return apiReq<WishlistShare>('/wishlists/share', {
     method: 'POST',
     body: publicTitle !== undefined ? { publicTitle } : {},
   });
 }
 
-export function disableShare(): Promise<WishlistShare> {
-  return apiReq<WishlistShare>('/wishlists/share', {
-    method: 'DELETE',
-  });
+export function disableShare() {
+  return apiReq<WishlistShare>('/wishlists/share', { method: 'DELETE' });
 }
 
-export function getPublicWishlist(token: string): Promise<PublicWishlistRes> {
+export function getPublicWishlist(token: string) {
   return apiReq<PublicWishlistRes>(
     `/wishlists/public/${encodeURIComponent(token)}`,
-    { optionalAuth: true },
   );
 }

@@ -8,22 +8,15 @@ export type {
   TextAreaProps,
 } from './Inputs';
 export {
-  Accordion,
-  PopoverTip,
   SegmentedTabs,
   SelectionTile,
   SocialAuthButton,
-  ThemeSwatchPicker,
 } from './Selection';
 export type {
-  AccordionProps,
-  PopoverTipProps,
   SegmentedTabItem,
   SegmentedTabsProps,
   SelectionTileProps,
   SocialAuthButtonProps,
-  SocialAuthProvider,
-  ThemeSwatchPickerProps,
 } from './Selection';
 export { InlineAlert, ToastBar } from './Feedback';
 export type {
@@ -31,12 +24,10 @@ export type {
   InlineAlertTone,
   ToastBarProps,
 } from './Feedback';
-export { ChatBubble, CoinStreakCard, ListRow, StatRing } from './DataRows';
+export { ChatBubble, ListRow } from './DataRows';
 export type {
   ChatBubbleProps,
   ChatBubbleRole,
-  CoinStreakCardProps,
   ListRowProps,
   ListRowVariant,
-  StatRingProps,
 } from './DataRows';

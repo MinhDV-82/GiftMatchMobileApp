@@ -6,5 +6,4 @@ export * from './matchingApi';
 export * from './recipientApi';
 export * from './wishlistApi';
 export * from './eventApi';
-export * from './walletApi';
 export * from './safetyApi';

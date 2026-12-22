@@ -41,5 +41,3 @@ export type {
   SystemStateKind,
   SystemStateProps,
 } from './Overlays';
-export { AppErrorBoundary } from './AppErrorBoundary';
-export type { AppErrorBoundaryProps } from './AppErrorBoundary';

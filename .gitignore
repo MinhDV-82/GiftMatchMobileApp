@@ -90,7 +90,7 @@ yarn-error.log*
 .env.*
 !.env.example
 
-# Local AI Agent State (keep shared AGENTS.md & CLAUDE.md tracked)
+# Local Docs & Tooling
 .agents/
 .claude/
 .cursor/
@@ -98,3 +98,6 @@ yarn-error.log*
 .windsurf/
 .opencode/
 plans/
+AGENTS.md
+CLAUDE.md
+docs/*.md

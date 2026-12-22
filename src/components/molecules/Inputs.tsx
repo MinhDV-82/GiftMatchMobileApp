@@ -92,7 +92,7 @@ export function Input({
       </View>
 
       {error ? (
-        <AppText variant="caption" color="error">
+        <AppText variant="caption" color="textError">
           {error}
         </AppText>
       ) : helperText ? (
@@ -183,7 +183,7 @@ export function TextArea({
       </View>
 
       {error ? (
-        <AppText variant="caption" color="error">
+        <AppText variant="caption" color="textError">
           {error}
         </AppText>
       ) : helperText ? (
@@ -327,7 +327,7 @@ export function OtpInput({
       />
 
       {error ? (
-        <AppText variant="caption" color="error" align="center">
+        <AppText variant="caption" color="textError" align="center">
           {error}
         </AppText>
       ) : null}

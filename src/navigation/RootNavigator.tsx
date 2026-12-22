@@ -14,6 +14,7 @@ import { OtpVerifyScreen } from '@/screens/auth/OtpVerifyScreen';
 import { RegisterScreen } from '@/screens/auth/RegisterScreen';
 import { ResetExpiredScreen } from '@/screens/auth/ResetExpiredScreen';
 import { ResetPasswordScreen } from '@/screens/auth/ResetPasswordScreen';
+import { SplashScreen } from '@/screens/auth/SplashScreen';
 import { CatalogScreen } from '@/screens/catalog/CatalogScreen';
 import { ProductDetailScreen } from '@/screens/catalog/ProductDetailScreen';
 import { GigiChatScreen } from '@/screens/gigi/GigiChatScreen';
@@ -28,12 +29,8 @@ import { ProfileEditScreen } from '@/screens/profile/ProfileEditScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
 import { RecipientDetailScreen } from '@/screens/recipients/RecipientDetailScreen';
 import { RecipientFormScreen } from '@/screens/recipients/RecipientFormScreen';
-import { DailyCheckinScreen } from '@/screens/wallet/DailyCheckinScreen';
-import { LuckySpinScreen } from '@/screens/wallet/LuckySpinScreen';
-import { WalletScreen } from '@/screens/wallet/WalletScreen';
 import { WishlistManageScreen } from '@/screens/wishlist/WishlistManageScreen';
 import { WishlistPublicScreen } from '@/screens/wishlist/WishlistPublicScreen';
-import { SplashScreen } from '@/screens/auth/SplashScreen';
 import type { RootStackParamList } from '@/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -55,10 +52,7 @@ const LINKING: LinkingOptions<RootStackParamList> = {
 export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} linking={LINKING}>
-      <Stack.Navigator
-       initialRouteName="Splash"
-        screenOptions={STACK_OPTIONS}
-      >
+      <Stack.Navigator initialRouteName="Splash" screenOptions={STACK_OPTIONS}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="MainTabs" component={MainTabNavigator} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
@@ -80,9 +74,6 @@ export function RootNavigator() {
         <Stack.Screen name="RecipientForm" component={RecipientFormScreen} />
         <Stack.Screen name="WishlistManage" component={WishlistManageScreen} />
         <Stack.Screen name="WishlistPublic" component={WishlistPublicScreen} />
-        <Stack.Screen name="Wallet" component={WalletScreen} />
-        <Stack.Screen name="DailyCheckin" component={DailyCheckinScreen} />
-        <Stack.Screen name="LuckySpin" component={LuckySpinScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />

@@ -117,7 +117,7 @@ export function ToastBar({
           hitSlop={defaultHitSlop}
           onPress={onAction}
         >
-          <AppText variant="caption" color="coin">
+          <AppText variant="caption" color="warningSoft">
             {actionLabel}
           </AppText>
         </Pressable>
@@ -165,14 +165,14 @@ const alertToneStyles = StyleSheet.create({
   },
   warning: {
     backgroundColor: colors.warningSoft,
-    borderColor: colors.borderGold,
+    borderColor: colors.borderWarning,
   },
   error: {
     backgroundColor: colors.errorSoft,
-    borderColor: colors.coral300,
+    borderColor: colors.borderBrandDash,
   },
   info: {
     backgroundColor: colors.infoSoft,
-    borderColor: colors.info,
+    borderColor: colors.borderInfo,
   },
 });

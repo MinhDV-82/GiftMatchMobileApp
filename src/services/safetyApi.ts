@@ -1,52 +1,25 @@
 import type { BlockedUser, ReportPayload } from '@/types';
 import { apiReq } from './http';
 
-export interface ReportResult {
-  id: number;
-  targetType: string;
-  targetId: string;
-  reason: string;
-  status: string;
-  slaHours?: number;
-  createdAt: string;
-}
-
-interface BlockedListRes {
-  items?: BlockedUser[];
-  total?: number;
-}
-
-export function submitReport(payload: ReportPayload): Promise<ReportResult> {
-  return apiReq<ReportResult>('/reports', {
+export function submitReport(payload: ReportPayload) {
+  return apiReq<{ id: number; status: string }>('/reports', {
     method: 'POST',
     body: payload,
-    optionalAuth: true,
   });
 }
 
-export async function getBlockedUsers(): Promise<BlockedUser[]> {
-  const res = await apiReq<BlockedUser[] | BlockedListRes>('/blocks');
-  if (Array.isArray(res)) {
-    return res;
-  }
-  return Array.isArray(res?.items) ? res.items : [];
+export async function getBlockedUsers() {
+  const res = await apiReq<{ items?: BlockedUser[] }>('/blocks');
+  return res?.items ?? [];
 }
 
-export function blockUser(
-  blockedUserId: number | string,
-  reason?: string,
-): Promise<BlockedUser> {
+export function blockUser(blockedUserId: number | string, reason?: string) {
   return apiReq<BlockedUser>('/blocks', {
     method: 'POST',
-    body: {
-      blockedUserId,
-      ...(reason ? { reason } : {}),
-    },
+    body: { blockedUserId, ...(reason ? { reason } : {}) },
   });
 }
 
-export function unblockUser(blockedUserId: number | string): Promise<void> {
-  return apiReq<void>(`/blocks/${blockedUserId}`, {
-    method: 'DELETE',
-  });
+export function unblockUser(blockedUserId: number | string) {
+  return apiReq<void>(`/blocks/${blockedUserId}`, { method: 'DELETE' });
 }

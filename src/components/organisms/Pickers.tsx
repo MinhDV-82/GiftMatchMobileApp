@@ -16,6 +16,7 @@ import {
   typography,
 } from '@/theme';
 import { AppText, Chip, Icon } from '@/components/atoms';
+import { fmtVnd } from '@/utils';
 import { Card, SegmentedTabs } from '@/components/molecules';
 
 export interface AiChatComposerProps {
@@ -100,10 +101,6 @@ const DEFAULT_PRESETS: readonly BudgetPreset[] = [
   { label: '500K - 1TR', min: 500000, max: 1000000 },
   { label: 'Trên 1TR', min: 1000000, max: 3000000 },
 ];
-
-function fmtVnd(val: number): string {
-  return `${val.toLocaleString('vi-VN')}đ`;
-}
 
 export interface BudgetSliderProps {
   minValue: number;

@@ -6,18 +6,10 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import {
-  borderWidth,
-  colors,
-  radius,
-  spacing,
-} from '@/theme';
-import { AppText, Avatar, Icon, IconButton } from '@/components/atoms';
+import { borderWidth, colors, radius, spacing } from '@/theme';
+import { AppText, Avatar, IconButton } from '@/components/atoms';
 
-export type TopAppBarVariant =
-  | 'subScreenBack'
-  | 'homeGreeting'
-  | 'gigiChatProgress';
+export type TopAppBarVariant = 'subScreenBack' | 'homeGreeting';
 
 export interface TopAppBarProps {
   variant?: TopAppBarVariant;
@@ -26,13 +18,9 @@ export interface TopAppBarProps {
   badge?: string;
   userName?: string;
   avatarUri?: string;
-  coinBalance?: number;
   hasUnreadNotif?: boolean;
-  step?: number;
-  totalSteps?: number;
   onBack?: () => void;
   onAvatarPress?: () => void;
-  onCoinPress?: () => void;
   onNotifPress?: () => void;
   rightSlot?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -45,13 +33,9 @@ export function TopAppBar({
   badge,
   userName,
   avatarUri,
-  coinBalance,
   hasUnreadNotif = false,
-  step = 1,
-  totalSteps = 3,
   onBack,
   onAvatarPress,
-  onCoinPress,
   onNotifPress,
   rightSlot,
   style,
@@ -80,20 +64,6 @@ export function TopAppBar({
         </Pressable>
 
         <View style={styles.rightActions}>
-          {coinBalance !== undefined ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Xem Gift Coin"
-              onPress={onCoinPress}
-              style={styles.coinPill}
-            >
-              <Icon name="sparklesFilled" size="xs" color="iconGold" />
-              <AppText variant="caption" color="textCoin" tabularNums>
-                {coinBalance} Xu
-              </AppText>
-            </Pressable>
-          ) : null}
-
           {onNotifPress ? (
             <View style={styles.bellWrap}>
               <IconButton
@@ -104,42 +74,7 @@ export function TopAppBar({
               {hasUnreadNotif ? <View style={styles.unreadDot} /> : null}
             </View>
           ) : null}
-
           {rightSlot}
-        </View>
-      </View>
-    );
-  }
-
-  if (variant === 'gigiChatProgress') {
-    const safeTotal = Math.max(1, totalSteps);
-    const pct = Math.min(100, Math.max(0, (step / safeTotal) * 100));
-    const fillStyle: ViewStyle = { width: `${pct}%` };
-
-    return (
-      <View style={[styles.progressWrap, style]}>
-        <View style={styles.container}>
-          <View style={styles.leftRow}>
-            {onBack ? (
-              <IconButton
-                icon="back"
-                accessibilityLabel="Quay lại"
-                onPress={onBack}
-              />
-            ) : null}
-            <View style={styles.titleBlock}>
-              <AppText variant="titleNav" color="textPrimary" numberOfLines={1}>
-                {title}
-              </AppText>
-              <AppText variant="micro" color="textSecondary" tabularNums>
-                Bước {step}/{safeTotal}
-              </AppText>
-            </View>
-          </View>
-          {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, fillStyle]} />
         </View>
       </View>
     );
@@ -207,17 +142,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[8],
   },
-  coinPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing[10],
-    height: 36,
-  },
   bellWrap: {
     position: 'relative',
   },
@@ -231,20 +155,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderWidth: borderWidth.hairline,
     borderColor: colors.surface,
-  },
-  progressWrap: {
-    gap: spacing[6],
-  },
-  progressTrack: {
-    height: 4,
-    width: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
   },
 });

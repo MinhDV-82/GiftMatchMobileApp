@@ -5,7 +5,7 @@ import { useUi } from '@/context';
 import { EventsScreen } from '@/screens/events/EventsScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { RecipientsScreen } from '@/screens/recipients/RecipientsScreen';
-import { DiscoverScreen } from '@/screens/wallet/DiscoverScreen';
+import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { baseStyles } from '@/theme';
 
 export function MainTabNavigator() {

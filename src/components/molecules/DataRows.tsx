@@ -6,7 +6,6 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { UIconName } from '@/assets/icons/iconSvgs';
 import {
   borderWidth,
@@ -16,13 +15,9 @@ import {
   radius,
   spacing,
 } from '@/theme';
-import { AppText, Icon, Icon2D } from '@/components/atoms';
+import { AppText, Icon } from '@/components/atoms';
 
-export type ListRowVariant =
-  | 'settingsNav'
-  | 'coinCredit'
-  | 'coinDebit'
-  | 'danger';
+export type ListRowVariant = 'settingsNav' | 'danger';
 
 export interface ListRowProps {
   title: string;
@@ -45,22 +40,12 @@ export function ListRow({
   leftIcon,
   leftSlot,
   rightSlot,
-  showChevron,
+  showChevron = true,
   onPress,
   style,
 }: ListRowProps) {
   const isDanger = variant === 'danger';
-  const showArrow =
-    showChevron !== undefined
-      ? showChevron
-      : variant === 'settingsNav' || isDanger;
-
-  const valClr: ColorToken =
-    variant === 'coinCredit'
-      ? 'textSuccess'
-      : variant === 'coinDebit' || isDanger
-      ? 'textError'
-      : 'textSecondary';
+  const valClr: ColorToken = isDanger ? 'textError' : 'textSecondary';
 
   const body = (
     <View style={[styles.rowBox, style]}>
@@ -102,7 +87,7 @@ export function ListRow({
         </AppText>
       ) : null}
       {rightSlot}
-      {showArrow ? (
+      {showChevron ? (
         <Icon
           name="chevronRight"
           size="sm"
@@ -155,10 +140,7 @@ export function ChatBubble({
       ]}
     >
       <View style={[styles.bubbleBox, isAi ? styles.bubbleAi : styles.bubbleUser]}>
-        <AppText
-          variant="body"
-          color={isAi ? 'textPrimary' : 'textOnPrimary'}
-        >
+        <AppText variant="body" color={isAi ? 'textPrimary' : 'textOnPrimary'}>
           {text}
         </AppText>
       </View>
@@ -186,118 +168,6 @@ export function ChatBubble({
       </View>
     </View>
   );
-}
-
-export interface StatRingProps {
-  percent: number;
-  label: string;
-  sublabel?: string;
-  size?: number;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function StatRing({
-  percent,
-  label,
-  sublabel,
-  size = 48,
-  style,
-}: StatRingProps) {
-  const pct = Math.max(0, Math.min(100, percent));
-  const stroke = 5;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (pct / 100) * circ;
-
-  return (
-    <View style={[styles.statCard, style]}>
-      <View style={styles.ringWrap}>
-        <Svg width={size} height={size}>
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={colors.borderSubtle}
-            strokeWidth={stroke}
-            fill="none"
-          />
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={colors.primary}
-            strokeWidth={stroke}
-            strokeDasharray={`${circ} ${circ}`}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            fill="none"
-            rotation="-90"
-            origin={`${size / 2}, ${size / 2}`}
-          />
-        </Svg>
-        <View style={styles.ringCenter}>
-          <AppText variant="micro" color="textPrimary" tabularNums>
-            {Math.round(pct)}%
-          </AppText>
-        </View>
-      </View>
-
-      <View style={styles.rowText}>
-        <AppText variant="bodySemibold" color="textPrimary" numberOfLines={1}>
-          {label}
-        </AppText>
-        {sublabel ? (
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-            {sublabel}
-          </AppText>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-export interface CoinStreakCardProps {
-  coins: number;
-  streakDays: number;
-  checkedIn?: boolean;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function CoinStreakCard({
-  coins,
-  streakDays,
-  checkedIn = false,
-  onPress,
-  style,
-}: CoinStreakCardProps) {
-  const inner = (
-    <View style={[styles.streakCard, style]}>
-      <View style={styles.rowText}>
-        <AppText variant="bodySemibold" color="textPrimary" numberOfLines={1}>
-          {checkedIn ? 'Đã điểm danh' : 'Điểm danh'}
-        </AppText>
-        <AppText variant="caption" color="textBrand" tabularNums>
-          +{coins} Xu · {streakDays} ngày
-        </AppText>
-      </View>
-      <Icon2D name="diemDanh" size="sm" />
-    </View>
-  );
-
-  if (onPress) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [pressed ? styles.pressed : undefined]}
-      >
-        {inner}
-      </Pressable>
-    );
-  }
-
-  return inner;
 }
 
 const styles = StyleSheet.create({
@@ -367,35 +237,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[4],
-  },
-  statCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[12],
-    padding: spacing[12],
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
-  },
-  ringWrap: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ringCenter: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  streakCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[10],
-    padding: spacing[12],
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
   },
 });
