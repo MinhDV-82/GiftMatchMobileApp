@@ -61,7 +61,7 @@ function Greeting() {
 }
 
 export function SplashScreen({ navigation }: Props) {
-  const { loading, user, hasSeenOnboarding } = useAuth();
+  const { loading, user } = useAuth();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -75,12 +75,12 @@ export function SplashScreen({ navigation }: Props) {
       return;
     }
 
-    if (user || hasSeenOnboarding) {
+    if (user) {
       navigation.replace('MainTabs');
     } else {
-      navigation.replace('Onboarding');
+      navigation.replace('Login');
     }
-  }, [ready, loading, user, hasSeenOnboarding, navigation]);
+  }, [ready, loading, user, navigation]);
 
   return (
     <ScreenContainer withBottomTabClearance={false} style={styles.screen}>
