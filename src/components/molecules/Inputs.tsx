@@ -17,9 +17,14 @@ import {
   spacing,
   typography,
 } from '@/theme';
-import { AppText, Icon } from '@/components/atoms';
+import { AppText, Icon, IconButton } from '@/components/atoms';
 
 export interface InputProps extends TextInputProps {
+  preset?: 'email' | 'current-password' | 'new-password';
+  compact?: boolean;
+  required?: boolean;
+  success?: string;
+  labelEnd?: React.ReactNode;
   label?: string;
   helperText?: string;
   error?: string;
@@ -30,6 +35,11 @@ export interface InputProps extends TextInputProps {
 }
 
 export function Input({
+  preset,
+  compact,
+  required,
+  success,
+  labelEnd,
   label,
   helperText,
   error,
@@ -44,12 +54,16 @@ export function Input({
   ...rest
 }: InputProps) {
   const [focused, setFocused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const password = preset === 'current-password' || preset === 'new-password';
   const canEdit = editable && !readOnly;
 
   const bdClr = error
     ? componentTokens.input.borderError
     : focused
     ? componentTokens.input.borderFocus
+    : success
+    ? colors.borderSuccess
     : componentTokens.input.border;
 
   const borderStyle: ViewStyle = {
@@ -60,14 +74,30 @@ export function Input({
   return (
     <View style={[styles.wrap, containerStyle]}>
       {label ? (
-        <AppText variant="caption" color="textPrimary">
-          {label}
-        </AppText>
+        <View style={styles.labelRow}>
+          <AppText variant="caption" color="textPrimary">
+            {label}
+            {required && (
+              <AppText variant="caption" color="primary">
+                {' '}
+                *
+              </AppText>
+            )}
+          </AppText>
+          {success ? (
+            <AppText variant="micro" color="textSuccess">
+              ✓ {success}
+            </AppText>
+          ) : (
+            labelEnd
+          )}
+        </View>
       ) : null}
 
       <View
         style={[
           styles.field,
+          compact && styles.compact,
           borderStyle,
           !editable ? styles.disabled : undefined,
           readOnly ? styles.readOnly : undefined,
@@ -75,6 +105,12 @@ export function Input({
       >
         {leftSlot ? <View style={styles.slot}>{leftSlot}</View> : null}
         <TextInput
+          accessibilityLabel={label}
+          autoComplete={preset}
+          autoCapitalize={preset ? 'none' : undefined}
+          autoCorrect={preset ? false : undefined}
+          keyboardType={preset === 'email' ? 'email-address' : undefined}
+          secureTextEntry={password && !visible}
           editable={canEdit}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, style]}
@@ -88,6 +124,18 @@ export function Input({
           }}
           {...rest}
         />
+        {password && (
+          <IconButton
+            icon={visible ? 'eyeOff' : 'eye'}
+            iconColor="iconSecondary"
+            accessibilityLabel={
+              (visible ? 'Ẩn ' : 'Hiện ') + (label || 'Mật khẩu').toLowerCase()
+            }
+            onPress={() => setVisible(val => !val)}
+            disabled={!canEdit}
+            style={styles.passwordToggle}
+          />
+        )}
         {rightSlot ? <View style={styles.slot}>{rightSlot}</View> : null}
       </View>
 
@@ -265,6 +313,9 @@ export function SearchBar({
 }
 
 export interface OtpInputProps {
+  autoFocus?: boolean;
+  status?: 'error' | 'success';
+  disabled?: boolean;
   value: string;
   length?: number;
   error?: string;
@@ -273,6 +324,9 @@ export interface OtpInputProps {
 }
 
 export function OtpInput({
+  autoFocus,
+  status,
+  disabled,
   value,
   length = 6,
   error,
@@ -291,24 +345,43 @@ export function OtpInput({
   return (
     <View style={[styles.wrap, style]}>
       <Pressable
+        disabled={disabled}
         onPress={() => inputRef.current?.focus()}
         style={styles.otpRow}
       >
         {cells.map(idx => {
           const ch = value[idx] ?? '';
-          const isCur = focused && idx === Math.min(value.length, length - 1);
-          const cellState = error
-            ? styles.otpError
-            : isCur
-            ? styles.otpFocus
-            : ch
-            ? styles.otpFilled
-            : styles.otpEmpty;
+          const isCur = focused && idx === value.length;
+          const invalid = error || status === 'error';
+          const cellState =
+            status === 'success'
+              ? styles.otpSuccess
+              : invalid
+              ? styles.otpError
+              : isCur
+              ? styles.otpFocus
+              : ch
+              ? styles.otpFilled
+              : styles.otpEmpty;
 
           return (
             <View key={idx} style={[styles.otpCell, cellState]}>
-              <AppText variant="h2Section" color="textPrimary" tabularNums>
-                {ch}
+              <AppText
+                variant="h1Screen"
+                color={
+                  invalid
+                    ? 'textError'
+                    : status === 'success'
+                    ? 'textSuccess'
+                    : isCur
+                    ? 'textBrand'
+                    : ch
+                    ? 'textPrimary'
+                    : 'textMuted'
+                }
+                tabularNums
+              >
+                {ch || (isCur ? '|' : '–')}
               </AppText>
             </View>
           );
@@ -317,6 +390,11 @@ export function OtpInput({
 
       <TextInput
         ref={inputRef}
+        autoFocus={autoFocus}
+        accessibilityLabel={`Mã xác thực ${length} số`}
+        editable={!disabled}
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
         value={value}
         onChangeText={handleText}
         keyboardType="number-pad"
@@ -336,6 +414,17 @@ export function OtpInput({
 }
 
 const styles = StyleSheet.create({
+  compact: { height: componentTokens.auth.fieldHeight },
+  passwordToggle: {
+    marginRight: -spacing[8],
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+  },
+  otpSuccess: {
+    backgroundColor: colors.successSoft,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderSuccess,
+  },
   wrap: {
     gap: spacing[6],
     width: '100%',
@@ -423,17 +512,17 @@ const styles = StyleSheet.create({
   otpRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: spacing[8],
+    gap: spacing[12],
   },
   otpCell: {
     flex: 1,
-    height: 52,
+    height: componentTokens.auth.otpHeight,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   otpEmpty: {
-    backgroundColor: componentTokens.input.bg,
+    backgroundColor: colors.surfaceMuted,
     borderWidth: borderWidth.hairline,
     borderColor: componentTokens.input.border,
   },
@@ -443,13 +532,13 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   otpFocus: {
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.focus,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidth.hairline,
     borderColor: componentTokens.input.borderFocus,
   },
   otpError: {
     backgroundColor: colors.errorSoft,
-    borderWidth: borderWidth.focus,
+    borderWidth: borderWidth.hairline,
     borderColor: componentTokens.input.borderError,
   },
   hiddenInput: {

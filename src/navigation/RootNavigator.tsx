@@ -47,7 +47,7 @@ const LINKING: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       WishlistPublic: 'w/:token',
-      ResetPassword: 'reset-password',
+      ResetPassword: { path: 'reset-password', alias: ['password-change'] },
     },
   },
 };
@@ -55,10 +55,7 @@ const LINKING: LinkingOptions<RootStackParamList> = {
 export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} linking={LINKING}>
-      <Stack.Navigator
-       initialRouteName="Splash"
-        screenOptions={STACK_OPTIONS}
-      >
+      <Stack.Navigator initialRouteName="Splash" screenOptions={STACK_OPTIONS}>
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="MainTabs" component={MainTabNavigator} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />

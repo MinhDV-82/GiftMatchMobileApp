@@ -4,12 +4,14 @@ export type RootStackParamList = {
   Splash: undefined;
   MainTabs: { tab?: MainTabName } | undefined;
   Onboarding: undefined;
-  Login: { redirectNote?: string } | undefined;
-  Register: undefined;
+  Login:
+    | { redirectNote?: string; email?: string; productId?: number }
+    | undefined;
+  Register: { email?: string; productId?: number } | undefined;
   ForgotPassword: { email?: string } | undefined;
-  ResetPassword: { hash: string; email?: string };
+  ResetPassword: { hash: string; email?: string; expires?: string };
   ResetExpired: { email?: string } | undefined;
-  OtpVerify: { email: string };
+  OtpVerify: { email: string; productId?: number; sentAt?: number };
   GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
   GigiResults: { sessionId: string | number };
   GigiHistory: undefined;

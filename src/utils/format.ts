@@ -126,7 +126,39 @@ function toStringRecord(val: unknown): Record<string, string> | undefined {
 }
 
 export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
-  if (typeof raw === 'string' && raw.trim()) {
+  if (raw && typeof raw === 'object') {
+    const body = raw as Record<string, unknown>;
+    const obj =
+      body.error && typeof body.error === 'object'
+        ? { ...body, ...body.error }
+        : body;
+    const status =
+      typeof obj.status === 'number'
+        ? obj.status
+        : typeof obj.statusCode === 'number'
+        ? obj.statusCode
+        : fallbackStatus;
+    const errorCode =
+      typeof obj.errorCode === 'string' && obj.errorCode
+        ? obj.errorCode
+        : typeof obj.code === 'string' && obj.code
+        ? obj.code
+        : typeof obj.error === 'string' && obj.error
+        ? obj.error
+        : 'UNKNOWN_ERROR';
+    let message = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+    if (typeof obj.message === 'string' && obj.message.trim()) {
+      message = obj.message.trim();
+    } else if (Array.isArray(obj.message) && obj.message.length > 0) {
+      message = obj.message.map(item => String(item)).join(', ');
+    }
+    const details =
+      obj.details &&
+      typeof obj.details === 'object' &&
+      !Array.isArray(obj.details)
+        ? (obj.details as Record<string, unknown>)
+        : undefined;
+    const errors = toStringRecord(obj.errors);
     return {
       status: fallbackStatus,
       errorCode: 'UNKNOWN_ERROR',

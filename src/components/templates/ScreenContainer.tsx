@@ -58,6 +58,7 @@ export function ScreenContainer({
 }
 
 export interface FormScreenTemplateProps {
+  variant?: 'default' | 'auth';
   title: string;
   subtitle?: string;
   onBack?: () => void;
@@ -68,6 +69,7 @@ export interface FormScreenTemplateProps {
 }
 
 export function FormScreenTemplate({
+  variant = 'default',
   title,
   subtitle,
   onBack,
@@ -76,36 +78,46 @@ export function FormScreenTemplate({
   children,
   style,
 }: FormScreenTemplateProps) {
+  const auth = variant === 'auth';
   const insets = useSafeAreaInsets();
   const topPadStyle: ViewStyle = { paddingTop: insets.top };
   const footerPadStyle: ViewStyle = {
-    paddingBottom: Math.max(insets.bottom, spacing[16]),
+    paddingBottom: auth
+      ? insets.bottom + spacing[16]
+      : Math.max(insets.bottom, spacing[16]),
   };
+
+  const header = (
+    <TopAppBar
+      variant={auth ? 'auth' : 'subScreenBack'}
+      title={title}
+      subtitle={subtitle}
+      onBack={onBack}
+      rightSlot={rightSlot}
+    />
+  );
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.canvas, topPadStyle, style]}
     >
-      <View style={styles.headerWrap}>
-        <TopAppBar
-          title={title}
-          subtitle={subtitle}
-          onBack={onBack}
-          rightSlot={rightSlot}
-        />
-      </View>
+      {!auth && <View style={styles.headerWrap}>{header}</View>}
 
       <ScrollView
         style={styles.flex1}
-        contentContainerStyle={styles.formContent}
+        contentContainerStyle={
+          auth ? [styles.authContent, footerPadStyle] : styles.formContent
+        }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {auth && header}
         {children}
+        {auth && footer && <View style={styles.authFooter}>{footer}</View>}
       </ScrollView>
 
-      {footer ? (
+      {!auth && footer ? (
         <View style={[styles.footerWrap, footerPadStyle]}>{footer}</View>
       ) : null}
     </KeyboardAvoidingView>
@@ -128,6 +140,8 @@ const styles = StyleSheet.create({
   headerWrap: {
     paddingHorizontal: spacing.screenMargin,
   },
+  authContent: { flexGrow: 1, paddingHorizontal: spacing[20] },
+  authFooter: { marginTop: 'auto', paddingTop: spacing[20], gap: spacing[20] },
   formContent: {
     paddingHorizontal: spacing.screenMargin,
     paddingTop: spacing[12],

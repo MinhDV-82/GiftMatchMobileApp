@@ -20,6 +20,7 @@ import {
   shadows,
   sizing,
   spacing,
+  type TypographyVariant,
 } from '@/theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -161,6 +162,7 @@ export function IconButton({
 export type TextLinkTone = 'brand' | 'muted';
 
 export interface TextLinkProps extends Omit<PressableProps, 'style'> {
+  textVariant?: TypographyVariant;
   label: string;
   tone?: TextLinkTone;
   disabled?: boolean;
@@ -168,6 +170,7 @@ export interface TextLinkProps extends Omit<PressableProps, 'style'> {
 }
 
 export function TextLink({
+  textVariant,
   label,
   tone = 'brand',
   disabled = false,
@@ -190,7 +193,11 @@ export function TextLink({
       ]}
       {...rest}
     >
-      <AppText variant="bodySemibold" color={clr} style={styles.linkText}>
+      <AppText
+        variant={textVariant ?? 'bodySemibold'}
+        color={clr}
+        style={!textVariant && styles.linkText}
+      >
         {label}
       </AppText>
     </Pressable>

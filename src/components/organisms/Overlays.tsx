@@ -21,9 +21,11 @@ import {
 import { AppText, Button, Icon, IconButton } from '@/components/atoms';
 
 export interface ConfirmModalProps {
+  header?: React.ReactNode;
+  singleAction?: boolean;
   visible: boolean;
   title: string;
-  message: string;
+  message: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -33,6 +35,8 @@ export interface ConfirmModalProps {
 }
 
 export function ConfirmModal({
+  header,
+  singleAction,
   visible,
   title,
   message,
@@ -51,29 +55,40 @@ export function ConfirmModal({
       onRequestClose={onCancel}
     >
       <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
-          <AppText variant="h2Section" color="textPrimary">
+        <View style={[styles.modalCard, singleAction && styles.singleCard]}>
+          {header}
+          <AppText
+            variant="h2Section"
+            color="textPrimary"
+            align={singleAction ? 'center' : undefined}
+          >
             {title}
           </AppText>
-          <AppText variant="body" color="textSecondary">
+          <AppText
+            variant={singleAction ? 'bodyCompact' : 'body'}
+            color="textSecondary"
+            align={singleAction ? 'center' : undefined}
+          >
             {message}
           </AppText>
           <View style={styles.modalActions}>
-            <Button
-              label={cancelLabel}
-              variant="outline"
-              size="md"
-              onPress={onCancel}
-              disabled={loading}
-              style={styles.flex1}
-            />
+            {!singleAction && (
+              <Button
+                label={cancelLabel}
+                variant="outline"
+                size="md"
+                onPress={onCancel}
+                disabled={loading}
+                style={styles.flex1}
+              />
+            )}
             <Button
               label={confirmLabel}
               variant={destructive ? 'destructive' : 'primary'}
-              size="md"
+              size={singleAction ? 'lg' : 'md'}
               loading={loading}
               onPress={onConfirm}
-              style={styles.flex1}
+              style={[styles.flex1, singleAction && styles.singleButton]}
             />
           </View>
         </View>
@@ -115,7 +130,11 @@ export function BottomSheet({
           <View style={styles.sheetHandle} />
           {title ? (
             <View style={styles.sheetHeader}>
-              <AppText variant="titleCard" color="textPrimary" style={styles.flex1}>
+              <AppText
+                variant="titleCard"
+                color="textPrimary"
+                style={styles.flex1}
+              >
                 {title}
               </AppText>
               <IconButton
@@ -191,7 +210,9 @@ export function SystemState({
       {actionLabel && onAction ? (
         <Button
           label={actionLabel}
-          variant={state === 'error' || state === 'offline' ? 'primary' : 'secondary'}
+          variant={
+            state === 'error' || state === 'offline' ? 'primary' : 'secondary'
+          }
           size="md"
           onPress={onAction}
         />
@@ -201,6 +222,14 @@ export function SystemState({
 }
 
 const styles = StyleSheet.create({
+  singleCard: {
+    width: '100%',
+    alignSelf: 'center',
+    maxWidth: componentTokens.auth.modalWidth,
+    gap: spacing[10],
+    paddingTop: spacing[24],
+  },
+  singleButton: { height: spacing[48], borderRadius: radius.md },
   flex1: {
     flex: 1,
   },
