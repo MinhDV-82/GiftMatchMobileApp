@@ -43,9 +43,19 @@ npm run ios
 
 ---
 
-## 3. Kết nối Backend `:8080` trên Máy ảo & Điện thoại thật
+## 3. Biến môi trường (`.env.example`), Axios & Kết nối Backend `:8080`
 
-Cấu hình nằm tại `src/config/api.ts` (`resolveApiBaseUrl`):
+1. Sao chép file mẫu cấu hình môi trường:
+
+```bash
+cp .env.example .env
+```
+
+2. File `.env.example` khai báo sẵn các biến kết nối Backend (`API_BASE_URL`, `DEV_API_HOST`, `API_PORT`, `API_TIMEOUT_MS`), Deep Link (`WEB_BASE_URL`, `APP_SCHEME`) và **Client ID công khai** cho Google Sign-In (`GOOGLE_WEB_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_ANDROID_CLIENT_ID`, `GOOGLE_IOS_URL_SCHEME`, `GOOGLE_REDIRECT_URI`). Tuyệt đối **không đặt `GOOGLE_CLIENT_SECRET`** hay bất kỳ secret nào trong mobile app.
+3. Lưu ý: React Native `0.89` chưa tự đọc file `.env` mặc định (chưa cài `react-native-config` / `react-native-dotenv`). Khi cần ghi đè cục bộ để test, sửa tạm giá trị tại `src/config/api.ts` (**không commit IP cá nhân**), hoặc cài plugin đọc `.env` khi tích hợp Google Sign-In SDK.
+4. Lớp HTTP (`src/services/http.ts`) dùng **`axios`** (`apiClient` + helper `apiReq` / `apiReqWithMeta`), tự gắn Bearer JWT từ Keychain, tự refresh token khi `401` và hỗ trợ `optionalAuth`.
+
+Cơ chế tự nhận URL của `resolveApiBaseUrl` trong `src/config/api.ts`:
 
 | Thiết bị test | Cách hoạt động |
 |---|---|

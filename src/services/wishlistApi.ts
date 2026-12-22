@@ -30,7 +30,7 @@ export function getShareStatus(): Promise<WishlistShare> {
 export function enableShare(publicTitle?: string): Promise<WishlistShare> {
   return apiReq<WishlistShare>('/wishlists/share', {
     method: 'POST',
-    body: publicTitle ? { publicTitle } : {},
+    body: publicTitle !== undefined ? { publicTitle } : {},
   });
 }
 
@@ -43,6 +43,6 @@ export function disableShare(): Promise<WishlistShare> {
 export function getPublicWishlist(token: string): Promise<PublicWishlistRes> {
   return apiReq<PublicWishlistRes>(
     `/wishlists/public/${encodeURIComponent(token)}`,
-    { auth: false },
+    { optionalAuth: true },
   );
 }

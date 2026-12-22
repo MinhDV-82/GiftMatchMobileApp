@@ -11,10 +11,29 @@ export type RootStackParamList = {
   ResetExpired: { email?: string } | undefined;
   OtpVerify: { email: string };
   GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
-  GigiResults: { sessionId: number };
+  GigiResults: { sessionId: string | number };
   GigiHistory: undefined;
-  Catalog: { keyword?: string; tag?: string } | undefined;
-  ProductDetail: { productId: number; matchScore?: number };
+  Catalog:
+    | {
+        keyword?: string;
+        tag?: string;
+        recipient?: string;
+        recipientLabel?: string;
+        occasion?: string;
+        meaning?: string;
+        merchantSource?: string;
+        minPrice?: number;
+        maxPrice?: number;
+        openFilter?: boolean;
+      }
+    | undefined;
+  ProductDetail: {
+    productId: number;
+    matchScore?: number;
+    recipientId?: number;
+    recipientName?: string;
+    occasion?: string;
+  };
   RecipientDetail: { recipientId: number };
   RecipientForm: { recipientId?: number } | undefined;
   WishlistManage: undefined;

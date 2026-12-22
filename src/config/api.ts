@@ -1,6 +1,18 @@
 import { NativeModules, Platform } from 'react-native';
 
-export const DEV_API_HOST = '';
+function readEnv(key: string): string {
+  const proc = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process;
+  const val = proc?.env?.[key];
+  return typeof val === 'string' ? val.trim() : '';
+}
+
+export const DEV_API_HOST = readEnv('DEV_API_HOST');
+
+export const API_PORT = readEnv('API_PORT') || '8080';
+
+export const API_TIMEOUT_MS = Number(readEnv('API_TIMEOUT_MS')) || 15000;
 
 export function resolveApiBaseUrl(
   scriptUrl?: string,
@@ -13,7 +25,7 @@ export function resolveApiBaseUrl(
   }
   const hostOverride = customHost.trim();
   if (hostOverride) {
-    return `http://${hostOverride}:8080/api/v1`;
+    return `http://${hostOverride}:${API_PORT}/api/v1`;
   }
   if (typeof scriptUrl === 'string') {
     const match = /^https?:\/\/([^:/]+)/i.exec(scriptUrl);
@@ -24,23 +36,34 @@ export function resolveApiBaseUrl(
       host !== '127.0.0.1' &&
       host !== '10.0.2.2'
     ) {
-      return `http://${host}:8080/api/v1`;
+      return `http://${host}:${API_PORT}/api/v1`;
     }
   }
   return os === 'android'
-    ? 'http://10.0.2.2:8080/api/v1'
-    : 'http://localhost:8080/api/v1';
+    ? `http://10.0.2.2:${API_PORT}/api/v1`
+    : `http://localhost:${API_PORT}/api/v1`;
 }
 
 const metroScriptUrl = (
   NativeModules as { SourceCode?: { scriptURL?: string } }
 ).SourceCode?.scriptURL;
 
-export const API_BASE_URL = resolveApiBaseUrl(metroScriptUrl);
+const envApiBaseUrl = readEnv('API_BASE_URL').replace(/\/+$/, '');
 
-export const WEB_BASE_URL = 'https://giftmatch.vn';
+export const API_BASE_URL =
+  envApiBaseUrl || resolveApiBaseUrl(metroScriptUrl);
 
-export const APP_SCHEME = 'giftmatch';
+export const WEB_BASE_URL = readEnv('WEB_BASE_URL') || 'https://giftmatch.vn';
+
+export const APP_SCHEME = readEnv('APP_SCHEME') || 'giftmatch';
+
+export const GOOGLE_AUTH_CONFIG = {
+  webClientId: readEnv('GOOGLE_WEB_CLIENT_ID'),
+  iosClientId: readEnv('GOOGLE_IOS_CLIENT_ID'),
+  androidClientId: readEnv('GOOGLE_ANDROID_CLIENT_ID'),
+  iosUrlScheme: readEnv('GOOGLE_IOS_URL_SCHEME'),
+  redirectUri: readEnv('GOOGLE_REDIRECT_URI'),
+} as const;
 
 export const STORAGE_KEYS = {
   onboardingDone: 'gm_onb_done',
