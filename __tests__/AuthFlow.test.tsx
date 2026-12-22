@@ -22,7 +22,7 @@ import {
   ResetPasswordScreen,
   ForgotPasswordScreen,
 } from '@/screens';
-import { clearTokens, getTokens, saveTokens } from '@/services';
+import { apiClient, clearTokens, getTokens, saveTokens } from '@/services';
 import { parseDeepLink } from '@/utils';
 import { linkExpired } from '@/screens/auth/authFlow';
 
@@ -52,16 +52,17 @@ const navigation = {
   reset: jest.fn(),
   isFocused: () => true,
 };
-const originalFetch = globalThis.fetch;
+const originalAdapter = apiClient.defaults.adapter;
 const request = jest.fn();
 let tree: Renderer.ReactTestRenderer | undefined;
 
 function reply(status: number, data?: unknown) {
-  request.mockResolvedValueOnce({
-    ok: status < 400,
-    status,
-    text: async () => JSON.stringify(data),
-  });
+  const response = { status, data };
+  if (status >= 400) {
+    request.mockRejectedValueOnce({ isAxiosError: true, response });
+  } else {
+    request.mockResolvedValueOnce(response);
+  }
 }
 
 async function render(element: React.ReactElement) {
@@ -84,13 +85,13 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   request.mockReset();
-  globalThis.fetch = request;
+  apiClient.defaults.adapter = request;
 });
 afterEach(async () => {
   await act(async () => tree?.unmount());
   tree = undefined;
   mockAuth.pendingLogin.current = null;
-  globalThis.fetch = originalFetch;
+  apiClient.defaults.adapter = originalAdapter;
   jest.useRealTimers();
   await clearTokens();
 });
@@ -185,7 +186,7 @@ test('registration validates consent and sends only DTO fields', async () => {
   act(() => root.findByType(Checkbox).props.onChange(true));
   reply(200, { success: true, data: { email } });
   await act(async () => root.findByType(Button).props.onPress());
-  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({
+  expect(JSON.parse(request.mock.calls[0][0].data)).toEqual({
     fullName: 'Test',
     email,
     password,
@@ -218,7 +219,7 @@ test('OTP rejection, retry and 204 login preserve the pending product', async ()
   reply(204);
   reply(200, { data: session });
   await act(async () => root.findByType(Button).props.onPress());
-  expect(request.mock.calls[2][0]).toMatch(/auth\/email\/login$/);
+  expect(request.mock.calls[2][0].url).toBe('/auth/email/login');
   expect(mockAuth.setSession).toHaveBeenCalledWith(session, false);
   expect(mockAuth.pendingLogin.current).toBeNull();
   const modal = root.findByType(ConfirmModal);
@@ -255,7 +256,7 @@ test('OTP respects the server lock and resend cooldown', async () => {
   expect(root.findAllByType(Button)).toHaveLength(2);
   reply(204);
   await act(async () => root.findAllByType(Button)[0].props.onPress());
-  expect(request.mock.calls[1][0]).toMatch(/auth\/email\/resend-otp$/);
+  expect(request.mock.calls[1][0].url).toBe('/auth/email/resend-otp');
   expect(root.findAllByType(Button)).toHaveLength(1);
 });
 
@@ -270,7 +271,7 @@ test('expired OTP requires a resend and a fresh code', async () => {
   expect(root.findByType(Button).props.label).toBe('Gửi lại mã mới');
   reply(204);
   await act(async () => root.findByType(Button).props.onPress());
-  expect(request.mock.calls[0][0]).toMatch(/auth\/email\/resend-otp$/);
+  expect(request.mock.calls[0][0].url).toBe('/auth/email/resend-otp');
   expect(root.findByType(OtpInput).props.disabled).toBe(false);
   expect(root.findByType(Button).props.label).toBe('Xác nhận');
 });
@@ -354,8 +355,8 @@ test('google login exchanges idToken with backend and opens pending product', as
   const session = { user: { id: 7, email } };
   reply(200, { data: session });
   await act(async () => root.findByType(SocialAuthButton).props.onPress());
-  expect(request.mock.calls[0][0]).toMatch(/auth\/google\/login$/);
-  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({
+  expect(request.mock.calls[0][0].url).toBe('/auth/google/login');
+  expect(JSON.parse(request.mock.calls[0][0].data)).toEqual({
     idToken: 'google-jwt-token',
   });
   expect(mockAuth.setSession).toHaveBeenCalledWith(session, true);
