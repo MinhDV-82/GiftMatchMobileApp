@@ -127,7 +127,11 @@ function toStringRecord(val: unknown): Record<string, string> | undefined {
 
 export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
   if (raw && typeof raw === 'object') {
-    const obj = raw as Record<string, unknown>;
+    const body = raw as Record<string, unknown>;
+    const obj =
+      body.error && typeof body.error === 'object'
+        ? { ...body, ...body.error }
+        : body;
     const status =
       typeof obj.status === 'number'
         ? obj.status

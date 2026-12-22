@@ -5,7 +5,7 @@
 - **Thiết kế Figma:** Page `0:1` (Design System 4 tầng token) & Page `4:2` (53 màn hình thuộc 12 luồng).
 - **Quản lý state:** Redux Toolkit (4 starter slice trong `src/store/`) + `AuthContext` (Keychain JWT, Guest mode, AI consent) + `UiContext` (NetInfo offline banner, Toast, Guest gate, Apple 5.1.2 AI consent modal).
 - **UI Kit:** Atomic Design System đầy đủ tại `src/components/{atoms,molecules,organisms,templates}/` + token tại `src/theme/`.
-- **Backend API Gateway:** `../gift-match-back-end` chạy trên cổng `:8080` (`/api/v1`).
+- Ứng dụng gọi API qua `https://gateway.giftmatch.io.vn/api/v1`.
 
 ---
 
@@ -14,7 +14,7 @@
 - **Node.js** `>= 22.11.0`
 - **Android:** JDK 17 + Android Studio (Android SDK & Emulator hoặc điện thoại Android bật USB Debugging)
 - **iOS (chỉ trên macOS):** Xcode + Ruby Bundler + CocoaPods
-- **Backend:** Chạy stack Docker tại `../gift-match-back-end` sao cho API Gateway lắng nghe cổng `8080`.
+- Thiết bị cần kết nối Internet để gọi API.
 
 ---
 
@@ -43,17 +43,9 @@ npm run ios
 
 ---
 
-## 3. Kết nối Backend `:8080` trên Máy ảo & Điện thoại thật
+## 3. Kết nối backend
 
-Cấu hình nằm tại `src/config/api.ts` (`resolveApiBaseUrl`):
-
-| Thiết bị test | Cách hoạt động |
-|---|---|
-| **Android Emulator** | Tự dùng `http://10.0.2.2:8080/api/v1` |
-| **iOS Simulator** | Tự dùng `http://localhost:8080/api/v1` |
-| **Điện thoại thật (cùng Wi-Fi với máy chạy Metro + Backend)** | Tự lấy IP LAN từ Metro `scriptURL` -> `http://<IP_LAN>:8080/api/v1` (không cần sửa code) |
-| **Android thật cắm cáp USB** | Chạy `adb reverse tcp:8080 tcp:8080` (nếu cần trỏ về `localhost`) |
-| **Backend chạy ở máy khác trong nhóm** | Tạm điền IP vào `DEV_API_HOST` trong `src/config/api.ts` (không commit IP cá nhân lên Git) |
+Bản dev và bản phát hành trên Android và iOS đều dùng `API_BASE_URL` trong [src/config/api.ts](src/config/api.ts). Máy ảo và điện thoại thật cùng gọi gateway chính thức. Các thao tác ghi dữ liệu khi chạy bản dev cũng tác động đến hệ thống chính thức.
 
 ---
 

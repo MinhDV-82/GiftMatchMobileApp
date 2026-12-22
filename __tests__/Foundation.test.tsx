@@ -4,13 +4,7 @@ import { appImages } from '@/assets/images';
 import { avatarSvgs, brandLogoMarkSvg } from '@/assets/icons/brandSvgs';
 import { icon2dSvgs, uiIcons } from '@/assets/icons/iconSvgs';
 import { gigiExpressions, luckySpinWheelSvg } from '@/assets/icons/mascotSvgs';
-import {
-  API_BASE_URL,
-  APP_SCHEME,
-  resolveApiBaseUrl,
-  STORAGE_KEYS,
-  WEB_BASE_URL,
-} from '@/config';
+import { API_BASE_URL, APP_SCHEME, STORAGE_KEYS, WEB_BASE_URL } from '@/config';
 import { AuthProvider, useAuth } from '@/context';
 import * as Screens from '@/screens';
 import { apiReq } from '@/services';
@@ -32,9 +26,9 @@ test('assets and config exports are complete', () => {
   expect(Object.keys(icon2dSvgs).length).toBe(19);
   expect(Object.keys(gigiExpressions).length).toBe(7);
   expect(luckySpinWheelSvg.startsWith('<svg')).toBe(true);
-  expect(API_BASE_URL).toContain('/api/v1');
+  expect(API_BASE_URL).toBe('https://gateway.giftmatch.io.vn/api/v1');
   expect(APP_SCHEME).toBe('giftmatch');
-  expect(WEB_BASE_URL).toBe('https://giftmatch.vn');
+  expect(WEB_BASE_URL).toBe('https://giftmatch.io.vn');
   expect(STORAGE_KEYS.aiConsentDone).toBe('gm_ai_consent');
 });
 
@@ -58,7 +52,7 @@ test('utility formatters and deep link parser work', () => {
     params: { token: 'q7Xn0cV2' },
   });
   expect(
-    parseDeepLink('https://giftmatch.vn/reset-password?hash=abc123'),
+    parseDeepLink('https://giftmatch.io.vn/reset-password?hash=abc123'),
   ).toEqual({
     route: 'ResetPassword',
     params: { hash: 'abc123' },
@@ -119,24 +113,20 @@ function AuthProbe() {
   );
 }
 
-test('resolveApiBaseUrl handles LAN, emulator, override, and prod', () => {
-  expect(
-    resolveApiBaseUrl(
-      'http://192.168.1.25:8081/index.bundle?platform=ios',
-      '',
-      'ios',
-      true,
-    ),
-  ).toBe('http://192.168.1.25:8080/api/v1');
-  expect(
-    resolveApiBaseUrl('http://localhost:8081/index.bundle', '', 'android', true),
-  ).toBe('http://10.0.2.2:8080/api/v1');
-  expect(resolveApiBaseUrl(undefined, '192.168.1.88', 'ios', true)).toBe(
-    'http://192.168.1.88:8080/api/v1',
-  );
-  expect(resolveApiBaseUrl(undefined, '', 'ios', false)).toBe(
-    'https://api.giftmatch.vn/api/v1',
-  );
+test('API requests use the official gateway in development too', async () => {
+  const request = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+    ok: true,
+    status: 204,
+  } as Response);
+  try {
+    await apiReq('/auth/email/login', { method: 'POST', auth: false });
+    expect(request).toHaveBeenCalledWith(
+      'https://gateway.giftmatch.io.vn/api/v1/auth/email/login',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  } finally {
+    request.mockRestore();
+  }
 });
 
 test('all 31 screens including Splash export cleanly from feature folders', () => {

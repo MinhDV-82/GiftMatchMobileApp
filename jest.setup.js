@@ -118,3 +118,32 @@ j.mock('@react-native-community/netinfo', () => {
     },
   };
 });
+
+j.mock('@react-native-google-signin/google-signin', () => ({
+  __esModule: true,
+  statusCodes: {
+    SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
+    IN_PROGRESS: 'IN_PROGRESS',
+    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+    SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED',
+    NULL_PRESENTER: 'NULL_PRESENTER',
+  },
+  isSuccessResponse: res => Boolean(res && res.type === 'success'),
+  isCancelledResponse: res => Boolean(res && res.type === 'cancelled'),
+  isErrorWithCode: err =>
+    Boolean(err && typeof err === 'object' && 'code' in err),
+  GoogleSignin: {
+    configure: j.fn(),
+    hasPlayServices: j.fn(async () => true),
+    signIn: j.fn(async () => ({
+      type: 'cancelled',
+      data: null,
+    })),
+    getTokens: j.fn(async () => ({
+      idToken: 'mock-google-id-token',
+      accessToken: 'mock-google-access-token',
+    })),
+    hasPreviousSignIn: j.fn(() => false),
+    signOut: j.fn(async () => null),
+  },
+}));

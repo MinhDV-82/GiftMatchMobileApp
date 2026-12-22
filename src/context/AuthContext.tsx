@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { STORAGE_KEYS } from '@/config';
@@ -19,10 +20,18 @@ import {
   saveTokens,
   setBoolFlag,
   setJsonItem,
+  signOutGoogle,
   type DeleteAccountPayload,
 } from '@/services';
 import { resetAppStore, store } from '@/store';
 import type { GuestSessionDraft, LoginRes, User } from '@/types';
+import { parseApiErr } from '@/utils';
+
+interface PendingLogin {
+  email: string;
+  password: string;
+  remember: boolean;
+}
 
 export interface AuthContextValue {
   user: User | null;
@@ -35,7 +44,8 @@ export interface AuthContextValue {
   completeOnboarding: () => Promise<void>;
   acceptAiConsent: () => Promise<void>;
   enterGuest: () => Promise<void>;
-  setSession: (res: LoginRes) => Promise<void>;
+  setSession: (res: LoginRes, remember?: boolean) => Promise<void>;
+  pendingLogin: React.RefObject<PendingLogin | null>;
   refreshProfile: () => Promise<User | null>;
   signOut: () => Promise<void>;
   deleteAccount: (payload?: DeleteAccountPayload) => Promise<void>;
@@ -58,6 +68,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [hasAcceptedAiConsent, setHasAcceptedAiConsent] = useState(false);
   const [guestDraft, setGuestDraft] = useState<GuestSessionDraft | null>(null);
   const [blockedIds, setBlockedIds] = useState<number[]>([]);
+  const pendingLogin = useRef<PendingLogin | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -88,16 +99,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
             if (!active) {
               return;
             }
-            setUser(me);
-            setIsGuest(false);
-          } catch {
-            await clearTokens();
-            await setBoolFlag(STORAGE_KEYS.guestMode, true);
-            if (!active) {
+            if (!me?.id) {
+              await clearTokens();
               return;
             }
-            setUser(null);
-            setIsGuest(true);
+            setUser(me);
+            setIsGuest(false);
+          } catch (err) {
+            const { status } = parseApiErr(err);
+            if (status === 401 || status === 403) {
+              await clearTokens();
+            }
           }
         } else {
           setUser(null);
@@ -133,8 +145,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsGuest(true);
   }, []);
 
-  const setSession = useCallback(async (res: LoginRes) => {
-    await saveTokens(res.token, res.refreshToken);
+  const setSession = useCallback(async (res: LoginRes, remember = true) => {
+    if (!res?.token || !res.refreshToken || !res.user?.id) {
+      throw new Error('Không nhận được phiên đăng nhập. Vui lòng thử lại.');
+    }
+    await saveTokens(res.token, res.refreshToken, remember);
+    pendingLogin.current = null;
     await setBoolFlag(STORAGE_KEYS.guestMode, false);
     setUser(res.user);
     setIsGuest(false);
@@ -152,12 +168,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const signOut = useCallback(async () => {
+    pendingLogin.current = null;
     try {
       await logout();
     } catch {
       await clearTokens();
     }
     await clearTokens();
+    await signOutGoogle();
     await setBoolFlag(STORAGE_KEYS.guestMode, false);
     store.dispatch(resetAppStore());
     setUser(null);
@@ -167,6 +185,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const deleteAccount = useCallback(async (payload?: DeleteAccountPayload) => {
     await deleteAccountPermanent(payload);
     await clearTokens();
+    await signOutGoogle();
     await Promise.all([
       removeItem(STORAGE_KEYS.guestDraft),
       removeItem(STORAGE_KEYS.blockedIds),
@@ -221,6 +240,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       acceptAiConsent,
       enterGuest,
       setSession,
+      pendingLogin,
       refreshProfile,
       signOut,
       deleteAccount,
