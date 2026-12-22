@@ -3,7 +3,10 @@ import { APP_SCHEME, WEB_BASE_URL } from '@/config';
 
 export type ParsedDeepLink =
   | { route: 'WishlistPublic'; params: { token: string } }
-  | { route: 'ResetPassword'; params: { hash: string; email?: string } };
+  | {
+      route: 'ResetPassword';
+      params: { hash: string; email?: string; expires?: string };
+    };
 
 export async function openExternalUrl(raw?: string | null): Promise<boolean> {
   if (!raw) {
@@ -118,14 +121,18 @@ export function parseDeepLink(raw?: string | null): ParsedDeepLink | null {
     }
   }
 
-  if (pathPart.toLowerCase() === 'reset-password') {
+  if (/^(reset-password|password-change)$/i.test(pathPart)) {
     const query = parseQuery(queryPart);
     const hash = query.hash ? query.hash.trim() : '';
     if (hash) {
       const email = query.email ? query.email.trim() : undefined;
       return {
         route: 'ResetPassword',
-        params: email ? { hash, email } : { hash },
+        params: {
+          hash,
+          ...(email ? { email } : {}),
+          ...(query.expires ? { expires: query.expires } : {}),
+        },
       };
     }
   }
