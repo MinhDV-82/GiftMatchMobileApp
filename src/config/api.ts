@@ -1,8 +1,16 @@
+function readEnv(key: string): string {
+  const proc = (
+    globalThis as { process?: { env?: Record<string, string | undefined> } }
+  ).process;
+  const val = proc?.env?.[key];
+  return typeof val === 'string' ? val.trim() : '';
+}
+
 export const API_BASE_URL = 'https://gateway.giftmatch.io.vn/api/v1';
 
-export const WEB_BASE_URL = 'https://giftmatch.io.vn';
+export const API_TIMEOUT_MS = Number(readEnv('API_TIMEOUT_MS')) || 15000;
 
-export const WEB_BASE_URL = readEnv('WEB_BASE_URL') || 'https://giftmatch.vn';
+export const WEB_BASE_URL = readEnv('WEB_BASE_URL') || 'https://giftmatch.io.vn';
 
 export const APP_SCHEME = readEnv('APP_SCHEME') || 'giftmatch';
 

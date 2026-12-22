@@ -4,19 +4,26 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { API_BASE_URL, STORAGE_KEYS } from '@/config';
 import { AuthProvider } from '@/context';
 import { SplashScreen } from '@/screens';
-import { clearTokens, getTokens, saveTokens, setBoolFlag } from '@/services';
+import {
+  apiClient,
+  clearTokens,
+  getTokens,
+  saveTokens,
+  setBoolFlag,
+} from '@/services';
 
 const request = jest.fn();
 const replace = jest.fn();
-const originalFetch = globalThis.fetch;
+const originalAdapter = apiClient.defaults.adapter;
 let tree: Renderer.ReactTestRenderer;
 
 function reply(status: number, data: unknown) {
-  request.mockResolvedValueOnce({
-    ok: status === 200,
-    status,
-    text: async () => JSON.stringify({ data }),
-  });
+  const response = { status, data: { data } };
+  if (status >= 400) {
+    request.mockRejectedValueOnce({ isAxiosError: true, response });
+  } else {
+    request.mockResolvedValueOnce(response);
+  }
 }
 
 async function startApp() {
@@ -46,14 +53,14 @@ beforeEach(async () => {
   jest.useFakeTimers();
   request.mockReset();
   replace.mockClear();
-  globalThis.fetch = request;
+  apiClient.defaults.adapter = request;
   await setBoolFlag(STORAGE_KEYS.onboardingDone, false);
   await setBoolFlag(STORAGE_KEYS.guestMode, false);
 });
 
 afterEach(async () => {
   await act(async () => tree.unmount());
-  globalThis.fetch = originalFetch;
+  apiClient.defaults.adapter = originalAdapter;
   jest.useRealTimers();
   await clearTokens();
 });
@@ -74,9 +81,10 @@ test('startup checks the saved session before entering home', async () => {
   reply(200, { id: 1 });
   await startApp();
   expect(request).toHaveBeenCalledWith(
-    API_BASE_URL + '/auth/me',
     expect.objectContaining({
-      method: 'GET',
+      baseURL: API_BASE_URL,
+      url: '/auth/me',
+      method: 'get',
       headers: expect.objectContaining({ Authorization: 'Bearer saved' }),
     }),
   );
@@ -89,12 +97,12 @@ test('startup retries the profile request after refreshing the token', async () 
   reply(200, { token: 'renewed', refreshToken: 'next' });
   reply(200, { id: 1 });
   await startApp();
-  expect(request.mock.calls.map(([url]) => url)).toEqual([
+  expect(request.mock.calls.map(([cfg]) => apiClient.getUri(cfg))).toEqual([
     API_BASE_URL + '/auth/me',
     API_BASE_URL + '/auth/refresh',
     API_BASE_URL + '/auth/me',
   ]);
-  expect(request.mock.calls[2][1].headers.Authorization).toBe('Bearer renewed');
+  expect(request.mock.calls[2][0].headers.Authorization).toBe('Bearer renewed');
   expect(replace).toHaveBeenCalledWith('MainTabs');
 });
 

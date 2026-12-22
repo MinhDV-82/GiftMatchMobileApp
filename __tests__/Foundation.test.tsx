@@ -1,10 +1,17 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { appImages } from '@/assets/images';
 import { avatarSvgs, brandLogoMarkSvg } from '@/assets/icons/brandSvgs';
 import { icon2dSvgs, uiIcons } from '@/assets/icons/iconSvgs';
 import { gigiExpressions, luckySpinWheelSvg } from '@/assets/icons/mascotSvgs';
-import { API_BASE_URL, APP_SCHEME, STORAGE_KEYS, WEB_BASE_URL } from '@/config';
+import {
+  API_BASE_URL,
+  API_TIMEOUT_MS,
+  APP_SCHEME,
+  STORAGE_KEYS,
+  WEB_BASE_URL,
+} from '@/config';
 import { AuthProvider, useAuth } from '@/context';
 import * as Screens from '@/screens';
 import { apiClient, apiReq } from '@/services';
@@ -27,6 +34,8 @@ test('assets and config exports are complete', () => {
   expect(Object.keys(gigiExpressions).length).toBe(7);
   expect(luckySpinWheelSvg.startsWith('<svg')).toBe(true);
   expect(API_BASE_URL).toBe('https://gateway.giftmatch.io.vn/api/v1');
+  expect(API_TIMEOUT_MS).toBeGreaterThan(0);
+  expect(apiClient.defaults.timeout).toBe(API_TIMEOUT_MS);
   expect(APP_SCHEME).toBe('giftmatch');
   expect(WEB_BASE_URL).toBe('https://giftmatch.io.vn');
   expect(STORAGE_KEYS.aiConsentDone).toBe('gm_ai_consent');
@@ -126,18 +135,18 @@ function AuthProbe() {
 }
 
 test('API requests use the official gateway in development too', async () => {
-  const request = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-    ok: true,
-    status: 204,
-  } as Response);
+  const prevAdapter = apiClient.defaults.adapter;
+  const request = jest.fn().mockResolvedValue({ status: 204 });
+  apiClient.defaults.adapter = request;
   try {
     await apiReq('/auth/email/login', { method: 'POST', auth: false });
-    expect(request).toHaveBeenCalledWith(
+    const [config] = request.mock.calls[0];
+    expect(config.method).toBe('post');
+    expect(apiClient.getUri(config)).toBe(
       'https://gateway.giftmatch.io.vn/api/v1/auth/email/login',
-      expect.objectContaining({ method: 'POST' }),
     );
   } finally {
-    request.mockRestore();
+    apiClient.defaults.adapter = prevAdapter;
   }
 });
 
