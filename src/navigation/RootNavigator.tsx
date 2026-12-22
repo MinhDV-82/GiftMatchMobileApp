@@ -37,6 +37,16 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const STACK_OPTIONS = {
   headerShown: false,
+  animation: 'slide_from_right',
+  animationDuration: 240,
+} as const;
+
+const FADE_OPTIONS = {
+  animation: 'fade',
+} as const;
+
+const MODAL_OPTIONS = {
+  animation: 'slide_from_bottom',
 } as const;
 
 const LINKING: LinkingOptions<RootStackParamList> = {
@@ -53,16 +63,40 @@ export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} linking={LINKING}>
       <Stack.Navigator initialRouteName="Splash" screenOptions={STACK_OPTIONS}>
-        <Stack.Screen name="Splash" component={SplashScreen} />
-        <Stack.Screen name="MainTabs" component={MainTabNavigator} />
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen
+          name="Splash"
+          component={SplashScreen}
+          options={FADE_OPTIONS}
+        />
+        <Stack.Screen
+          name="MainTabs"
+          component={MainTabNavigator}
+          options={FADE_OPTIONS}
+        />
+        <Stack.Screen
+          name="Onboarding"
+          component={OnboardingScreen}
+          options={FADE_OPTIONS}
+        />
+        <Stack.Screen
+          name="Login"
+          component={LoginScreen}
+          options={MODAL_OPTIONS}
+        />
+        <Stack.Screen
+          name="Register"
+          component={RegisterScreen}
+          options={MODAL_OPTIONS}
+        />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
         <Stack.Screen name="ResetExpired" component={ResetExpiredScreen} />
         <Stack.Screen name="OtpVerify" component={OtpVerifyScreen} />
-        <Stack.Screen name="GigiChat" component={GigiChatScreen} />
+        <Stack.Screen
+          name="GigiChat"
+          component={GigiChatScreen}
+          options={MODAL_OPTIONS}
+        />
         <Stack.Screen name="GigiResults" component={GigiResultsScreen} />
         <Stack.Screen name="GigiHistory" component={GigiHistoryScreen} />
         <Stack.Screen name="Catalog" component={CatalogScreen} />
@@ -83,6 +117,7 @@ export function RootNavigator() {
         <Stack.Screen
           name="DeleteAccountSuccess"
           component={DeleteAccountSuccessScreen}
+          options={FADE_OPTIONS}
         />
       </Stack.Navigator>
     </NavigationContainer>

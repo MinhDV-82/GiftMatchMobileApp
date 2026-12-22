@@ -28,6 +28,7 @@ export interface ListRowProps {
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   showChevron?: boolean;
+  flush?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -41,6 +42,7 @@ export function ListRow({
   leftSlot,
   rightSlot,
   showChevron = true,
+  flush = false,
   onPress,
   style,
 }: ListRowProps) {
@@ -48,7 +50,7 @@ export function ListRow({
   const valClr: ColorToken = isDanger ? 'textError' : 'textSecondary';
 
   const body = (
-    <View style={[styles.rowBox, style]}>
+    <View style={[styles.rowBox, flush ? styles.rowFlush : undefined, style]}>
       {leftSlot ? (
         leftSlot
       ) : leftIcon ? (
@@ -184,6 +186,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
+  },
+  rowFlush: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
   },
   rowIconWrap: {
     width: 36,

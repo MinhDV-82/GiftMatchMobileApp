@@ -41,3 +41,13 @@ export type {
   SystemStateKind,
   SystemStateProps,
 } from './Overlays';
+export {
+  BlockUserModal,
+  GiGiConsentModal,
+  ReportSheet,
+} from './SafetyOverlays';
+export type {
+  BlockUserModalProps,
+  GiGiConsentModalProps,
+  ReportSheetProps,
+} from './SafetyOverlays';

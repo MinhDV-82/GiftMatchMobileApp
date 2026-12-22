@@ -18,6 +18,8 @@ export interface TopAppBarProps {
   badge?: string;
   userName?: string;
   avatarUri?: string;
+  compact?: boolean;
+  centerTitle?: boolean;
   hasUnreadNotif?: boolean;
   onBack?: () => void;
   onAvatarPress?: () => void;
@@ -33,6 +35,8 @@ export function TopAppBar({
   badge,
   userName,
   avatarUri,
+  compact = false,
+  centerTitle = false,
   hasUnreadNotif = false,
   onBack,
   onAvatarPress,
@@ -103,6 +107,33 @@ export function TopAppBar({
     );
   }
 
+  if (centerTitle) {
+    return (
+      <View style={[styles.container, style]}>
+        <View style={styles.centerSide}>
+          {onBack ? (
+            <IconButton
+              icon="back"
+              size={40}
+              accessibilityLabel="Quay lại"
+              onPress={onBack}
+            />
+          ) : null}
+        </View>
+        <AppText
+          variant={compact ? 'titleNav' : 'titleCard'}
+          color="textPrimary"
+          numberOfLines={1}
+          align="center"
+          style={styles.flex1}
+        >
+          {title}
+        </AppText>
+        <View style={styles.centerSideRight}>{rightSlot}</View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, style]}>
       <View style={styles.leftRow}>
@@ -119,7 +150,11 @@ export function TopAppBar({
               {badge}
             </AppText>
           ) : null}
-          <AppText variant="h1Screen" color="textPrimary" numberOfLines={1}>
+          <AppText
+            variant={compact ? 'titleCard' : 'h1Screen'}
+            color="textPrimary"
+            numberOfLines={1}
+          >
             {title}
           </AppText>
           {subtitle ? (
@@ -161,6 +196,19 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   rightSlot: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  flex1: {
+    flex: 1,
+  },
+  centerSide: {
+    minWidth: 44,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  centerSideRight: {
+    minWidth: 44,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },

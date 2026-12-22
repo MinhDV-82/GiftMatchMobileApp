@@ -23,6 +23,9 @@ import { AppText, Button, Icon, IconButton } from '@/components/atoms';
 export interface ConfirmModalProps {
   header?: React.ReactNode;
   singleAction?: boolean;
+  iconSlot?: React.ReactNode;
+  stackedActions?: boolean;
+  children?: React.ReactNode;
   visible: boolean;
   title: string;
   message: React.ReactNode;
@@ -37,6 +40,9 @@ export interface ConfirmModalProps {
 export function ConfirmModal({
   header,
   singleAction,
+  iconSlot,
+  stackedActions = false,
+  children,
   visible,
   title,
   message,
@@ -47,6 +53,11 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  if (!visible) {
+    return null;
+  }
+  const centered = Boolean(singleAction || iconSlot || stackedActions);
+
   return (
     <Modal
       visible={visible}
@@ -57,40 +68,64 @@ export function ConfirmModal({
       <View style={styles.modalBackdrop}>
         <View style={[styles.modalCard, singleAction && styles.singleCard]}>
           {header}
+          {iconSlot ? <View style={styles.modalIcon}>{iconSlot}</View> : null}
           <AppText
             variant="h2Section"
             color="textPrimary"
-            align={singleAction ? 'center' : undefined}
+            align={centered ? 'center' : undefined}
           >
             {title}
           </AppText>
           <AppText
-            variant={singleAction ? 'bodyCompact' : 'body'}
+            variant="bodyCompact"
             color="textSecondary"
-            align={singleAction ? 'center' : undefined}
+            align={centered ? 'center' : undefined}
+            tabularNums
           >
             {message}
           </AppText>
-          <View style={styles.modalActions}>
-            {!singleAction && (
+          {children}
+          {stackedActions ? (
+            <View style={styles.stackedActions}>
+              <Button
+                label={confirmLabel}
+                variant={destructive ? 'destructive' : 'primary'}
+                size="md"
+                fullWidth
+                loading={loading}
+                onPress={onConfirm}
+              />
               <Button
                 label={cancelLabel}
                 variant="outline"
                 size="md"
-                onPress={onCancel}
+                fullWidth
                 disabled={loading}
-                style={styles.flex1}
+                onPress={onCancel}
               />
-            )}
-            <Button
-              label={confirmLabel}
-              variant={destructive ? 'destructive' : 'primary'}
-              size={singleAction ? 'lg' : 'md'}
-              loading={loading}
-              onPress={onConfirm}
-              style={[styles.flex1, singleAction && styles.singleButton]}
-            />
-          </View>
+            </View>
+          ) : (
+            <View style={styles.modalActions}>
+              {!singleAction ? (
+                <Button
+                  label={cancelLabel}
+                  variant="outline"
+                  size="md"
+                  onPress={onCancel}
+                  disabled={loading}
+                  style={styles.flex1}
+                />
+              ) : null}
+              <Button
+                label={confirmLabel}
+                variant={destructive ? 'destructive' : 'primary'}
+                size={singleAction ? 'lg' : 'md'}
+                loading={loading}
+                onPress={onConfirm}
+                style={[styles.flex1, singleAction && styles.singleButton]}
+              />
+            </View>
+          )}
         </View>
       </View>
     </Modal>
@@ -229,7 +264,10 @@ const styles = StyleSheet.create({
     gap: spacing[10],
     paddingTop: spacing[24],
   },
-  singleButton: { height: spacing[48], borderRadius: radius.md },
+  singleButton: {
+    height: spacing[48],
+    borderRadius: radius.md,
+  },
   flex1: {
     flex: 1,
   },
@@ -245,12 +283,19 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
     padding: spacing.modalPad,
-    gap: spacing[14],
+    gap: spacing[12],
     ...shadows.modal,
+  },
+  modalIcon: {
+    alignItems: 'center',
   },
   modalActions: {
     flexDirection: 'row',
     gap: spacing[10],
+    marginTop: spacing[4],
+  },
+  stackedActions: {
+    gap: spacing[8],
     marginTop: spacing[4],
   },
   sheetBackdrop: {

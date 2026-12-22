@@ -29,6 +29,7 @@ export interface InputProps extends TextInputProps {
   helperText?: string;
   error?: string;
   readOnly?: boolean;
+  passwordToggle?: boolean;
   leftSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
@@ -44,18 +45,21 @@ export function Input({
   helperText,
   error,
   readOnly = false,
+  passwordToggle = false,
   leftSlot,
   rightSlot,
   containerStyle,
   style,
   editable = true,
+  secureTextEntry,
   onFocus,
   onBlur,
   ...rest
 }: InputProps) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const password = preset === 'current-password' || preset === 'new-password';
+  const isPw =
+    passwordToggle || preset === 'current-password' || preset === 'new-password';
   const canEdit = editable && !readOnly;
 
   const bdClr = error
@@ -77,12 +81,12 @@ export function Input({
         <View style={styles.labelRow}>
           <AppText variant="caption" color="textPrimary">
             {label}
-            {required && (
+            {required ? (
               <AppText variant="caption" color="primary">
                 {' '}
                 *
               </AppText>
-            )}
+            ) : null}
           </AppText>
           {success ? (
             <AppText variant="micro" color="textSuccess">
@@ -110,7 +114,7 @@ export function Input({
           autoCapitalize={preset ? 'none' : undefined}
           autoCorrect={preset ? false : undefined}
           keyboardType={preset === 'email' ? 'email-address' : undefined}
-          secureTextEntry={password && !visible}
+          secureTextEntry={isPw ? !visible : secureTextEntry}
           editable={canEdit}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, style]}
@@ -124,7 +128,7 @@ export function Input({
           }}
           {...rest}
         />
-        {password && (
+        {isPw && !rightSlot ? (
           <IconButton
             icon={visible ? 'eyeOff' : 'eye'}
             iconColor="iconSecondary"
@@ -135,7 +139,7 @@ export function Input({
             disabled={!canEdit}
             style={styles.passwordToggle}
           />
-        )}
+        ) : null}
         {rightSlot ? <View style={styles.slot}>{rightSlot}</View> : null}
       </View>
 
@@ -249,6 +253,8 @@ export interface SearchBarProps {
   placeholder?: string;
   onFilterPress?: () => void;
   filterLabel?: string;
+  filterActive?: boolean;
+  onPressBox?: () => void;
   onSubmit?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -259,6 +265,8 @@ export function SearchBar({
   placeholder = 'Tìm quà trong Kho quà...',
   onFilterPress,
   filterLabel = 'Lọc',
+  filterActive = false,
+  onPressBox,
   onSubmit,
   style,
 }: SearchBarProps) {
@@ -272,38 +280,65 @@ export function SearchBar({
         style,
       ]}
     >
-      <Icon name="search" size="sm" color="iconSecondary" />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        returnKeyType="search"
-        onSubmitEditing={onSubmit}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={styles.input}
-      />
-      {value.length > 0 ? (
+      {onPressBox ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Xóa tìm kiếm"
-          hitSlop={defaultHitSlop}
-          onPress={() => onChangeText('')}
-          style={styles.clearBtn}
+          accessibilityLabel={placeholder}
+          onPress={onPressBox}
+          style={styles.searchTrigger}
         >
-          <Icon name="close" size="xs" color="iconSecondary" />
+          <Icon name="search" size="sm" color="iconSecondary" />
+          <AppText variant="bodyCompact" color="textMuted" numberOfLines={1}>
+            {placeholder}
+          </AppText>
         </Pressable>
-      ) : null}
+      ) : (
+        <>
+          <Icon name="search" size="sm" color="iconSecondary" />
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="search"
+            onSubmitEditing={onSubmit}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={styles.input}
+          />
+          {value.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Xóa tìm kiếm"
+              hitSlop={defaultHitSlop}
+              onPress={() => onChangeText('')}
+              style={styles.clearBtn}
+            >
+              <Icon name="close" size="xs" color="iconSecondary" />
+            </Pressable>
+          ) : null}
+        </>
+      )}
       {onFilterPress ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={filterLabel}
           onPress={onFilterPress}
-          style={styles.filterBtn}
+          style={[
+            styles.filterBtn,
+            filterActive ? styles.filterBtnActive : undefined,
+          ]}
         >
-          <Icon name="filter" size="xs" color="iconPrimary" />
-          <AppText variant="caption" color="textPrimary">
+          <Icon
+            name="filter"
+            size="xs"
+            color={filterActive ? 'iconBrand' : 'iconPrimary'}
+          />
+          <AppText
+            variant="caption"
+            color={filterActive ? 'textBrand' : 'textPrimary'}
+            tabularNums
+          >
             {filterLabel}
           </AppText>
         </Pressable>
@@ -490,6 +525,13 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.active,
     borderColor: colors.borderPrimary,
   },
+  searchTrigger: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
+    height: '100%',
+  },
   clearBtn: {
     width: 24,
     height: 24,
@@ -508,6 +550,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSubtle,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.borderBrandDash,
   },
   otpRow: {
     flexDirection: 'row',

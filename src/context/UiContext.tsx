@@ -1,18 +1,19 @@
 import React, { createContext, useContext, useRef, useState } from 'react';
-import { Modal, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Button, ConfirmModal, TextLink, ToastBar } from '@/components';
+import {
+  BlockUserModal,
+  ConfirmModal,
+  GiGiConsentModal,
+  ReportSheet,
+  ToastBar,
+} from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { goTo } from '@/navigation/navRef';
-import {
-  borderWidth,
-  colors,
-  componentTokens,
-  shadows,
-  sizing,
-  spacing,
-} from '@/theme';
-import type { RootStackParamList } from '@/types';
+import { blockUser, submitReport } from '@/services/safetyApi';
+import { sizing, spacing } from '@/theme';
+import type { ReportPayload, RootStackParamList } from '@/types';
+import { parseApiErr } from '@/utils';
 
 export interface ToastOpts {
   actionLabel?: string;
@@ -20,11 +21,26 @@ export interface ToastOpts {
   durationMs?: number;
 }
 
+export interface ReportTarget {
+  targetType: ReportPayload['targetType'];
+  targetId: string;
+  targetLabel?: string;
+}
+
+export interface BlockUserTarget {
+  userId: number;
+  userName: string;
+  reason?: string;
+  onBlocked?: () => void;
+}
+
 export interface UiContextValue {
   showToast: (msg: string, opts?: ToastOpts) => void;
   hideToast: () => void;
   requireAuth: (note?: string, onAuthed?: () => void) => boolean;
   openGigi: (params?: RootStackParamList['GigiChat']) => void;
+  openReport: (target: ReportTarget) => void;
+  openBlockUser: (target: BlockUserTarget) => void;
 }
 
 interface ToastState {
@@ -36,12 +52,32 @@ interface ToastState {
 
 const UiContext = createContext<UiContextValue | null>(null);
 
+function defaultTargetLabel(target: ReportTarget): string {
+  if (target.targetLabel) {
+    return target.targetLabel;
+  }
+  if (target.targetType === 'GIGI_AI') {
+    return 'Phản hồi từ GiGi AI';
+  }
+  if (target.targetType === 'WISHLIST') {
+    return `Wishlist #${target.targetId}`;
+  }
+  return `Người dùng #${target.targetId}`;
+}
+
 export function UiProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { user, hasAcceptedAiConsent, acceptAiConsent } = useAuth();
+  const { user, hasAcceptedAiConsent, acceptAiConsent, addBlockedId } =
+    useAuth();
   const [toast, setToast] = useState<ToastState>({ visible: false, msg: '' });
   const [authNote, setAuthNote] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportErr, setReportErr] = useState<string | null>(null);
+  const [blockTarget, setBlockTarget] = useState<BlockUserTarget | null>(null);
+  const [blockLoading, setBlockLoading] = useState(false);
+  const [blockErr, setBlockErr] = useState<string | null>(null);
   const pendingGigi = useRef<RootStackParamList['GigiChat']>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,11 +126,70 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
     setAiModal(true);
   }
 
+  function openReport(target: ReportTarget) {
+    setReportErr(null);
+    setReportTarget(target);
+  }
+
+  function openBlockUser(target: BlockUserTarget) {
+    if (!requireAuth('Đăng nhập tài khoản GiftMatch để chặn người dùng này.')) {
+      return;
+    }
+    setBlockErr(null);
+    setBlockTarget(target);
+  }
+
   async function handleAgreeAi() {
     setAiModal(false);
     await acceptAiConsent();
     goTo('GigiChat', pendingGigi.current);
     pendingGigi.current = undefined;
+  }
+
+  async function handleSubmitReport(
+    reason: ReportPayload['reason'],
+    description?: string,
+  ) {
+    if (!reportTarget) {
+      return;
+    }
+    setReportLoading(true);
+    setReportErr(null);
+    try {
+      await submitReport({
+        targetType: reportTarget.targetType,
+        targetId: reportTarget.targetId,
+        reason,
+        description,
+      });
+      setReportTarget(null);
+      showToast('Đã gửi báo cáo. GiftMatch sẽ xử lý trong 24 giờ.');
+    } catch (err) {
+      setReportErr(parseApiErr(err).message);
+    } finally {
+      setReportLoading(false);
+    }
+  }
+
+  async function handleConfirmBlock() {
+    if (!blockTarget) {
+      return;
+    }
+    setBlockLoading(true);
+    setBlockErr(null);
+    try {
+      await blockUser(blockTarget.userId, blockTarget.reason);
+      await addBlockedId(blockTarget.userId);
+      const done = blockTarget.onBlocked;
+      const name = blockTarget.userName;
+      setBlockTarget(null);
+      showToast(`Đã chặn ${name}.`);
+      done?.();
+    } catch (err) {
+      setBlockErr(parseApiErr(err).message);
+    } finally {
+      setBlockLoading(false);
+    }
   }
 
   const toastBottom: ViewStyle = {
@@ -103,7 +198,16 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <UiContext.Provider value={{ showToast, hideToast, requireAuth, openGigi }}>
+    <UiContext.Provider
+      value={{
+        showToast,
+        hideToast,
+        requireAuth,
+        openGigi,
+        openReport,
+        openBlockUser,
+      }}
+    >
       <View style={styles.root}>
         <View style={styles.root}>{children}</View>
 
@@ -135,48 +239,37 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
           onCancel={() => setAuthNote(null)}
         />
 
-        <Modal
+        <GiGiConsentModal
           visible={aiModal}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setAiModal(false)}
-        >
-          <View style={styles.backdrop}>
-            <View style={styles.modalCard}>
-              <AppText variant="h2Section" color="textPrimary">
-                Trước khi trò chuyện cùng GiGi AI
-              </AppText>
-              <AppText variant="bodyCompact" color="textSecondary">
-                GiftMatch chỉ gửi tiêu chí chọn quà (quan hệ, dịp tặng, sở
-                thích, ngân sách) qua máy chủ tới dịch vụ AI để tạo gợi ý. Không
-                gửi mật khẩu, email hay số điện thoại của bạn.
-              </AppText>
-              <TextLink
-                label="Đọc chi tiết Chính sách bảo mật dữ liệu AI"
-                onPress={() => {
-                  setAiModal(false);
-                  goTo('PrivacyTerms', { tab: 'privacy' });
-                }}
-              />
-              <View style={styles.modalBtns}>
-                <Button
-                  label="Đồng ý & Bắt đầu hỏi GiGi"
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onPress={handleAgreeAi}
-                />
-                <Button
-                  label="Để sau"
-                  variant="ghost"
-                  size="sm"
-                  fullWidth
-                  onPress={() => setAiModal(false)}
-                />
-              </View>
-            </View>
-          </View>
-        </Modal>
+          onAgree={handleAgreeAi}
+          onDecline={() => {
+            setAiModal(false);
+            pendingGigi.current = undefined;
+            goTo('Catalog');
+          }}
+          onOpenPrivacy={() => {
+            setAiModal(false);
+            goTo('PrivacyTerms', { tab: 'privacy' });
+          }}
+        />
+
+        <ReportSheet
+          visible={reportTarget !== null}
+          targetLabel={reportTarget ? defaultTargetLabel(reportTarget) : ''}
+          loading={reportLoading}
+          error={reportErr}
+          onSubmit={handleSubmitReport}
+          onClose={() => setReportTarget(null)}
+        />
+
+        <BlockUserModal
+          visible={blockTarget !== null}
+          userName={blockTarget?.userName ?? ''}
+          loading={blockLoading}
+          error={blockErr}
+          onConfirm={handleConfirmBlock}
+          onCancel={() => setBlockTarget(null)}
+        />
       </View>
     </UiContext.Provider>
   );
@@ -198,24 +291,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.screenMargin,
     right: spacing.screenMargin,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: componentTokens.modal.scrim,
-    justifyContent: 'center',
-    padding: spacing[20],
-  },
-  modalCard: {
-    backgroundColor: componentTokens.modal.bg,
-    borderRadius: componentTokens.modal.radius,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
-    padding: spacing.modalPad,
-    gap: spacing[12],
-    ...shadows.modal,
-  },
-  modalBtns: {
-    gap: spacing[6],
-    marginTop: spacing[4],
   },
 });
