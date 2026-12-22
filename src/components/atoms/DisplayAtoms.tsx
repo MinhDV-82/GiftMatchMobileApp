@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Animated,
   Image,
   ImageStyle,
   Pressable,
@@ -10,13 +11,7 @@ import {
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { avatarSvgs, type AvatarPreset } from '@/assets/icons/brandSvgs';
-import {
-  borderWidth,
-  colors,
-  componentTokens,
-  radius,
-  spacing,
-} from '@/theme';
+import { borderWidth, colors, componentTokens, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 
 export type { AvatarPreset };
@@ -231,9 +226,7 @@ export interface DividerProps {
 
 export function Divider({ verticalSpace = 0, style }: DividerProps) {
   const mv =
-    typeof verticalSpace === 'number'
-      ? verticalSpace
-      : spacing[verticalSpace];
+    typeof verticalSpace === 'number' ? verticalSpace : spacing[verticalSpace];
   const spaceStyle: ViewStyle = { marginVertical: mv };
 
   return <View style={[styles.dividerLine, spaceStyle, style]} />;
@@ -241,9 +234,12 @@ export function Divider({ verticalSpace = 0, style }: DividerProps) {
 
 export interface PaginationDotsProps {
   total: number;
-  activeIndex: number;
+  activeIndex: number | Animated.AnimatedInterpolation<number>;
   style?: StyleProp<ViewStyle>;
 }
+
+const dot = componentTokens.paginationDots;
+const dotExtra = dot.activeWidth - dot.size;
 
 export function PaginationDots({
   total,
@@ -254,15 +250,43 @@ export function PaginationDots({
 
   return (
     <View style={[styles.dotsRow, style]}>
-      {list.map(idx => (
-        <View
-          key={idx}
-          style={[
-            styles.dot,
-            idx === activeIndex ? styles.dotActive : styles.dotIdle,
-          ]}
-        />
-      ))}
+      {list.map(idx => {
+        if (typeof activeIndex === 'number') {
+          return (
+            <View
+              key={idx}
+              style={[
+                styles.dot,
+                idx === activeIndex ? styles.dotActive : styles.dotIdle,
+              ]}
+            />
+          );
+        }
+
+        const translateX = activeIndex.interpolate({
+          inputRange: [idx - 1, idx + 1],
+          outputRange: [dotExtra, -dotExtra],
+          extrapolate: 'clamp',
+        });
+        const backgroundColor = translateX.interpolate({
+          inputRange: [-dotExtra, 0, dotExtra],
+          outputRange: [
+            colors.borderControl,
+            colors.primary,
+            colors.borderControl,
+          ],
+        });
+        const fill = { backgroundColor, transform: [{ translateX }] };
+
+        return (
+          <View
+            key={idx}
+            style={[styles.dot, styles.dotMask, idx > 0 && styles.dotOverlap]}
+          >
+            <Animated.View style={[styles.dot, fill]} />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -395,15 +419,22 @@ const styles = StyleSheet.create({
     gap: spacing[6],
   },
   dot: {
-    height: 7,
+    height: dot.size,
     borderRadius: radius.pill,
   },
   dotActive: {
-    width: 22,
+    width: dot.activeWidth,
     backgroundColor: colors.primary,
   },
+  dotMask: {
+    width: dot.activeWidth,
+    overflow: 'hidden',
+  },
+  dotOverlap: {
+    marginLeft: -dotExtra,
+  },
   dotIdle: {
-    width: 7,
+    width: dot.size,
     backgroundColor: colors.borderControl,
   },
   skelCard: {
