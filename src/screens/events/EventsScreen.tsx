@@ -313,7 +313,7 @@ export function EventsScreen() {
                 color="textPrimary"
                 style={styles.flex1}
               >
-                Bật thông báo nhắc ngày quan trọng
+                Bật nhắc ngày quan trọng
               </AppText>
             </View>
 
@@ -325,7 +325,7 @@ export function EventsScreen() {
 
             <View style={styles.notifActions}>
               <Button
-                label="Cho phép thông báo"
+                label="Bật thông báo"
                 variant="primary"
                 size="sm"
                 loading={enablingNotif}

@@ -366,7 +366,7 @@ test('DiscoverScreen (S3-070) renders Utilities Hub for Guest and Signed-in user
 
   let texts = getAllTexts(tree);
   expect(texts).toContain('Tiện ích');
-  expect(texts).toContain('Khách tham quan');
+  expect(texts).toContain('Chế độ Khách');
   expect(texts).toContain('Đăng nhập ›');
   expect(texts).toContain('Chính sách bảo mật & An toàn');
 
@@ -397,16 +397,15 @@ test('DiscoverScreen (S3-070) renders Utilities Hub for Guest and Signed-in user
 
   texts = getAllTexts(tree);
   expect(texts).toContain('Minh Anh');
-  expect(texts).toContain('120 Xu');
+  expect(texts).toContain('TIỆN ÍCH & DANH MỤC');
   expect(texts).toContain('Wishlist của tôi');
   expect(texts).toContain('2 món đã lưu');
-  expect(texts).toContain('Ví Gift Coin');
-  expect(texts).toContain('Vòng quay');
-  expect(texts).toContain('2 lượt miễn phí');
-  expect(texts).toContain('DANH MỤC KHÁC');
-  expect(texts).toContain('Người thân & Quà đã tặng');
+  expect(texts).toContain('Người thân & Quà tặng');
   expect(texts).toContain('Lịch sử trò chuyện GiGi');
   expect(texts).toContain('Kho quà tặng');
+  expect(texts).toContain('Đăng xuất');
+  expect(texts.some(t => t.includes('Gift Coin'))).toBe(false);
+  expect(texts.some(t => t.includes('Vòng quay'))).toBe(false);
 
   await ReactTestRenderer.act(async () => {
     tree.unmount();
@@ -443,12 +442,13 @@ test('ProfileScreen (S3-13) and Logout Modal (S3-16) render profile and sign out
   expect(texts).toContain('Hồ sơ cá nhân');
   expect(texts).toContain('Minh Anh');
   expect(texts).toContain('1/3');
-  expect(texts).toContain('120 Xu');
+  expect(texts).toContain('2 món');
   expect(texts).toContain('Wishlist');
   expect(texts).toContain('Chỉnh sửa thông tin');
   expect(texts).toContain('Đổi mật khẩu');
   expect(texts).toContain('Người dùng đã chặn');
   expect(texts).toContain('Xóa tài khoản vĩnh viễn');
+  expect(texts.some(t => t.includes('Gift Coin'))).toBe(false);
 
   const logoutBtn = tree.root
     .findAllByType(Button)
@@ -1043,8 +1043,8 @@ test('DeleteAccountScreen (S4-06) and DeleteAccountSuccessScreen (S4-07) enforce
 
   const texts = getAllTexts(tree);
   expect(texts.some(t => t.includes('Xóa 2 hồ sơ người thân'))).toBe(true);
-  expect(texts.some(t => t.includes('Xóa 3 món trong Wishlist'))).toBe(true);
-  expect(texts.some(t => t.includes('250 Gift Coin'))).toBe(true);
+  expect(texts.some(t => t.includes('3 món'))).toBe(true);
+  expect(texts.some(t => t.includes('Gift Coin'))).toBe(false);
 
   const getDelBtn = () =>
     tree.root
@@ -1170,12 +1170,12 @@ test('EventsScreen (S4-08) enables notifications and toggles event reminders', a
   });
 
   const texts = getAllTexts(tree);
-  expect(texts).toContain('Bật thông báo nhắc ngày quan trọng');
+  expect(texts).toContain('Bật nhắc ngày quan trọng');
   expect(texts).toContain('Sinh nhật Mẹ');
 
   const allowBtn = tree.root
     .findAllByType(Button)
-    .find(b => b.props.label === 'Cho phép thông báo');
+    .find(b => b.props.label === 'Bật thông báo');
   expect(allowBtn).toBeDefined();
 
   await ReactTestRenderer.act(async () => {
@@ -1188,9 +1188,7 @@ test('EventsScreen (S4-08) enables notifications and toggles event reminders', a
       (init as RequestInit | undefined)?.method === 'PUT',
   );
   expect(notifCall).toBeDefined();
-  expect(getAllTexts(tree)).not.toContain(
-    'Bật thông báo nhắc ngày quan trọng',
-  );
+  expect(getAllTexts(tree)).not.toContain('Bật nhắc ngày quan trọng');
 
   const toggle = tree.root.findByType(ToggleSwitch);
   expect(toggle.props.value).toBe(true);

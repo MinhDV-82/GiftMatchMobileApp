@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -17,24 +16,20 @@ import {
   AppText,
   Avatar,
   Badge,
+  Button,
   Card,
   Chip,
-  CoinStreakCard,
+  ConfirmModal,
   Divider,
+  Icon,
   Icon2D,
   ListRow,
   type MainTabKey,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
-import {
-  getMyWishlist,
-  getRecipients,
-  getSessions,
-  getWallet,
-} from '@/services';
+import { getMyWishlist, getRecipients, getSessions } from '@/services';
 import {
   setRecipients,
-  setWalletInfo,
   setWishlistItems,
   setWishlistShare,
   useAppDispatch,
@@ -53,16 +48,17 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
   const navigation = useNavigation<NavProp>();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
-  const { user } = useAuth();
-  const { requireAuth, openGigi } = useUi();
+  const { user, signOut } = useAuth();
+  const { requireAuth, openGigi, showToast } = useUi();
 
-  const walletInfo = useAppSelector(s => s.wallet.info);
   const recipients = useAppSelector(s => s.recipients.list);
   const wishlistItems = useAppSelector(s => s.wishlist.items);
   const wishlistShare = useAppSelector(s => s.wishlist.share);
 
   const [refreshing, setRefreshing] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
+  const [showLogout, setShowLogout] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const userId = user?.id ?? 0;
 
@@ -77,16 +73,12 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
         setRefreshing(true);
       }
       try {
-        const [wRes, rRes, wlRes, sRes] = await Promise.allSettled([
-          getWallet(),
+        const [rRes, wlRes, sRes] = await Promise.allSettled([
           getRecipients(),
           getMyWishlist(),
           getSessions({ userId }),
         ]);
 
-        if (wRes.status === 'fulfilled' && wRes.value) {
-          dispatch(setWalletInfo(wRes.value));
-        }
         if (rRes.status === 'fulfilled' && Array.isArray(rRes.value)) {
           dispatch(setRecipients(rRes.value));
         }
@@ -112,10 +104,6 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
     getData(false);
   }, [getData]);
 
-  const coinCount = user ? walletInfo?.availableCoin ?? 0 : 0;
-  const streakDays = user ? walletInfo?.currentStreak ?? 0 : 0;
-  const checkedIn = Boolean(user && walletInfo?.checkedInToday);
-  const freeSpins = user ? walletInfo?.freeSpinsRemaining ?? 0 : 0;
   const wishlistCount = user ? wishlistItems.length : 0;
   const isPublicWishlist = Boolean(user && wishlistShare?.isActive);
   const maxQuota = user?.maxRecipientsQuota ?? 3;
@@ -126,27 +114,9 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[32],
   };
 
-  const handleOpenWallet = () => {
-    requireAuth('Đăng nhập để xem Ví Gift Coin và lịch sử Xu.', () =>
-      navigation.navigate('Wallet'),
-    );
-  };
-
   const handleOpenWishlist = () => {
     requireAuth('Đăng nhập để quản lý và chia sẻ Wishlist của bạn.', () =>
       navigation.navigate('WishlistManage'),
-    );
-  };
-
-  const handleOpenCheckin = () => {
-    requireAuth('Đăng nhập để điểm danh nhận Xu mỗi ngày.', () =>
-      navigation.navigate('DailyCheckin'),
-    );
-  };
-
-  const handleOpenSpin = () => {
-    requireAuth('Đăng nhập để tham gia Vòng quay may mắn.', () =>
-      navigation.navigate('LuckySpin'),
     );
   };
 
@@ -172,9 +142,30 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
     );
   };
 
-  const streakSub = checkedIn
-    ? 'Đã điểm danh hôm nay'
-    : `Ngày ${Math.max(streakDays + 1, 1)} · +15 Xu`;
+  const handleLogout = async () => {
+    if (loggingOut) {
+      return;
+    }
+    setLoggingOut(true);
+    try {
+      await signOut();
+      setShowLogout(false);
+      showToast('Đã đăng xuất tài khoản.');
+      if (onSwitchTab) {
+        onSwitchTab('Home');
+      } else {
+        navigation.navigate('MainTabs', { tab: 'Home' });
+      }
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  const handleCloseLogout = () => {
+    if (!loggingOut) {
+      setShowLogout(false);
+    }
+  };
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -189,30 +180,13 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={styles.headerText}>
-            <AppText variant="h1Screen" color="textPrimary">
-              Tiện ích
-            </AppText>
-            <AppText variant="bodyCompact" color="textSecondary">
-              Quản lý quà yêu thích, Xu & tài khoản
-            </AppText>
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mở Ví Gift Coin"
-            onPress={handleOpenWallet}
-            style={({ pressed }) => [
-              styles.coinPill,
-              pressed ? styles.pressed : undefined,
-            ]}
-          >
-            <Icon2D name="giftCoin" size={sizing.iconMd} />
-            <AppText variant="caption" color="textCoin" tabularNums>
-              {coinCount} Xu
-            </AppText>
-          </Pressable>
+        <View style={styles.headerBlock}>
+          <AppText variant="h1Screen" color="textPrimary">
+            Tiện ích
+          </AppText>
+          <AppText variant="bodyCompact" color="textSecondary">
+            Quản lý quà yêu thích & tài khoản
+          </AppText>
         </View>
 
         {user ? (
@@ -247,6 +221,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
               <Chip
                 label="Hồ sơ ›"
                 variant="quickPick"
+                style={styles.accChip}
                 onPress={() => navigation.navigate('Profile')}
               />
             </View>
@@ -265,136 +240,54 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
                   color="textPrimary"
                   numberOfLines={1}
                 >
-                  Khách tham quan
+                  Chế độ Khách
                 </AppText>
                 <AppText
                   variant="caption"
                   color="textSecondary"
                   numberOfLines={1}
                 >
-                  Đăng nhập để đồng bộ
+                  Đăng nhập để lưu quà
                 </AppText>
               </View>
               <Chip
                 label="Đăng nhập ›"
                 variant="quickPick"
+                style={styles.accChip}
                 onPress={() => navigation.navigate('Login')}
               />
             </View>
           </Card>
         )}
 
-        <View style={styles.bentoGrid}>
-          <View style={styles.bentoRow}>
-            <Card
-              elevated={false}
-              padding={spacing[12]}
-              onPress={handleOpenWishlist}
-              style={[styles.bentoCard, styles.wishlistCard]}
-            >
-              <View style={styles.bentoTopRow}>
-                <Icon2D name="wishlist" size="sm" />
-                <Badge
-                  label={isPublicWishlist ? 'Công khai' : 'Riêng tư'}
-                  tone={isPublicWishlist ? 'success' : 'muted'}
-                />
-              </View>
-              <View style={styles.bentoTextBlock}>
-                <AppText
-                  variant="titleNav"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  Wishlist của tôi
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {wishlistCount} món đã lưu
-                </AppText>
-              </View>
-            </Card>
-
-            <Card
-              elevated={false}
-              padding={spacing[12]}
-              onPress={handleOpenWallet}
-              style={[styles.bentoCard, styles.walletCard]}
-            >
-              <View style={styles.bentoTopRow}>
-                <Icon2D name="giftCoin" size="sm" />
-                <Badge label={`${coinCount} Xu`} tone="coin" />
-              </View>
-              <View style={styles.bentoTextBlock}>
-                <AppText
-                  variant="titleNav"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  Ví Gift Coin
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  Xem số dư & lịch sử Xu
-                </AppText>
-              </View>
-            </Card>
-          </View>
-
-          <View style={styles.bentoRow}>
-            <View style={styles.bentoCell}>
-              <CoinStreakCard
-                coins={coinCount}
-                streakDays={streakDays}
-                checkedIn={checkedIn}
-                subtitle={streakSub}
-                onPress={handleOpenCheckin}
-                style={styles.streakCard}
-              />
-            </View>
-
-            <Card
-              elevated={false}
-              padding={spacing[10]}
-              onPress={handleOpenSpin}
-              style={styles.spinCard}
-            >
-              <Icon2D name="vongQuay" size={30} />
-              <View style={styles.spinTextBlock}>
-                <AppText
-                  variant="bodySemibold"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  Vòng quay
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={freeSpins > 0 ? 'textSuccess' : 'textSecondary'}
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {freeSpins} lượt miễn phí
-                </AppText>
-              </View>
-            </Card>
-          </View>
-        </View>
-
         <View style={styles.sectionBlock}>
           <AppText variant="micro" color="textMuted" style={styles.sectionLabel}>
-            DANH MỤC KHÁC
+            TIỆN ÍCH & DANH MỤC
           </AppText>
 
           <Card elevated={false} padding={0} style={styles.groupCard}>
             <ListRow
-              title="Người thân & Quà đã tặng"
+              title="Wishlist của tôi"
+              subtitle={`${wishlistCount} món đã lưu`}
+              leftSlot={
+                <View style={styles.wishIconTile}>
+                  <Icon name="heart" size="sm" color="iconBrand" />
+                </View>
+              }
+              rightSlot={
+                <Badge
+                  label={isPublicWishlist ? 'Công khai' : 'Riêng tư'}
+                  tone={isPublicWishlist ? 'success' : 'muted'}
+                />
+              }
+              showChevron
+              flush
+              onPress={handleOpenWishlist}
+            />
+            <Divider />
+            <ListRow
+              title="Người thân & Quà tặng"
+              subtitle="Sở thích & quà đã tặng"
               leftIcon="users"
               rightSlot={<Badge label={quotaText} tone="muted" />}
               showChevron
@@ -404,6 +297,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
             <Divider />
             <ListRow
               title="Lịch sử trò chuyện GiGi"
+              subtitle="Xem lại các gợi ý trước đây"
               leftIcon="sparkles"
               rightSlot={
                 sessionCount > 0 ? (
@@ -417,7 +311,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
             <Divider />
             <ListRow
               title="Kho quà tặng"
-              subtitle="Khám phá & lọc quà theo dịp"
+              subtitle="Duyệt quà theo dịp & mức giá"
               leftIcon="gift"
               showChevron
               flush
@@ -428,6 +322,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
                 <Divider />
                 <ListRow
                   title="Đổi mật khẩu"
+                  subtitle="Bảo mật tài khoản của bạn"
                   leftIcon="edit"
                   showChevron
                   flush
@@ -441,7 +336,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
         <Card elevated={false} padding={0} style={styles.groupCard}>
           <ListRow
             title="Chính sách bảo mật & An toàn"
-            subtitle="Quyền riêng tư, EULA, Báo cáo & Chặn"
+            subtitle="Quyền riêng tư, điều khoản & chặn"
             leftIcon="info"
             showChevron
             flush
@@ -450,7 +345,37 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
             }
           />
         </Card>
+
+        {user ? (
+          <View style={styles.logoutWrap}>
+            <Button
+              label="Đăng xuất"
+              variant="secondary"
+              fullWidth
+              leftIcon={<Icon name="logout" size="sm" color="textBrand" />}
+              style={styles.logoutBtn}
+              onPress={() => setShowLogout(true)}
+            />
+          </View>
+        ) : null}
       </ScrollView>
+
+      <ConfirmModal
+        visible={showLogout}
+        title="Đăng xuất khỏi GiftMatch?"
+        message="Dữ liệu người thân và Wishlist của bạn vẫn được giữ nguyên khi đăng nhập lại."
+        confirmLabel="Xác nhận đăng xuất"
+        cancelLabel="Ở lại ứng dụng"
+        stackedActions
+        loading={loggingOut}
+        iconSlot={
+          <View style={styles.mascotCircle}>
+            <Icon2D name="gigiMascot" size="mdPlus" />
+          </View>
+        }
+        onConfirm={handleLogout}
+        onCancel={handleCloseLogout}
+      />
     </SafeAreaView>
   );
 }
@@ -465,29 +390,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing[8],
     gap: spacing[12],
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[12],
-  },
-  headerText: {
-    flex: 1,
+  headerBlock: {
     gap: spacing[2],
-  },
-  coinPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[6],
-    backgroundColor: colors.coinSoft,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderGold,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing[12],
-    paddingVertical: spacing[8],
-  },
-  pressed: {
-    opacity: 0.85,
   },
   accountRow: {
     flexDirection: 'row',
@@ -498,58 +402,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing[2],
   },
-  bentoGrid: {
-    gap: spacing[10],
-  },
-  bentoRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: spacing[10],
-  },
-  bentoCell: {
-    flex: 1,
-  },
-  bentoCard: {
-    flex: 1,
-    justifyContent: 'space-between',
-    gap: spacing[10],
-  },
-  bentoTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[6],
-  },
-  wishlistCard: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
-  },
-  walletCard: {
-    backgroundColor: colors.coinSoft,
-    borderColor: colors.borderGold,
-  },
-  bentoTextBlock: {
-    gap: spacing[2],
-  },
-  streakCard: {
-    flex: 1,
-    flexDirection: 'row-reverse',
-    justifyContent: 'flex-end',
-    paddingVertical: spacing[10],
+  accChip: {
+    height: 32,
     paddingHorizontal: spacing[10],
-    borderRadius: radius.card,
-    gap: spacing[8],
-  },
-  spinCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-    borderRadius: radius.card,
-  },
-  spinTextBlock: {
-    flex: 1,
-    gap: spacing[2],
   },
   sectionBlock: {
     gap: spacing[8],
@@ -559,5 +414,31 @@ const styles = StyleSheet.create({
   },
   groupCard: {
     overflow: 'hidden',
+  },
+  wishIconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderBrandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutWrap: {
+    paddingTop: spacing[4],
+  },
+  logoutBtn: {
+    backgroundColor: colors.errorSoft,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderBrandSoft,
+  },
+  mascotCircle: {
+    width: sizing.navGigiOrbSize,
+    height: sizing.navGigiOrbSize,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -11,12 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appImages } from '@/assets/images';
 import {
   AppText,
-  Avatar,
   Badge,
-  Button,
   Card,
   Chip,
-  CoinStreakCard,
   Icon,
   ProductCard,
   SearchBar,
@@ -25,6 +22,7 @@ import {
   TopAppBar,
   type MainTabKey,
 } from '@/components';
+import { HomeBentoRow } from './HomeBentoRow';
 import { useAuth, useUi } from '@/context';
 import { goTo } from '@/navigation/navRef';
 import {
@@ -39,18 +37,16 @@ import {
   getMyWishlist,
   getRecipients,
   getUpcomingEvents,
-  getWallet,
   removeWishlistItem,
 } from '@/services';
 import {
   setEvents,
   setRecipients,
-  setWalletInfo,
   setWishlistItems,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { borderWidth, colors, radius, sizing, spacing } from '@/theme';
+import { colors, radius, sizing, spacing } from '@/theme';
 import type { DiscoveryHomeRes, EventItem, GiftProduct } from '@/types';
 import { calcDaysLeft, fmtVnd, parseApiErr } from '@/utils';
 
@@ -85,7 +81,14 @@ function getNextHoliday() {
   }
   const dd = String(best.d).padStart(2, '0');
   const mm = String(best.m).padStart(2, '0');
-  return { name: best.name, dateStr: `${dd}/${mm}`, days: minDays, kw: best.kw };
+  return {
+    name: best.name,
+    day: dd,
+    monthLabel: `T${best.m}`,
+    dateStr: `${dd}/${mm}`,
+    days: minDays,
+    kw: best.kw,
+  };
 }
 
 function mapRelToSlug(rel?: string | null): string {
@@ -172,7 +175,6 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const { user } = useAuth();
   const { requireAuth, openGigi, showToast } = useUi();
 
-  const walletInfo = useAppSelector(s => s.wallet.info);
   const recipients = useAppSelector(s => s.recipients.list);
   const events = useAppSelector(s => s.events.list);
   const unreadCount = useAppSelector(s => s.events.unreadCount);
@@ -208,15 +210,11 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           user.id > 0
             ? getUpcomingEvents({ userId: user.id })
             : Promise.resolve([]);
-        const [wRes, rRes, eRes, wlRes] = await Promise.allSettled([
-          getWallet(),
+        const [rRes, eRes, wlRes] = await Promise.allSettled([
           getRecipients(),
           evReq,
           getMyWishlist(),
         ]);
-        if (wRes.status === 'fulfilled' && wRes.value) {
-          dispatch(setWalletInfo(wRes.value));
-        }
         if (rRes.status === 'fulfilled' && Array.isArray(rRes.value)) {
           dispatch(setRecipients(rRes.value));
         }
@@ -323,7 +321,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
 
   const topPad: ViewStyle = { paddingTop: insets.top + spacing[4] };
   const scrollBottom: ViewStyle = {
-    paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[32],
+    paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[48],
   };
 
   const openDetail = (item: GiftProduct, isSpot = false) => {
@@ -359,14 +357,8 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           userName={user?.fullName || 'Khách'}
           avatarUri={user?.avatarUrl || undefined}
           avatarPreset={!user ? 'guest' : undefined}
-          coinBalance={user ? walletInfo?.availableCoin ?? 0 : 0}
           hasUnreadNotif={unreadCount > 0}
           onAvatarPress={() => goTo('Profile')}
-          onCoinPress={() =>
-            requireAuth('Đăng nhập để điểm danh và tích lũy Gift Coin.', () =>
-              goTo('Wallet'),
-            )
-          }
           onNotifPress={() =>
             onSwitchTab ? onSwitchTab('Events') : goTo('MainTabs', { tab: 'Events' })
           }
@@ -381,20 +373,27 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           />
           <View style={styles.heroBody}>
             <Badge label="✦ Trợ lý quà tặng GiGi" tone="brand" />
-            <AppText variant="h2Section" color="textPrimary" style={styles.heroTitle}>
+            <AppText
+              variant="titleCard"
+              color="textPrimary"
+              numberOfLines={1}
+              style={styles.heroTitle}
+            >
               Hôm nay chọn quà tặng ai?
             </AppText>
             <View style={styles.promptRow}>
               <Chip
                 variant="criteria"
                 label="Sinh nhật"
-                leftIcon={<Icon name="gift" size={13} color="iconBrand" />}
+                leftIcon={<Icon name="gift" size={12} color="iconBrand" />}
+                style={styles.promptChip}
                 onPress={() => openGigi({ initialPrompt: 'Gợi ý quà sinh nhật tinh tế' })}
               />
               <Chip
                 variant="criteria"
                 label="Tặng Mẹ"
-                leftIcon={<Icon name="heart" size={13} color="iconBrand" />}
+                leftIcon={<Icon name="heart" size={12} color="iconBrand" />}
+                style={styles.promptChip}
                 onPress={() =>
                   openGigi({
                     recipientId: motherRec?.id,
@@ -405,7 +404,8 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
               <Chip
                 variant="criteria"
                 label="Biếu Sếp"
-                leftIcon={<Icon name="sparkles" size={13} color="iconBrand" />}
+                leftIcon={<Icon name="sparkles" size={12} color="iconBrand" />}
+                style={styles.promptChip}
                 onPress={() => openGigi({ initialPrompt: 'Gợi ý quà biếu Sếp lịch sự' })}
               />
             </View>
@@ -419,116 +419,33 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           </View>
         </Card>
 
-        <View style={styles.bentoRow}>
-          <Card elevated={false} padding={spacing[12]} style={styles.ticketCard}>
-            <View style={styles.ticketTop}>
-              <View style={styles.ticketIcon}>
-                <Icon name="calendar" size="sm" color="iconBrand" />
-              </View>
-              {hasRec ? (
-                <Badge label={`Còn ${Math.max(0, eventDays)} ngày`} tone="brand" />
-              ) : null}
-            </View>
-
-            <View style={styles.ticketCopy}>
-              <AppText variant="bodySemibold" color="textPrimary" numberOfLines={2}>
-                {hasRec && firstRec
-                  ? firstEvent?.title || `Sinh nhật ${firstRec.name}`
-                  : 'Nhắc ngày quan trọng'}
-              </AppText>
-              <AppText variant="caption" color="textSecondary" numberOfLines={2}>
-                {hasRec && firstRec
-                  ? firstEvent
-                    ? fmtEvDate(firstEvent)
-                    : firstRec.birthDate || 'Nhắc sớm để chọn quà'
-                  : 'Lưu sinh nhật, kỷ niệm để được nhắc sớm'}
-              </AppText>
-            </View>
-
-            <Button
-              label={hasRec ? 'Chọn quà →' : '+ Thêm người thân'}
-              variant="outline"
-              size="sm"
-              onPress={() => {
-                if (hasRec && firstRec) {
-                  goTo('Catalog', {
-                    recipient: mapRelToSlug(firstRec.relationship),
-                    recipientLabel: firstRecName,
-                  });
-                  return;
-                }
-                requireAuth(
-                  'Đăng nhập để lưu hồ sơ người thân và nhắc lịch quan trọng.',
-                  () => goTo('RecipientForm'),
-                );
-              }}
-            />
-          </Card>
-
-          <View style={styles.bentoRight}>
-            {hasRec ? (
-              <Card
-                elevated={false}
-                padding={spacing[12]}
-                onPress={() =>
-                  onSwitchTab ? onSwitchTab('Recipients') : goTo('RecipientForm')
-                }
-                style={styles.bentoTopCard}
-              >
-                <AppText variant="micro" color="textMuted">
-                  NGƯỜI THÂN
-                </AppText>
-                <View style={styles.avatarRow}>
-                  {recipients.slice(0, 3).map(rec => (
-                    <Avatar key={rec.id} name={rec.name} size={26} />
-                  ))}
-                </View>
-                <AppText variant="caption" color="textBrand" tabularNums>
-                  {recipients.length}/{user?.maxRecipientsQuota ?? 3} · Thêm
-                </AppText>
-              </Card>
-            ) : (
-              <Card
-                elevated={false}
-                padding={spacing[12]}
-                onPress={() => goTo('Catalog', { keyword: holiday.kw })}
-                style={styles.bentoTopCard}
-              >
-                <AppText variant="micro" color="textMuted">
-                  DỊP LỄ SẮP TỚI
-                </AppText>
-                <View style={styles.holidayRow}>
-                  <Icon name="gift" size="xs" color="iconBrand" />
-                  <AppText
-                    variant="bodyCompactMedium"
-                    color="textPrimary"
-                    numberOfLines={1}
-                    style={styles.flex1}
-                  >
-                    {holiday.name}
-                  </AppText>
-                </View>
-                <AppText variant="micro" color="textSecondary" tabularNums>
-                  {holiday.dateStr} · Còn {holiday.days} ngày
-                </AppText>
-              </Card>
-            )}
-
-            <CoinStreakCard
-              coins={15}
-              streakDays={walletInfo?.currentStreak ?? 1}
-              checkedIn={Boolean(walletInfo?.checkedInToday)}
-              subtitle={
-                walletInfo?.checkedInToday ? 'Đã nhận hôm nay' : 'Nhận +15 Xu'
-              }
-              onPress={() =>
-                requireAuth('Đăng nhập để điểm danh nhận Xu mỗi ngày.', () =>
-                  goTo('DailyCheckin'),
-                )
-              }
-            />
-          </View>
-        </View>
+        <HomeBentoRow
+          hasRec={hasRec}
+          firstRec={firstRec}
+          firstEvent={firstEvent}
+          eventDays={eventDays}
+          eventDateText={firstEvent ? fmtEvDate(firstEvent) : ''}
+          recipients={recipients}
+          maxQuota={user?.maxRecipientsQuota ?? 3}
+          holiday={holiday}
+          onTicketPress={() => {
+            if (hasRec && firstRec) {
+              goTo('Catalog', {
+                recipient: mapRelToSlug(firstRec.relationship),
+                recipientLabel: firstRecName,
+              });
+              return;
+            }
+            requireAuth(
+              'Đăng nhập để lưu hồ sơ người thân và nhắc lịch quan trọng.',
+              () => goTo('RecipientForm'),
+            );
+          }}
+          onRecipientsPress={() =>
+            onSwitchTab ? onSwitchTab('Recipients') : goTo('RecipientForm')
+          }
+          onHolidayPress={() => goTo('Catalog', { keyword: holiday.kw })}
+        />
 
         <ScrollView
           horizontal
@@ -638,69 +555,26 @@ const styles = StyleSheet.create({
   },
   heroMascot: {
     position: 'absolute',
-    right: -10,
+    right: -14,
     top: 4,
-    width: 120,
-    height: 126,
+    width: 108,
+    height: 114,
   },
   heroBody: {
     gap: spacing[8],
   },
   heroTitle: {
-    maxWidth: '58%',
+    maxWidth: '72%',
   },
   promptRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing[6],
   },
-  bentoRow: {
-    flexDirection: 'row',
-    gap: spacing[10],
-  },
-  ticketCard: {
-    flex: 1.28,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
-    justifyContent: 'space-between',
-    gap: spacing[8],
-  },
-  ticketTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[6],
-  },
-  ticketIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ticketCopy: {
-    gap: spacing[2],
-  },
-  bentoRight: {
-    flex: 1,
-    gap: spacing[8],
-  },
-  bentoTopCard: {
-    flex: 1,
-    justifyContent: 'space-between',
+  promptChip: {
+    height: 30,
+    paddingHorizontal: spacing[8],
     gap: spacing[4],
-  },
-  avatarRow: {
-    flexDirection: 'row',
-    gap: spacing[4],
-  },
-  holidayRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[6],
   },
   chipsRow: {
     gap: spacing[8],

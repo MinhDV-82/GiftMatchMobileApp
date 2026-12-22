@@ -120,7 +120,7 @@ export function ChangePasswordScreen({ navigation }: Props) {
         <InlineAlert
           tone="info"
           title="Tài khoản đăng nhập bằng mạng xã hội"
-          message="Tài khoản Google/Apple không sử dụng mật khẩu riêng tại GiftMatch."
+          message="Tài khoản Google không sử dụng mật khẩu riêng tại GiftMatch."
         />
       ) : null}
 

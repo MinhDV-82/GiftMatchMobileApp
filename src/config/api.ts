@@ -1,6 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 
-export const DEV_API_HOST = '';
+export const DEV_API_HOST = 'localhost';
 
 export function resolveApiBaseUrl(
   scriptUrl?: string,

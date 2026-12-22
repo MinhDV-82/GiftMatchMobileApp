@@ -278,7 +278,8 @@ test('HomeScreen Guest (S1-08) renders hero, gates heart and guards GiGi AI', as
   expect(texts).toContain('Chào bạn');
   expect(texts).toContain('Hôm nay chọn quà tặng ai?');
   expect(texts).toContain('Nhắc ngày quan trọng');
-  expect(texts).toContain('Điểm danh');
+  expect(texts).toContain('DỊP LỄ SẮP TỚI');
+  expect(texts).toContain('Gợi ý quà →');
   expect(texts).toContain('Bộ Trà Hoa Thảo Mộc Hữu Cơ 6 Vị');
 
   const heartBtn = findByA11y(tree, 'Lưu quà');
@@ -323,7 +324,9 @@ test('HomeScreen Returning (S1-08B) hydrates recipients, events and coin balance
   expect(texts).toContain('Chào Minh Anh');
   expect(texts).toContain('NGƯỜI THÂN');
   expect(texts).toContain('Chọn quà →');
-  expect(texts.some(t => t.includes('85 Xu'))).toBe(true);
+  expect(texts).toContain('+ Thêm hồ sơ');
+  expect(texts).toContain('1/3');
+  expect(texts.some(t => t.includes('Xu'))).toBe(false);
 
   await ReactTestRenderer.act(async () => {
     tree.unmount();

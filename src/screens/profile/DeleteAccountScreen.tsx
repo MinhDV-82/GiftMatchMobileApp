@@ -28,9 +28,6 @@ export function DeleteAccountScreen({ navigation }: Props) {
   const { user, deleteAccount } = useAuth();
   const recCount = useAppSelector(state => state.recipients.list.length);
   const wishCount = useAppSelector(state => state.wishlist.items.length);
-  const coinCount = useAppSelector(
-    state => state.wallet.info?.availableCoin ?? 0,
-  );
 
   const [confirmVal, setConfirmVal] = useState('');
   const [reason, setReason] = useState('');
@@ -126,17 +123,17 @@ export function DeleteAccountScreen({ navigation }: Props) {
         </View>
         <View style={styles.bulletList}>
           <AppText variant="bodyCompact" color="textPrimary">
-            • Toàn bộ hồ sơ cá nhân và phiên đăng nhập sẽ bị xóa vĩnh viễn.
+            × Hồ sơ cá nhân ({user?.email || 'tài khoản hiện tại'}) & toàn bộ
+            phiên đăng nhập.
           </AppText>
           <AppText variant="bodyCompact" color="textPrimary" tabularNums>
-            • Xóa {recCount} hồ sơ người thân và toàn bộ lịch nhắc sự kiện.
+            × Xóa {recCount} hồ sơ người thân, sở thích & lịch sử quà đã tặng.
+          </AppText>
+          <AppText variant="bodyCompact" color="textPrimary">
+            × Toàn bộ lịch nhắc Âm/Dương lịch & thông báo đã cài.
           </AppText>
           <AppText variant="bodyCompact" color="textPrimary" tabularNums>
-            • Xóa {wishCount} món trong Wishlist và liên kết chia sẻ công khai.
-          </AppText>
-          <AppText variant="bodyCompact" color="textPrimary" tabularNums>
-            • Hủy toàn bộ số dư {coinCount} Gift Coin (không quy đổi, không khôi
-            phục).
+            × Wishlist ({wishCount} món), link chia sẻ công khai & lịch sử GiGi.
           </AppText>
         </View>
       </Card>
@@ -171,7 +168,7 @@ export function DeleteAccountScreen({ navigation }: Props) {
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={16}
-          helperText="Dành cho tài khoản đăng nhập bằng Google / Apple"
+          helperText="Dành cho tài khoản đăng nhập bằng Google"
         />
       )}
 

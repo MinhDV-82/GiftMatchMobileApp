@@ -18,6 +18,7 @@ import {
   Card,
   ConfirmModal,
   Divider,
+  Icon,
   Icon2D,
   ListRow,
   TextLink,
@@ -28,17 +29,15 @@ import {
   getBlockedUsers,
   getMyWishlist,
   getRecipients,
-  getWallet,
 } from '@/services';
 import {
   setRecipients,
-  setWalletInfo,
   setWishlistItems,
   setWishlistShare,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { colors, radius, sizing, spacing } from '@/theme';
+import { borderWidth, colors, radius, sizing, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
@@ -49,7 +48,6 @@ export function ProfileScreen({ navigation }: Props) {
   const { user, blockedIds, signOut } = useAuth();
   const { showToast } = useUi();
 
-  const walletInfo = useAppSelector(s => s.wallet.info);
   const recList = useAppSelector(s => s.recipients.list);
   const wishItems = useAppSelector(s => s.wishlist.items);
   const wishShare = useAppSelector(s => s.wishlist.share);
@@ -69,8 +67,7 @@ export function ProfileScreen({ navigation }: Props) {
     let active = true;
 
     async function getData() {
-      const [walletRes, recRes, wishRes, blockRes] = await Promise.allSettled([
-        getWallet(),
+      const [recRes, wishRes, blockRes] = await Promise.allSettled([
         getRecipients(),
         getMyWishlist(),
         getBlockedUsers(),
@@ -80,9 +77,6 @@ export function ProfileScreen({ navigation }: Props) {
         return;
       }
 
-      if (walletRes.status === 'fulfilled') {
-        dispatch(setWalletInfo(walletRes.value));
-      }
       if (recRes.status === 'fulfilled') {
         dispatch(setRecipients(recRes.value));
       }
@@ -111,7 +105,6 @@ export function ProfileScreen({ navigation }: Props) {
 
   const recCount = recList.length;
   const maxQuota = user?.maxRecipientsQuota || 3;
-  const coinCount = walletInfo?.availableCoin ?? 0;
   const wishCount = wishItems.length;
   const shareActive = Boolean(wishShare?.isActive);
   const blockedCount =
@@ -181,7 +174,7 @@ export function ProfileScreen({ navigation }: Props) {
                 color="textSecondary"
                 align="center"
               >
-                Đăng nhập để lưu hồ sơ người thân, Wishlist và Ví Gift Coin.
+                Đăng nhập để lưu hồ sơ người thân và Wishlist của bạn.
               </AppText>
               <Button
                 label="Đăng nhập / Đăng ký"
@@ -197,7 +190,7 @@ export function ProfileScreen({ navigation }: Props) {
               </AppText>
               <Card padding={0} style={styles.groupCard}>
                 <ListRow
-                  title="Chính sách bảo mật & Điều khoản"
+                  title="Chính sách & Điều khoản"
                   leftIcon="info"
                   showChevron
                   flush
@@ -241,70 +234,60 @@ export function ProfileScreen({ navigation }: Props) {
             <View style={styles.statsRow}>
               <Card
                 padding={spacing[12]}
-                style={styles.statCard}
+                style={styles.kpiCard}
                 onPress={() =>
                   navigation.navigate('MainTabs', { tab: 'Recipients' })
                 }
               >
-                <AppText
-                  variant="titleCard"
-                  color="textPrimary"
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {recCount}/{maxQuota}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  Người thân
-                </AppText>
+                <View style={styles.kpiIconTile}>
+                  <Icon name="users" size="sm" color="textBrand" />
+                </View>
+                <View style={styles.kpiInfo}>
+                  <AppText
+                    variant="titleCard"
+                    color="textPrimary"
+                    tabularNums
+                    numberOfLines={1}
+                  >
+                    {recCount}/{maxQuota}
+                  </AppText>
+                  <AppText
+                    variant="caption"
+                    color="textSecondary"
+                    numberOfLines={1}
+                  >
+                    Người thân
+                  </AppText>
+                </View>
+                <Icon name="chevronRight" size="xs" color="textMuted" />
               </Card>
 
               <Card
                 padding={spacing[12]}
-                style={styles.statCard}
-                onPress={() => navigation.navigate('Wallet')}
-              >
-                <AppText
-                  variant="titleCard"
-                  color="textCoin"
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {coinCount} Xu
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  Ví Gift Coin
-                </AppText>
-              </Card>
-
-              <Card
-                padding={spacing[12]}
-                style={styles.statCard}
+                style={styles.kpiCard}
                 onPress={() => navigation.navigate('WishlistManage')}
               >
-                <AppText
-                  variant="titleCard"
-                  color="textPrimary"
-                  tabularNums
-                  numberOfLines={1}
-                >
-                  {wishCount}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  Wishlist
-                </AppText>
+                <View style={styles.kpiIconTile}>
+                  <Icon name="heart" size="sm" color="textBrand" />
+                </View>
+                <View style={styles.kpiInfo}>
+                  <AppText
+                    variant="titleCard"
+                    color="textPrimary"
+                    tabularNums
+                    numberOfLines={1}
+                  >
+                    {wishCount} món
+                  </AppText>
+                  <AppText
+                    variant="caption"
+                    color="textSecondary"
+                    numberOfLines={1}
+                  >
+                    Wishlist
+                  </AppText>
+                </View>
+                <Icon name="chevronRight" size="xs" color="textMuted" />
               </Card>
             </View>
 
@@ -363,7 +346,7 @@ export function ProfileScreen({ navigation }: Props) {
               </AppText>
               <Card padding={0} style={styles.groupCard}>
                 <ListRow
-                  title="Chính sách bảo mật & Điều khoản"
+                  title="Chính sách & Điều khoản"
                   leftIcon="info"
                   showChevron
                   flush
@@ -411,7 +394,7 @@ export function ProfileScreen({ navigation }: Props) {
       <ConfirmModal
         visible={showLogout}
         title="Đăng xuất khỏi GiftMatch?"
-        message={`Dữ liệu người thân, Wishlist và ${coinCount} Xu của bạn vẫn được giữ nguyên khi đăng nhập lại.`}
+        message="Dữ liệu người thân và Wishlist của bạn vẫn được giữ nguyên khi đăng nhập lại."
         confirmLabel="Xác nhận đăng xuất"
         cancelLabel="Ở lại ứng dụng"
         stackedActions
@@ -463,12 +446,27 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
-    gap: spacing[8],
+    gap: spacing[10],
   },
-  statCard: {
+  kpiCard: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[4],
+    gap: spacing[10],
+  },
+  kpiIconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderBrandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiInfo: {
+    flex: 1,
+    gap: spacing[2],
   },
   sectionBlock: {
     gap: spacing[8],
