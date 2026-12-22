@@ -2,6 +2,10 @@ import { colors } from './colors';
 import { radius, sizing } from './spacing';
 
 export const componentTokens = {
+  paginationDots: {
+    size: 7,
+    activeWidth: 22,
+  },
   onboarding: {
     imageWidth: 342,
     imageHeight: 280,

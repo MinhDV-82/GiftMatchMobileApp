@@ -1,28 +1,21 @@
 import React, { useState } from 'react';
 import {
-  FlatList,
+  Animated,
   Image,
   StyleSheet,
+  useAnimatedValue,
   useWindowDimensions,
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { appImages } from '@/assets/images';
-import {
-  AppText,
-  Button,
-  PaginationDots,
-  ScreenContainer,
-} from '@/components';
+import { AppText, Button, PaginationDots, ScreenContainer } from '@/components';
 import { useAuth, useUi } from '@/context';
 import { baseStyles, colors, componentTokens, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 import { parseApiErr } from '@/utils';
 
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  'Onboarding'
->;
+type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 const slides = [
   {
@@ -45,6 +38,12 @@ const slides = [
 export function OnboardingScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const pageSize = { width };
+  const scrollX = useAnimatedValue(0);
+  const activeIndex = scrollX.interpolate({
+    inputRange: [0, width * (slides.length - 1)],
+    outputRange: [0, slides.length - 1],
+    extrapolate: 'clamp',
+  });
 
   const { user, enterGuest, completeOnboarding } = useAuth();
   const { openGigi, showToast } = useUi();
@@ -77,47 +76,43 @@ export function OnboardingScreen({ navigation }: Props) {
     }
   };
 
-    return (
-    <ScreenContainer
-      style={styles.screen}
-      withBottomTabClearance={false}
-    >
-      <FlatList
-        style={baseStyles.flex1}
-        data={slides}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={item => item.title}
-        renderItem={({ item, index }) => (
-          <View style={[styles.slide, pageSize]}>
-            <Image
-              source={item.image}
-              style={styles.image}
-              resizeMode="contain"
-            />
+  return (
+    <ScreenContainer style={styles.screen} withBottomTabClearance={false}>
+      <View style={styles.carousel}>
+        <Animated.FlatList
+          style={styles.list}
+          data={slides}
+          horizontal
+          pagingEnabled
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+            { useNativeDriver: true },
+          )}
+          scrollEventThrottle={16}
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={item => item.title}
+          renderItem={({ item }) => (
+            <View style={[styles.slide, pageSize]}>
+              <Image
+                source={item.image}
+                style={styles.image}
+                resizeMode="contain"
+              />
 
-            <View style={styles.text}>
-              <AppText
-                variant="h1Screen"
-                align="center"
-                style={styles.title}
-              >
-                {item.title}
-              </AppText>
+              <View style={styles.text}>
+                <AppText variant="h1Screen" align="center" style={styles.title}>
+                  {item.title}
+                </AppText>
 
-              <AppText align="center" color="textSecondary">
-                {item.desc}
-              </AppText>
+                <AppText align="center" color="textSecondary">
+                  {item.desc}
+                </AppText>
+              </View>
             </View>
-
-            <PaginationDots
-              total={slides.length}
-              activeIndex={index}
-            />
-          </View>
-        )}
-      />
+          )}
+        />
+        <PaginationDots total={slides.length} activeIndex={activeIndex} />
+      </View>
 
       <View style={styles.footer}>
         <Button
@@ -148,11 +143,20 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: colors.surface,
   },
+  carousel: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingTop: spacing[8],
+    paddingBottom: spacing[16],
+    gap: spacing[24],
+  },
+  list: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   slide: {
     ...baseStyles.center,
     paddingHorizontal: spacing[24],
-    paddingTop: spacing[8],
-    paddingBottom: spacing[16],
     gap: spacing[24],
   },
   image: {
