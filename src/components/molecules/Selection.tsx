@@ -17,6 +17,7 @@ import {
 import { AppText, Icon } from '@/components/atoms';
 
 export interface SocialAuthButtonProps {
+  provider?: 'google';
   label?: string;
   loading?: boolean;
   disabled?: boolean;

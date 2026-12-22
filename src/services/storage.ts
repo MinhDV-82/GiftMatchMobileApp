@@ -9,17 +9,29 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+let sessionTokens: AuthTokens | null = null;
+
 export async function saveTokens(
   token: string,
   refreshToken: string,
+  remember = sessionTokens === null,
 ): Promise<void> {
+  if (!remember) {
+    await Keychain.resetGenericPassword({ service: TOKEN_SERVICE });
+    sessionTokens = { token, refreshToken };
+    return;
+  }
   const payload = JSON.stringify({ token, refreshToken });
   await Keychain.setGenericPassword('auth', payload, {
     service: TOKEN_SERVICE,
   });
+  sessionTokens = null;
 }
 
 export async function getTokens(): Promise<AuthTokens | null> {
+  if (sessionTokens) {
+    return sessionTokens;
+  }
   try {
     const creds = await Keychain.getGenericPassword({
       service: TOKEN_SERVICE,
@@ -42,6 +54,7 @@ export async function getTokens(): Promise<AuthTokens | null> {
 }
 
 export async function clearTokens(): Promise<void> {
+  sessionTokens = null;
   try {
     await Keychain.resetGenericPassword({ service: TOKEN_SERVICE });
   } catch {

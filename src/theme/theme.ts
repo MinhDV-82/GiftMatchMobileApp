@@ -223,6 +223,16 @@ export const shadows = {
 } as const;
 
 export const componentTokens = {
+  auth: {
+    titleSize: 21,
+    fieldHeight: 42,
+    buttonHeight: 50,
+    otpHeight: 54,
+    modalWidth: 324,
+    markRadius: 15,
+    largeMarkRadius: 18,
+    checkSize: 18,
+  },
   paginationDots: {
     size: 7,
     activeWidth: 22,
@@ -280,9 +290,21 @@ export const componentTokens = {
 } as const;
 
 export const baseStyles = StyleSheet.create({
+  flex1: {
+    flex: 1,
+  },
   screenCanvas: {
     flex: 1,
     backgroundColor: colors.canvas,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   center: {
     alignItems: 'center',

@@ -9,6 +9,7 @@ import {
 import {
   borderWidth,
   colors,
+  componentTokens,
   defaultHitSlop,
   radius,
   spacing,
@@ -17,6 +18,8 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 
 export interface CheckboxProps {
+  compact?: boolean;
+  accessibilityLabel?: string;
   checked: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
@@ -26,6 +29,8 @@ export interface CheckboxProps {
 }
 
 export function Checkbox({
+  compact,
+  accessibilityLabel,
   checked,
   indeterminate = false,
   disabled = false,
@@ -38,6 +43,7 @@ export function Checkbox({
   return (
     <Pressable
       accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{
         checked: indeterminate ? 'mixed' : checked,
         disabled,
@@ -51,6 +57,8 @@ export function Checkbox({
         style={[
           styles.checkBox,
           isOn ? styles.checkBoxOn : styles.checkBoxOff,
+          compact && styles.compact,
+          compact && isOn && styles.compactOn,
         ]}
       >
         {indeterminate ? (
@@ -60,7 +68,11 @@ export function Checkbox({
         ) : null}
       </View>
       {label ? (
-        <AppText variant="body" color="textPrimary" style={styles.label}>
+        <AppText
+          variant={compact ? 'caption' : 'body'}
+          color="textPrimary"
+          style={styles.label}
+        >
           {label}
         </AppText>
       ) : null}
@@ -138,9 +150,7 @@ export function ToggleSwitch({
           {label}
         </AppText>
       ) : null}
-      <View
-        style={[styles.track, value ? styles.trackOn : styles.trackOff]}
-      >
+      <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
         <View
           style={[styles.thumb, value ? styles.thumbOn : styles.thumbOff]}
         />
@@ -150,6 +160,14 @@ export function ToggleSwitch({
 }
 
 const styles = StyleSheet.create({
+  compact: {
+    width: componentTokens.auth.checkSize,
+    height: componentTokens.auth.checkSize,
+  },
+  compactOn: {
+    backgroundColor: colors.textPrimary,
+    borderColor: colors.textPrimary,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

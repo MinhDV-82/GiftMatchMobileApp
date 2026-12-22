@@ -44,7 +44,7 @@ const LINKING: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       WishlistPublic: 'w/:token',
-      ResetPassword: 'reset-password',
+      ResetPassword: { path: 'reset-password', alias: ['password-change'] },
     },
   },
 };

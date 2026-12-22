@@ -1,35 +1,41 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppText, ScreenContainer, TopAppBar } from '@/components';
-import { spacing } from '@/theme';
+import { Button, TextLink } from '@/components';
 import type { RootStackParamList } from '@/types';
+import { AuthLayout, styles } from './AuthParts';
+import { backToLogin } from './authFlow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ResetExpired'>;
 
-export function ResetExpiredScreen({ navigation }: Props) {
-  const onBack = navigation.canGoBack() ? navigation.goBack : undefined;
+export function ResetExpiredScreen({ navigation, route }: Props) {
+  const email = route.params?.email;
+  const login = () => backToLogin(navigation, email);
   return (
-    <ScreenContainer withBottomTabClearance={false}>
-      <View style={styles.wrap}>
-        <TopAppBar title="Liên kết hết hạn" onBack={onBack} />
-        <View style={styles.body}>
-          <AppText variant="body" color="textSecondary">
-            Liên kết hết hạn
-          </AppText>
-        </View>
-      </View>
-    </ScreenContainer>
+    <AuthLayout
+      title="Liên kết hết hạn"
+      tone="error"
+      back="Đăng nhập"
+      onBack={login}
+      mark="expired"
+      heading="Liên kết đã hết hạn"
+      subtitle="Liên kết đặt lại mật khẩu chỉ dùng 1 lần hoặc đã quá hạn. Bạn hãy yêu cầu gửi lại email mới nhé."
+      footer={
+        <>
+          <Button
+            label="Gửi lại liên kết mới"
+            size="lg"
+            style={styles.submit}
+            onPress={() => navigation.replace('ForgotPassword', { email })}
+          />
+          <TextLink
+            textVariant="bodyCompactMedium"
+            tone="muted"
+            label="← Quay lại Đăng nhập"
+            style={styles.link}
+            onPress={login}
+          />
+        </>
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    paddingHorizontal: spacing.screenMargin,
-  },
-  body: {
-    flex: 1,
-    paddingTop: spacing[16],
-  },
-});

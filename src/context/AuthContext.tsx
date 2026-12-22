@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { STORAGE_KEYS } from '@/config';
 import type { LoginRes, User } from '@/types';
 import {
@@ -13,9 +19,17 @@ import {
   saveTokens,
   setBoolFlag,
   setJsonItem,
+  signOutGoogle,
   type DeleteAccountPayload,
 } from '@/services';
 import { resetAppStore, store } from '@/store';
+import { parseApiErr } from '@/utils';
+
+export interface PendingLogin {
+  email: string;
+  password: string;
+  remember: boolean;
+}
 
 export interface AuthContextValue {
   user: User | null;
@@ -24,10 +38,11 @@ export interface AuthContextValue {
   hasSeenOnboarding: boolean;
   hasAcceptedAiConsent: boolean;
   blockedIds: number[];
+  pendingLogin: React.RefObject<PendingLogin | null>;
   completeOnboarding: () => Promise<void>;
   acceptAiConsent: () => Promise<void>;
   enterGuest: () => Promise<void>;
-  setSession: (res: LoginRes) => Promise<void>;
+  setSession: (res: LoginRes, remember?: boolean) => Promise<void>;
   refreshProfile: () => Promise<User | null>;
   signOut: () => Promise<void>;
   deleteAccount: (payload?: DeleteAccountPayload) => Promise<void>;
@@ -44,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [hasAcceptedAiConsent, setHasAcceptedAiConsent] = useState(false);
   const [blockedIds, setBlockedIds] = useState<number[]>([]);
+  const pendingLogin = useRef<PendingLogin | null>(null);
 
   useEffect(() => {
     async function loadInit() {
@@ -62,13 +78,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (tok?.token) {
           try {
             const me = await getMe();
+            if (!me?.id) {
+              await clearTokens();
+              return;
+            }
             setUser(me);
             setIsGuest(false);
-          } catch {
-            await clearTokens();
-            await setBoolFlag(STORAGE_KEYS.guestMode, true);
-            setUser(null);
-            setIsGuest(true);
+          } catch (err) {
+            const { status } = parseApiErr(err);
+            if (status === 401 || status === 403) {
+              await clearTokens();
+            }
           }
         } else {
           setIsGuest(guestFlag);
@@ -96,8 +116,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsGuest(true);
   }
 
-  async function setSession(res: LoginRes) {
-    await saveTokens(res.token, res.refreshToken);
+  async function setSession(res: LoginRes, remember = true) {
+    if (!res?.token || !res.refreshToken || !res.user?.id) {
+      throw new Error('Không nhận được phiên đăng nhập. Vui lòng thử lại.');
+    }
+    await saveTokens(res.token, res.refreshToken, remember);
+    pendingLogin.current = null;
     await setBoolFlag(STORAGE_KEYS.guestMode, false);
     setUser(res.user);
     setIsGuest(false);
@@ -106,6 +130,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function refreshProfile() {
     try {
       const me = await getMe();
+      if (!me?.id) {
+        return null;
+      }
       setUser(me);
       setIsGuest(false);
       return me;
@@ -115,12 +142,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function signOut() {
+    pendingLogin.current = null;
     try {
       await logout();
     } catch {
       await clearTokens();
     }
     await clearTokens();
+    await signOutGoogle();
     await setBoolFlag(STORAGE_KEYS.guestMode, false);
     store.dispatch(resetAppStore());
     setUser(null);
@@ -130,6 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function deleteAccount(payload?: DeleteAccountPayload) {
     await deleteAccountPermanent(payload);
     await clearTokens();
+    await signOutGoogle();
     await removeItem(STORAGE_KEYS.blockedIds);
     await setBoolFlag(STORAGE_KEYS.guestMode, false);
     store.dispatch(resetAppStore());
@@ -159,6 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         hasSeenOnboarding,
         hasAcceptedAiConsent,
         blockedIds,
+        pendingLogin,
         completeOnboarding,
         acceptAiConsent,
         enterGuest,

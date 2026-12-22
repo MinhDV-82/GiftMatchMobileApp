@@ -9,7 +9,7 @@ import {
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import { AppText, Avatar, IconButton } from '@/components/atoms';
 
-export type TopAppBarVariant = 'subScreenBack' | 'homeGreeting';
+export type TopAppBarVariant = 'auth' | 'subScreenBack' | 'homeGreeting';
 
 export interface TopAppBarProps {
   variant?: TopAppBarVariant;
@@ -40,6 +40,29 @@ export function TopAppBar({
   rightSlot,
   style,
 }: TopAppBarProps) {
+  if (variant === 'auth') {
+    return (
+      <View style={[styles.container, styles.auth, style]}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onBack}
+            hitSlop={spacing[10]}
+          >
+            <AppText variant="bodyCompactMedium" color="textSecondary">
+              ← {subtitle ?? 'Quay lại'}
+            </AppText>
+          </Pressable>
+        ) : null}
+        {rightSlot ?? (
+          <AppText variant="caption" color="textSecondary">
+            {title}
+          </AppText>
+        )}
+      </View>
+    );
+  }
+
   if (variant === 'homeGreeting') {
     return (
       <View style={[styles.container, style]}>
@@ -116,6 +139,10 @@ export function TopAppBar({
 }
 
 const styles = StyleSheet.create({
+  auth: {
+    minHeight: spacing[48],
+    marginHorizontal: -spacing[4],
+  },
   container: {
     flexDirection: 'row',
     alignItems: 'center',

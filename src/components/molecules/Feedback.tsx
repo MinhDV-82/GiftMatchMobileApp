@@ -20,6 +20,7 @@ import { AppText, Icon } from '@/components/atoms';
 export type InlineAlertTone = 'success' | 'warning' | 'error' | 'info';
 
 export interface InlineAlertProps {
+  icon?: UIconName;
   tone?: InlineAlertTone;
   title?: string;
   message: string;
@@ -43,6 +44,7 @@ const ALERT_CLR: Record<InlineAlertTone, ColorToken> = {
 };
 
 export function InlineAlert({
+  icon,
   tone = 'info',
   title,
   message,
@@ -55,7 +57,7 @@ export function InlineAlert({
   return (
     <View style={[styles.alertBox, alertToneStyles[tone], style]}>
       <View style={styles.iconPad}>
-        <Icon name={ALERT_ICON[tone]} size="sm" color={clr} />
+        <Icon name={icon ?? ALERT_ICON[tone]} size="sm" color={clr} />
       </View>
       <View style={styles.alertBody}>
         {title ? (

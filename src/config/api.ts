@@ -4,7 +4,7 @@ import {
   APP_SCHEME as ENV_APP_SCHEME,
   GOOGLE_ANDROID_CLIENT_ID,
   GOOGLE_IOS_CLIENT_ID,
-  GOOGLE_WEB_CLIENT_ID,
+  GOOGLE_WEB_CLIENT_ID as ENV_GOOGLE_WEB_CLIENT_ID,
   WEB_BASE_URL as ENV_WEB_BASE_URL,
 } from '@env';
 import { Platform } from 'react-native';
@@ -20,10 +20,12 @@ export const WEB_BASE_URL = ENV_WEB_BASE_URL?.trim() || '';
 export const APP_SCHEME = ENV_APP_SCHEME?.trim() || 'giftmatch';
 
 export const GOOGLE_CLIENT_IDS = {
-  web: GOOGLE_WEB_CLIENT_ID?.trim() || '',
+  web: ENV_GOOGLE_WEB_CLIENT_ID?.trim() || '',
   android: GOOGLE_ANDROID_CLIENT_ID?.trim() || '',
   ios: GOOGLE_IOS_CLIENT_ID?.trim() || '',
 } as const;
+
+export const GOOGLE_WEB_CLIENT_ID = GOOGLE_CLIENT_IDS.web;
 
 export const STORAGE_KEYS = {
   onboardingDone: 'gm_onb_done',

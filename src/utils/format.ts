@@ -78,6 +78,16 @@ export function parseApiErr(raw: unknown, status = 0): ApiErr {
     : typeof rawMsg === 'string' && rawMsg.trim()
     ? rawMsg.trim()
     : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  const rawDetails = nested?.details ?? obj.details;
+  const details =
+    rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
+      ? (rawDetails as Record<string, unknown>)
+      : undefined;
+  const rawErrors = nested?.errors ?? obj.errors;
+  const errors =
+    rawErrors && typeof rawErrors === 'object' && !Array.isArray(rawErrors)
+      ? (rawErrors as Record<string, string>)
+      : undefined;
   return {
     status:
       typeof obj.statusCode === 'number'
@@ -85,7 +95,11 @@ export function parseApiErr(raw: unknown, status = 0): ApiErr {
         : typeof obj.status === 'number'
         ? obj.status
         : status,
-    errorCode: String(nested?.errorCode ?? obj.errorCode ?? obj.code ?? 'UNKNOWN_ERROR'),
+    errorCode: String(
+      nested?.errorCode ?? obj.errorCode ?? obj.code ?? 'UNKNOWN_ERROR',
+    ),
     message,
+    ...(details ? { details } : {}),
+    ...(errors ? { errors } : {}),
   };
 }
