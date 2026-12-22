@@ -160,23 +160,74 @@ export function parseApiErr(raw: unknown, fallbackStatus = 0): ApiErr {
         : undefined;
     const errors = toStringRecord(obj.errors);
     return {
-      status,
-      errorCode,
-      message,
-      ...(details ? { details } : {}),
-      ...(errors ? { errors } : {}),
-    };
-  }
-  if (typeof raw === 'string' && raw.trim()) {
-    return {
       status: fallbackStatus,
       errorCode: 'UNKNOWN_ERROR',
       message: raw.trim(),
     };
   }
+  if (!raw || typeof raw !== 'object') {
+    return {
+      status: fallbackStatus,
+      errorCode: 'UNKNOWN_ERROR',
+      message: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+    };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const nested =
+    obj.error && typeof obj.error === 'object' && !Array.isArray(obj.error)
+      ? (obj.error as Record<string, unknown>)
+      : undefined;
+
+  let status = fallbackStatus;
+  if (typeof obj.status === 'number') {
+    status = obj.status;
+  } else if (typeof obj.statusCode === 'number') {
+    status = obj.statusCode;
+  }
+
+  let errorCode = 'UNKNOWN_ERROR';
+  if (typeof nested?.errorCode === 'string' && nested.errorCode) {
+    errorCode = nested.errorCode;
+  } else if (typeof obj.errorCode === 'string' && obj.errorCode) {
+    errorCode = obj.errorCode;
+  } else if (typeof obj.code === 'string' && obj.code) {
+    errorCode = obj.code;
+  } else if (typeof obj.error === 'string' && obj.error) {
+    errorCode = obj.error;
+  }
+
+  let message = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+  const rawMsg = nested?.message ?? obj.message;
+  if (typeof rawMsg === 'string' && rawMsg.trim()) {
+    message = rawMsg.trim();
+  } else if (Array.isArray(rawMsg) && rawMsg.length > 0) {
+    message = rawMsg.map(item => String(item)).join(', ');
+  }
+
+  const rawDetails = nested?.details ?? obj.details;
+  if (
+    Array.isArray(rawDetails) &&
+    rawDetails.length > 0 &&
+    errorCode === 'VALIDATION_ERROR'
+  ) {
+    message = rawDetails.map(item => String(item)).join(', ');
+  }
+  const details =
+    rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
+      ? (rawDetails as Record<string, unknown>)
+      : undefined;
+  const errors =
+    toStringRecord(nested?.errors) ??
+    toStringRecord(obj.errors) ??
+    toStringRecord(nested?.details) ??
+    toStringRecord(obj.details);
+
   return {
-    status: fallbackStatus,
-    errorCode: 'UNKNOWN_ERROR',
-    message: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+    status,
+    errorCode,
+    message,
+    ...(details ? { details } : {}),
+    ...(errors ? { errors } : {}),
   };
 }

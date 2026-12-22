@@ -1,6 +1,7 @@
 # Quy Tắc Phát Triển Code & Sử Dụng AI — GiftMatchMobile (`AGENTS.md`)
 
 Tài liệu chi tiết kèm ví dụ `ĐÚNG / SAI` và mẫu prompt: xem [docs/coding-and-ai-rules.md](./docs/coding-and-ai-rules.md).
+Quy tắc tích hợp API thật & envelope NestJS: xem [docs/api-integration-rules.md](./docs/api-integration-rules.md).
 Quy tắc Backend (khi sửa API liên quan): xem [../gift-match-back-end/CLAUDE.md](../gift-match-back-end/CLAUDE.md).
 
 ---

@@ -35,31 +35,81 @@ export interface RefreshRes {
   tokenExpires: number;
 }
 
+export interface CatalogTagItem {
+  id: number;
+  name: string;
+  slug: string;
+  category?: string;
+  isActive?: boolean;
+}
+
+export interface CatalogMeaningItem {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  defaultQuote?: string;
+  isActive?: boolean;
+}
+
 export interface GiftProduct {
   id: number;
   sku?: string;
   name: string;
+  slug?: string;
+  description?: string | null;
   price: number;
   originalPrice?: number | null;
   discountPercent?: number | null;
   thumbnailUrl: string | null;
+  images?: string[];
   affiliateUrl: string | null;
   merchantSource: string | null;
+  customMeaningText?: string | null;
   rating?: number | null;
   reviewCount?: number | null;
-  tags?: string[];
+  clickCount?: number | null;
+  status?: string;
+  tagSlugs?: string[];
+  meaningSlugs?: string[];
+  tags?: Array<string | CatalogTagItem>;
+  meanings?: CatalogMeaningItem[];
   meaning?: string | null;
 }
 
+export interface TodaysMeaningSummary {
+  slug: string;
+  title: string;
+  description: string;
+  quote: string;
+  featuredProducts: GiftProduct[];
+}
+
 export interface DiscoveryHomeRes {
+  todaysMeaning?: TodaysMeaningSummary | null;
+  featuredDeals?: GiftProduct[];
+  dailyGiftIdeas?: GiftProduct[];
+  trendingProducts?: GiftProduct[];
+  under100kCollection?: GiftProduct[];
+  under500kCollection?: GiftProduct[];
   heroProduct?: GiftProduct | null;
   collections?: Array<{
     id: number;
+    sectionType?: string;
     title: string;
-    slug: string;
+    subtitle?: string | null;
+    slug?: string;
+    meaningSlug?: string | null;
+    maxPriceFilter?: number | null;
     items: GiftProduct[];
   }>;
   products?: GiftProduct[];
+}
+
+export interface SavedGiftStatusRes {
+  productId: number;
+  savedGiftIdByRecipient: Record<string, number>;
+  lastGiftedDateByRecipient: Record<string, string>;
 }
 
 export interface Recipient {
@@ -100,15 +150,21 @@ export interface MatchingRec {
   affiliateUrl: string | null;
   merchantSource: string | null;
   totalScore: number;
+  matchScore?: number;
   reasonSummary?: string | null;
+  matchReasons?: string[];
+  meaningStatement?: string | null;
+  tierMatched?: string | null;
+  rankOrder?: number;
   scoreBreakdown?: Array<{ label: string; score: number }>;
 }
 
 export interface MatchingSession {
-  id: number;
+  id: string | number;
   status: string;
   recipientId?: number | null;
   occasion?: string | null;
+  occasionSlug?: string | null;
   budgetMin?: number | null;
   budgetMax?: number | null;
   prompt?: string | null;
@@ -203,7 +259,7 @@ export interface WalletInfo {
 }
 
 export interface CoinLedgerItem {
-  id: number;
+  id: number | string;
   type: 'CREDIT' | 'DEBIT';
   amount: number;
   balanceAfter?: number;
@@ -217,6 +273,8 @@ export interface CheckinStatus {
   currentStreak: number;
   todayRewardCoin: number;
   checkedDays?: string[];
+  coinBalance?: number;
+  nextRewardCoins?: number;
 }
 
 export interface LuckySpinReward {

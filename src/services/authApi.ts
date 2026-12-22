@@ -25,6 +25,7 @@ function ensureGoogleConfigured() {
 export interface EmailLoginPayload {
   email: string;
   password: string;
+  referralCode?: string;
 }
 
 export interface EmailRegisterPayload {
@@ -56,13 +57,22 @@ export interface GoogleLoginPayload {
   idToken?: string;
   code?: string;
   redirectUri?: string;
+  codeVerifier?: string;
+  referralCode?: string;
 }
 
 export interface AppleLoginPayload {
   identityToken: string;
-  authorizationCode?: string;
+  firstName?: string;
+  lastName?: string;
   fullName?: string;
-  email?: string;
+  referralCode?: string;
+}
+
+export interface DeleteAccountRes {
+  deleted?: boolean;
+  userId?: number;
+  deletedAt?: string;
 }
 
 export interface DeleteAccountPayload {
@@ -214,8 +224,8 @@ export function logout(): Promise<void> {
 
 export function deleteAccountPermanent(
   payload?: DeleteAccountPayload,
-): Promise<void> {
-  return apiReq<void>('/auth/account', {
+): Promise<DeleteAccountRes | void> {
+  return apiReq<DeleteAccountRes | void>('/auth/account', {
     method: 'DELETE',
     body: payload ?? {},
   });

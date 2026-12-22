@@ -7,7 +7,7 @@ import { gigiExpressions, luckySpinWheelSvg } from '@/assets/icons/mascotSvgs';
 import { API_BASE_URL, APP_SCHEME, STORAGE_KEYS, WEB_BASE_URL } from '@/config';
 import { AuthProvider, useAuth } from '@/context';
 import * as Screens from '@/screens';
-import { apiReq } from '@/services';
+import { apiClient, apiReq } from '@/services';
 import {
   calcCrmPct,
   checkPwRules,
@@ -70,29 +70,41 @@ test('utility formatters and deep link parser work', () => {
   expect(err.errorCode).toBe('FORBIDDEN_FREE_PLAN_LIMIT');
 });
 
-test('http client unwraps envelope and throws structured ApiErr', async () => {
-  const prevFetch = globalThis.fetch;
+test('axios http client unwraps envelope and throws structured ApiErr', async () => {
+  const prevAdapter = apiClient.defaults.adapter;
 
-  globalThis.fetch = jest.fn().mockResolvedValueOnce({
-    ok: true,
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => ({
+    data: { data: { availableCoin: 120 } },
     status: 200,
-    text: async () => JSON.stringify({ data: { availableCoin: 120 } }),
-  }) as unknown as typeof fetch;
+    statusText: 'OK',
+    headers: {},
+    config: cfg,
+  });
 
   const okRes = await apiReq<{ availableCoin: number }>('/wallet', {
     auth: false,
   });
   expect(okRes.availableCoin).toBe(120);
 
-  globalThis.fetch = jest.fn().mockResolvedValueOnce({
-    ok: false,
-    status: 409,
-    text: async () =>
-      JSON.stringify({
+  apiClient.defaults.adapter = async (cfg: InternalAxiosRequestConfig) => {
+    const res = {
+      data: {
         errorCode: 'ALREADY_CHECKED_IN_TODAY',
         message: 'Hôm nay bạn đã điểm danh rồi',
-      }),
-  }) as unknown as typeof fetch;
+      },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: cfg,
+    };
+    throw new AxiosError(
+      'Request failed with status code 409',
+      AxiosError.ERR_BAD_REQUEST,
+      cfg,
+      undefined,
+      res,
+    );
+  };
 
   await expect(
     apiReq('/wallet/checkin', { method: 'POST', auth: false }),
@@ -101,7 +113,7 @@ test('http client unwraps envelope and throws structured ApiErr', async () => {
     errorCode: 'ALREADY_CHECKED_IN_TODAY',
   });
 
-  globalThis.fetch = prevFetch;
+  apiClient.defaults.adapter = prevAdapter;
 });
 
 function AuthProbe() {
