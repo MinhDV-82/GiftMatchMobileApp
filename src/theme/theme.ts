@@ -223,6 +223,22 @@ export const shadows = {
 } as const;
 
 export const componentTokens = {
+  recipient: {
+    avatar: 42,
+    fieldHeight: 42,
+    quotaSize: 54,
+    avatarRadius: 13,
+    cardRadius: 22,
+    tagHeight: 22,
+    chipHeight: 28,
+    searchHeight: 38,
+    inputRadius: 12,
+    addSize: 30,
+    addRadius: 18,
+    toggleWidth: 34,
+    noteHeight: 58,
+    modalWidth: 324,
+  },
   auth: {
     titleSize: 21,
     fieldHeight: 42,

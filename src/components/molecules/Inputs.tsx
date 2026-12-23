@@ -20,6 +20,7 @@ import {
 import { AppText, Icon, IconButton } from '@/components/atoms';
 
 export interface InputProps extends TextInputProps {
+  fieldStyle?: StyleProp<ViewStyle>;
   preset?: 'email' | 'current-password' | 'new-password';
   compact?: boolean;
   required?: boolean;
@@ -35,6 +36,7 @@ export interface InputProps extends TextInputProps {
 }
 
 export function Input({
+  fieldStyle,
   preset,
   compact,
   required,
@@ -99,6 +101,7 @@ export function Input({
         style={[
           styles.field,
           compact && styles.compact,
+          fieldStyle,
           borderStyle,
           !editable ? styles.disabled : undefined,
           readOnly ? styles.readOnly : undefined,
@@ -154,6 +157,7 @@ export function Input({
 }
 
 export interface TextAreaProps extends TextInputProps {
+  fieldStyle?: StyleProp<ViewStyle>;
   label?: string;
   helperText?: string;
   error?: string;
@@ -162,6 +166,7 @@ export interface TextAreaProps extends TextInputProps {
 }
 
 export function TextArea({
+  fieldStyle,
   label,
   helperText,
   error,
@@ -207,6 +212,7 @@ export function TextArea({
       <View
         style={[
           styles.areaBox,
+          fieldStyle,
           boxStyle,
           !editable ? styles.disabled : undefined,
         ]}
@@ -245,6 +251,8 @@ export function TextArea({
 }
 
 export interface SearchBarProps {
+  compact?: boolean;
+  searchIcon?: React.ReactNode;
   value: string;
   onChangeText: (val: string) => void;
   placeholder?: string;
@@ -257,6 +265,8 @@ export interface SearchBarProps {
 }
 
 export function SearchBar({
+  compact,
+  searchIcon,
   value,
   onChangeText,
   placeholder = 'Tìm quà trong Kho quà...',
@@ -291,17 +301,19 @@ export function SearchBar({
         </Pressable>
       ) : (
         <>
-          <Icon name="search" size="sm" color="iconSecondary" />
+          {searchIcon ?? <Icon name="search" size="sm" color="iconSecondary" />}
           <TextInput
             value={value}
             onChangeText={onChangeText}
             placeholder={placeholder}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={
+              compact ? colors.textSecondary : colors.textMuted
+            }
             returnKeyType="search"
             onSubmitEditing={onSubmit}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={styles.input}
+            style={[styles.input, compact && typography.caption]}
           />
           {value.length > 0 ? (
             <Pressable

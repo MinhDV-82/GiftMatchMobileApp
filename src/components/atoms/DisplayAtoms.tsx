@@ -10,7 +10,15 @@ import {
   ViewStyle,
 } from 'react-native';
 import { appImages } from '@/assets/images';
-import { borderWidth, colors, componentTokens, radius, spacing } from '@/theme';
+import {
+  borderWidth,
+  colors,
+  componentTokens,
+  radius,
+  spacing,
+  type ColorToken,
+  type TypographyVariant,
+} from '@/theme';
 import { AppText } from './AppText';
 
 export type BadgeTone =
@@ -67,6 +75,8 @@ export type ChipVariant =
   | 'criteria';
 
 export interface ChipProps {
+  textVariant?: TypographyVariant;
+  textColor?: ColorToken;
   label: string;
   variant?: ChipVariant;
   selected?: boolean;
@@ -76,6 +86,8 @@ export interface ChipProps {
 }
 
 export function Chip({
+  textVariant,
+  textColor,
   label,
   variant = 'filter',
   selected = false,
@@ -103,7 +115,8 @@ export function Chip({
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -116,9 +129,10 @@ export function Chip({
     >
       {leftIcon}
       <AppText
-        variant={isCrit ? 'caption' : 'bodyCompactMedium'}
-        color={txtClr}
+        variant={textVariant ?? (isCrit ? 'caption' : 'bodyCompactMedium')}
+        color={textColor ?? txtClr}
         numberOfLines={1}
+        style={styles.chipLabel}
       >
         {label}
       </AppText>
@@ -170,12 +184,18 @@ export function Avatar({ name = '', uri, size = 'md', style }: AvatarProps) {
         <Image source={{ uri }} style={[styles.avatarImg, imgDim]} />
       ) : initials ? (
         <View style={[styles.avatarFallback, dim]}>
-          <AppText variant={px >= 48 ? 'titleNav' : 'caption'} color="textBrand">
+          <AppText
+            variant={px >= 48 ? 'titleNav' : 'caption'}
+            color="textBrand"
+          >
             {initials}
           </AppText>
         </View>
       ) : (
-        <Image source={appImages.avatarGuest} style={[styles.avatarImg, imgDim]} />
+        <Image
+          source={appImages.avatarGuest}
+          style={[styles.avatarImg, imgDim]}
+        />
       )}
     </View>
   );
@@ -274,6 +294,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     gap: spacing[6],
   },
+  chipLabel: { flexShrink: 1 },
   chipRegular: {
     height: 38,
     paddingHorizontal: spacing[14],
