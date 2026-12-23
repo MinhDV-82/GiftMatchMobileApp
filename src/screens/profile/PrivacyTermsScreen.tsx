@@ -103,6 +103,7 @@ export function PrivacyTermsScreen({ navigation, route }: Props) {
         <TopAppBar
           title="Chính sách & Điều khoản"
           compact
+          centerTitle
           onBack={() => navigation.goBack()}
           rightSlot={<Badge label="v1.0" tone="brand" />}
         />

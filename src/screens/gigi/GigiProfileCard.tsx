@@ -1,9 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge } from '@/components';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
+import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { Recipient } from '@/types';
-import { fmtBudgetShort, fmtDateVi, formatGenderLabel } from '@/utils';
+import { fmtDateVi } from '@/utils';
+import { fmtBudget, genderLabel } from './gigiHelpers';
 
 interface GigiProfileCardProps {
   profile: Recipient;
@@ -18,9 +19,9 @@ export function GigiProfileCard({
   getSlugLabel,
   onChangePress,
 }: GigiProfileCardProps) {
-  const pGender = formatGenderLabel(profile.gender);
+  const pGender = genderLabel(profile.gender);
   const pBirth = profile.birthday ? fmtDateVi(profile.birthday) : '';
-  const pBudget = fmtBudgetShort(profile.budgetMin, profile.budgetMax);
+  const pBudget = fmtBudget(profile.budgetMin, profile.budgetMax);
   const pInterests = profile.interestSlugs?.length
     ? profile.interestSlugs.map(getSlugLabel).join(', ')
     : '';
@@ -172,7 +173,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderBrandSoft,
     padding: spacing[14],
     gap: spacing[10],
-    ...shadows.card,
   },
   header: {
     flexDirection: 'row',

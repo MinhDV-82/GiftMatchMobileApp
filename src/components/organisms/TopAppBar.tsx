@@ -217,8 +217,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  flex1: {
+  centerTitleWrap: {
     flex: 1,
+    alignItems: 'center',
+    gap: spacing[2],
   },
   centerSide: {
     minWidth: 44,

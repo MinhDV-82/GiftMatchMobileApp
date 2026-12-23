@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,12 +12,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AiChatComposer,
   AppText,
-  Badge,
-  Card,
-  Icon2D,
   IconButton,
   ScreenContainer,
   SystemState,
+  TopAppBar,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
 import {
@@ -31,15 +28,22 @@ import {
   saveProduct,
 } from '@/services';
 import { setWishlistItems, useAppDispatch, useAppSelector } from '@/store';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
-import type { MatchingRec, MatchingSession, RootStackParamList } from '@/types';
+import { borderWidth, colors, radius, spacing } from '@/theme';
+import type {
+  CreateSessionPayload,
+  MatchingRec,
+  MatchingSession,
+  RootStackParamList,
+} from '@/types';
+import { parseApiErr } from '@/utils';
 import {
   buildSessionPayload,
-  fmtBudgetShort,
-  fmtVnd,
-  isFailedSessionStatus,
-  mapMatchingErrorMsg,
-} from '@/utils';
+  DEFAULT_BUDGET_MAX,
+  DEFAULT_BUDGET_MIN,
+  fmtBudget,
+  isFailedStatus,
+} from './gigiHelpers';
+import { GigiResultCard } from './GigiResultCard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GigiResults'>;
 
@@ -77,7 +81,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
       setRecs(data.recommendations ?? []);
       setVisibleCount(3);
     } catch (err) {
-      setErrMsg(mapMatchingErrorMsg(err));
+      setErrMsg(parseApiErr(err).message);
     } finally {
       setLoading(false);
     }
@@ -112,7 +116,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
     session?.relationship ||
     'Người nhận';
   const occasionLabel = session?.occasionLabel || session?.occasion || '';
-  const budgetLabel = fmtBudgetShort(session?.budgetMin, session?.budgetMax);
+  const budgetLabel = fmtBudget(session?.budgetMin, session?.budgetMax);
 
   const subtitle = [targetName, occasionLabel, budgetLabel]
     .filter(Boolean)
@@ -161,7 +165,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
         showToast(`Đã lưu tặng ${targetName}`);
       }
     } catch (err) {
-      showToast(mapMatchingErrorMsg(err));
+      showToast(parseApiErr(err).message);
     } finally {
       setSavingId(null);
     }
@@ -171,7 +175,26 @@ export function GigiResultsScreen({ navigation, route }: Props) {
     setVisibleCount(recs.length);
   };
 
-  const handleAdjustBudget = async (dir: 'lower' | 'higher') => {
+  const runSession = async (
+    task: () => Promise<CreateSessionPayload>,
+    toastMsg: string,
+  ) => {
+    setRefining(true);
+    try {
+      const payload = await task();
+      const fresh = await createSession(payload);
+      setSession(fresh);
+      setRecs(fresh.recommendations);
+      setVisibleCount(3);
+      showToast(toastMsg);
+    } catch (err) {
+      showToast(parseApiErr(err).message);
+    } finally {
+      setRefining(false);
+    }
+  };
+
+  const handleAdjustBudget = (dir: 'lower' | 'higher') => {
     if (!session || refining) {
       return;
     }
@@ -179,20 +202,19 @@ export function GigiResultsScreen({ navigation, route }: Props) {
       requireAuth('Đăng nhập để tinh chỉnh gợi ý bằng GiGi AI.');
       return;
     }
-    const curMax = session.budgetMax ?? 800000;
-    const nextMin = dir === 'lower' ? 50000 : curMax;
+    const curMax = session.budgetMax ?? DEFAULT_BUDGET_MAX;
+    const nextMin = dir === 'lower' ? DEFAULT_BUDGET_MIN : curMax;
     const nextMax =
       dir === 'lower'
         ? Math.max(100000, Math.round(curMax * 0.65))
         : Math.min(10000000, Math.round(curMax * 1.8));
-    setRefining(true);
-    try {
-      const fresh = await createSession(
+    runSession(
+      async () =>
         buildSessionPayload({
           userId: user.id,
           recipientId: session.recipientId,
           recipientName: session.recipientName,
-          relationship: session.relationship ?? 'FRIEND',
+          relationship: session.relationship,
           occasionSlug: session.occasionSlug,
           meaningSlugs: session.meaningSlugs,
           interestSlugs: session.interestSlugs,
@@ -205,23 +227,13 @@ export function GigiResultsScreen({ navigation, route }: Props) {
           budgetMin: nextMin,
           budgetMax: nextMax,
         }),
-      );
-      setSession(fresh);
-      setRecs(fresh.recommendations);
-      setVisibleCount(3);
-      showToast(
-        dir === 'lower'
-          ? 'Đã tìm thêm lựa chọn tiết kiệm hơn'
-          : 'Đã tìm thêm lựa chọn cao cấp hơn',
-      );
-    } catch (err) {
-      showToast(mapMatchingErrorMsg(err));
-    } finally {
-      setRefining(false);
-    }
+      dir === 'lower'
+        ? 'Đã tìm thêm lựa chọn tiết kiệm hơn'
+        : 'Đã tìm thêm lựa chọn cao cấp hơn',
+    );
   };
 
-  const handleRefineSend = async (customText?: string) => {
+  const handleRefineSend = (customText?: string) => {
     const text = (customText ?? refineText).trim();
     if (!text || !session) {
       return;
@@ -233,8 +245,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
     if (!customText) {
       setRefineText('');
     }
-    setRefining(true);
-    try {
+    runSession(async () => {
       const parsed = await parseIntent(text, {
         userId: user.id,
         currentCriteria: {
@@ -249,41 +260,35 @@ export function GigiResultsScreen({ navigation, route }: Props) {
         },
       });
       const c = parsed.extractedCriteria;
-      const fresh = await createSession(
-        buildSessionPayload({
-          userId: user.id,
-          recipientId: c?.recipientId ?? session.recipientId,
-          recipientName: c?.recipientName ?? session.recipientName,
-          relationship: (c?.relationship ?? session.relationship ?? 'FRIEND').toUpperCase(),
-          occasionSlug: c?.occasionSlug ?? session.occasionSlug,
-          meaningSlugs: c?.meaningSlugs?.length
-            ? c.meaningSlugs
-            : session.meaningSlugs,
-          interestSlugs: c?.interestSlugs?.length
-            ? c.interestSlugs
-            : session.interestSlugs,
-          avoidSlugs: c?.avoidSlugs?.length ? c.avoidSlugs : session.avoidSlugs,
-          avoidNotes: c?.avoidNotes ?? session.avoidNotes,
-          notes: text,
-          budgetMin:
-            typeof c?.budgetMin === 'number'
-              ? c.budgetMin
-              : session.budgetMin ?? 50000,
-          budgetMax:
-            typeof c?.budgetMax === 'number'
-              ? c.budgetMax
-              : session.budgetMax ?? 800000,
-        }),
-      );
-      setSession(fresh);
-      setRecs(fresh.recommendations);
-      setVisibleCount(3);
-      showToast('GiGi đã cập nhật gợi ý mới');
-    } catch (err) {
-      showToast(mapMatchingErrorMsg(err));
-    } finally {
-      setRefining(false);
-    }
+      return buildSessionPayload({
+        userId: user.id,
+        recipientId: c?.recipientId ?? session.recipientId,
+        recipientName: c?.recipientName ?? session.recipientName,
+        relationship: (
+          c?.relationship ??
+          session.relationship ??
+          'FRIEND'
+        ).toUpperCase(),
+        occasionSlug: c?.occasionSlug ?? session.occasionSlug,
+        meaningSlugs: c?.meaningSlugs?.length
+          ? c.meaningSlugs
+          : session.meaningSlugs,
+        interestSlugs: c?.interestSlugs?.length
+          ? c.interestSlugs
+          : session.interestSlugs,
+        avoidSlugs: c?.avoidSlugs?.length ? c.avoidSlugs : session.avoidSlugs,
+        avoidNotes: c?.avoidNotes ?? session.avoidNotes,
+        notes: text,
+        budgetMin:
+          typeof c?.budgetMin === 'number'
+            ? c.budgetMin
+            : session.budgetMin ?? DEFAULT_BUDGET_MIN,
+        budgetMax:
+          typeof c?.budgetMax === 'number'
+            ? c.budgetMax
+            : session.budgetMax ?? DEFAULT_BUDGET_MAX,
+      });
+    }, 'GiGi đã cập nhật gợi ý mới');
   };
 
   const displayedRecs = recs.slice(0, visibleCount);
@@ -291,7 +296,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
   const restRecs = displayedRecs.length > 1 ? displayedRecs.slice(1) : [];
   const remainingCount = Math.max(0, recs.length - visibleCount);
   const canShowMore = remainingCount > 0;
-  const failed = isFailedSessionStatus(session?.status);
+  const failed = isFailedStatus(session?.status);
 
   return (
     <ScreenContainer withBottomTabClearance={false}>
@@ -299,37 +304,21 @@ export function GigiResultsScreen({ navigation, route }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex1}
       >
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {navigation.canGoBack() ? (
+        <View style={styles.headerWrap}>
+          <TopAppBar
+            title="Gợi ý từ GiGi"
+            subtitle={subtitle || undefined}
+            compact
+            centerTitle
+            onBack={navigation.canGoBack() ? navigation.goBack : undefined}
+            rightSlot={
               <IconButton
-                icon="back"
-                size={34}
-                accessibilityLabel="Quay lại"
-                onPress={navigation.goBack}
+                icon="clock"
+                size={40}
+                accessibilityLabel="Lịch sử trò chuyện"
+                onPress={() => navigation.navigate('GigiHistory')}
               />
-            ) : null}
-            <Icon2D name="gigiMascot" size={32} />
-            <View style={styles.headerText}>
-              <AppText variant="titleNav" color="textPrimary" numberOfLines={1}>
-                Gợi ý từ GiGi
-              </AppText>
-              {subtitle ? (
-                <AppText
-                  variant="micro"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  {subtitle}
-                </AppText>
-              ) : null}
-            </View>
-          </View>
-          <IconButton
-            icon="clock"
-            size={34}
-            accessibilityLabel="Lịch sử trò chuyện"
-            onPress={() => navigation.navigate('GigiHistory')}
+            }
           />
         </View>
 
@@ -375,150 +364,26 @@ export function GigiResultsScreen({ navigation, route }: Props) {
               ) : null}
 
               {topOne ? (
-                <View style={styles.topOneCard}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => handleOpenDetail(topOne)}
-                    style={styles.topOneBody}
-                  >
-                    <View style={styles.topOneThumb}>
-                      {topOne.thumbnailUrl ? (
-                        <Image
-                          source={{ uri: topOne.thumbnailUrl }}
-                          style={styles.fillImg}
-                        />
-                      ) : (
-                        <Icon2D name="luuTang" size="md" />
-                      )}
-                    </View>
-                    <View style={styles.recInfo}>
-                      <AppText
-                        variant="titleCard"
-                        color="textPrimary"
-                        numberOfLines={2}
-                      >
-                        {topOne.productName}
-                      </AppText>
-                      <View style={styles.priceLine}>
-                        <AppText
-                          variant="bodySemibold"
-                          color="textBrand"
-                          tabularNums
-                        >
-                          {fmtVnd(topOne.price)}
-                        </AppText>
-                        {topOne.merchantSource ? (
-                          <Badge label={topOne.merchantSource} tone="muted" />
-                        ) : null}
-                      </View>
-                      {topOne.reasonSummary ? (
-                        <AppText
-                          variant="caption"
-                          color="textSecondary"
-                          numberOfLines={2}
-                        >
-                          {topOne.reasonSummary}
-                        </AppText>
-                      ) : null}
-                    </View>
-                  </Pressable>
-
-                  <View style={styles.otherActions}>
-                    <IconButton
-                      icon={
-                        savedIds.has(topOne.productId) ? 'heartFilled' : 'heart'
-                      }
-                      active={savedIds.has(topOne.productId)}
-                      size={34}
-                      disabled={savingId === topOne.productId}
-                      accessibilityLabel="Lưu quà yêu thích"
-                      onPress={() => handleToggleSave(topOne)}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => handleOpenDetail(topOne)}
-                      style={styles.detailSoftBtn}
-                    >
-                      <AppText variant="caption" color="textBrand">
-                        Xem chi tiết ›
-                      </AppText>
-                    </Pressable>
-                  </View>
-                </View>
+                <GigiResultCard
+                  item={topOne}
+                  featured
+                  isSaved={savedIds.has(topOne.productId)}
+                  saving={savingId === topOne.productId}
+                  onPress={() => handleOpenDetail(topOne)}
+                  onToggleSave={() => handleToggleSave(topOne)}
+                />
               ) : null}
 
-              {restRecs.map((rec, idx) => {
-                const isSaved = savedIds.has(rec.productId);
-                return (
-                  <Card
-                    key={`${rec.productId}-${rec.id ?? idx}`}
-                    padding={spacing[12]}
-                    style={styles.otherCard}
-                  >
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => handleOpenDetail(rec)}
-                      style={styles.otherBody}
-                    >
-                      <View style={styles.otherThumb}>
-                        {rec.thumbnailUrl ? (
-                          <Image
-                            source={{ uri: rec.thumbnailUrl }}
-                            style={styles.fillImg}
-                          />
-                        ) : (
-                          <Icon2D name="luuTang" size="sm" />
-                        )}
-                      </View>
-                      <View style={styles.recInfo}>
-                        <AppText
-                          variant="bodySemibold"
-                          color="textPrimary"
-                          numberOfLines={2}
-                        >
-                          {rec.productName}
-                        </AppText>
-                        <AppText
-                          variant="bodyCompactMedium"
-                          color="textPrimary"
-                          tabularNums
-                        >
-                          {fmtVnd(rec.price)}
-                        </AppText>
-                        {rec.reasonSummary ? (
-                          <AppText
-                            variant="micro"
-                            color="textSecondary"
-                            numberOfLines={2}
-                          >
-                            {rec.reasonSummary}
-                          </AppText>
-                        ) : null}
-                      </View>
-                    </Pressable>
-
-                    <View style={styles.otherActions}>
-                      <IconButton
-                        icon={isSaved ? 'heartFilled' : 'heart'}
-                        active={isSaved}
-                        size={34}
-                        disabled={savingId === rec.productId}
-                        accessibilityLabel="Lưu quà yêu thích"
-                        onPress={() => handleToggleSave(rec)}
-                      />
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => handleOpenDetail(rec)}
-                        style={styles.detailSoftBtn}
-                      >
-                        <AppText variant="caption" color="textBrand">
-                          Xem chi tiết ›
-                        </AppText>
-                      </Pressable>
-                    </View>
-                  </Card>
-                );
-              })}
+              {restRecs.map((rec, idx) => (
+                <GigiResultCard
+                  key={`${rec.productId}-${rec.id ?? idx}`}
+                  item={rec}
+                  isSaved={savedIds.has(rec.productId)}
+                  saving={savingId === rec.productId}
+                  onPress={() => handleOpenDetail(rec)}
+                  onToggleSave={() => handleToggleSave(rec)}
+                />
+              ))}
 
               <View style={styles.moreRow}>
                 {canShowMore ? (
@@ -616,24 +481,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  headerWrap: {
     paddingHorizontal: spacing.screenMargin,
-    paddingVertical: spacing[10],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
-    gap: spacing[8],
-  },
-  headerLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-  },
-  headerText: {
-    flex: 1,
   },
   feedContent: {
     paddingHorizontal: spacing.screenMargin,
@@ -647,77 +496,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[8],
-  },
-  topOneCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.borderPrimary,
-    padding: spacing[14],
-    gap: spacing[12],
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.24,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  topOneBody: {
-    flexDirection: 'row',
-    gap: spacing[12],
-  },
-  topOneThumb: {
-    width: 84,
-    height: 84,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  otherCard: {
-    gap: spacing[10],
-    ...shadows.card,
-  },
-  otherBody: {
-    flexDirection: 'row',
-    gap: spacing[10],
-  },
-  otherThumb: {
-    width: 66,
-    height: 66,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-    backgroundColor: colors.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fillImg: {
-    width: '100%',
-    height: '100%',
-  },
-  recInfo: {
-    flex: 1,
-    gap: spacing[4],
-  },
-  priceLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing[6],
-  },
-  otherActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing[8],
-  },
-  detailSoftBtn: {
-    paddingHorizontal: spacing[14],
-    paddingVertical: spacing[8],
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
   },
   moreRow: {
     flexDirection: 'row',

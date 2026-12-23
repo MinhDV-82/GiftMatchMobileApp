@@ -21,17 +21,14 @@ import {
   IconButton,
   ScreenContainer,
   SystemState,
+  TopAppBar,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
 import { deleteSession, getSessions } from '@/services';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { MatchingSession, RootStackParamList } from '@/types';
-import {
-  fmtBudgetShort,
-  fmtRelativeDateVi,
-  isFailedSessionStatus,
-  mapMatchingErrorMsg,
-} from '@/utils';
+import { parseApiErr } from '@/utils';
+import { fmtBudget, fmtSessionDate, isFailedStatus } from './gigiHelpers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GigiHistory'>;
 
@@ -63,7 +60,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
         const res = await getSessions({ userId: user.id, page: 1, limit: 30 });
         setList(res);
       } catch (err) {
-        setErrMsg(mapMatchingErrorMsg(err));
+        setErrMsg(parseApiErr(err).message);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -115,7 +112,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
       setDelTarget(null);
       showToast('Đã xóa lịch sử trò chuyện');
     } catch (err) {
-      showToast(mapMatchingErrorMsg(err));
+      showToast(parseApiErr(err).message);
     } finally {
       setDeleting(false);
     }
@@ -125,9 +122,9 @@ export function GigiHistoryScreen({ navigation }: Props) {
     const relLabel = item.relationshipLabel || item.relationship || 'Người nhận';
     const nameLabel = item.recipientName || relLabel;
     const occLabel = item.occasionLabel || item.occasion || '';
-    const budgetShort = fmtBudgetShort(item.budgetMin, item.budgetMax);
+    const budgetShort = fmtBudget(item.budgetMin, item.budgetMax);
     const hasSaved = item.recommendations.some(r => r.isSavedToProfile);
-    const failed = isFailedSessionStatus(item.status);
+    const failed = isFailedStatus(item.status);
     const badgeLabel = failed
       ? 'Chưa hoàn tất'
       : hasSaved
@@ -140,15 +137,12 @@ export function GigiHistoryScreen({ navigation }: Props) {
       occLabel ? `Quà ${occLabel} ${nameLabel}` : `Quà cho ${nameLabel}`,
       budgetShort,
     ].filter(Boolean);
-    const quote =
-      item.notes ||
-      item.prompt ||
-      item.recommendations[0]?.reasonSummary ||
-      '';
+    const quote = item.notes || item.recommendations[0]?.reasonSummary || '';
     const thumbs = item.recommendations.slice(0, 3);
 
     return (
       <Card
+        elevated={false}
         onPress={() =>
           navigation.navigate('GigiResults', {
             sessionId: item.id,
@@ -161,7 +155,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
           <View style={styles.badgeLine}>
             <Badge label={badgeLabel} tone={badgeTone} />
             <AppText variant="micro" color="textMuted" tabularNums>
-              {fmtRelativeDateVi(item.createdAt)}
+              {fmtSessionDate(item.createdAt)}
             </AppText>
           </View>
           <IconButton
@@ -218,29 +212,17 @@ export function GigiHistoryScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer withBottomTabClearance={false}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
+      <View style={styles.headerWrap}>
+        <TopAppBar
+          title={`Lịch sử trò chuyện (${list.length})`}
+          compact
+          centerTitle
+          onBack={() =>
             navigation.canGoBack()
               ? navigation.goBack()
               : navigation.navigate('GigiChat')
           }
-          style={styles.backLink}
-        >
-          <Icon name="back" size={16} color="iconPrimary" />
-          <AppText variant="caption" color="textSecondary">
-            Chat GiGi
-          </AppText>
-        </Pressable>
-        <AppText
-          variant="titleNav"
-          color="textPrimary"
-          numberOfLines={1}
-          style={styles.flex1}
-        >
-          {`Lịch sử trò chuyện (${list.length})`}
-        </AppText>
+        />
       </View>
 
       {user && list.length > 0 ? (
@@ -369,19 +351,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[12],
+  headerWrap: {
     paddingHorizontal: spacing.screenMargin,
-    paddingVertical: spacing[12],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
   },
   filterBar: {
     paddingVertical: spacing[8],

@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge, BottomSheet, Button, Icon } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { Recipient } from '@/types';
-import { fmtBudgetShort, fmtDateVi } from '@/utils';
+import { fmtDateVi } from '@/utils';
+import { fmtBudget } from './gigiHelpers';
 
 interface GigiRecipientSheetProps {
   visible: boolean;
@@ -56,7 +57,7 @@ export function GigiRecipientSheet({
             {recipients.map(item => {
               const selected = selectedId === item.id;
               const metaParts: string[] = [];
-              const itemBudget = fmtBudgetShort(item.budgetMin, item.budgetMax);
+              const itemBudget = fmtBudget(item.budgetMin, item.budgetMax);
               if (itemBudget) {
                 metaParts.push(itemBudget);
               }
