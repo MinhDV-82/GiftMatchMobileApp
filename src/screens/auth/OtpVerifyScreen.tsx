@@ -10,7 +10,13 @@ import {
   TextLink,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
-import { loginEmail, resendOtp, verifyOtp } from '@/services';
+import {
+  forgotPassword,
+  loginEmail,
+  resendOtp,
+  verifyOtp,
+  verifyResetOtp,
+} from '@/services';
 import { borderWidth, colors, radius, spacing, sizing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 import { parseApiErr } from '@/utils';
@@ -19,6 +25,7 @@ import {
   authError,
   backToLogin,
   openAfterLogin,
+  resetError,
   useCountdown,
   waitSeconds,
 } from './authFlow';
@@ -26,7 +33,8 @@ import {
 type Props = NativeStackScreenProps<RootStackParamList, 'OtpVerify'>;
 
 export function OtpVerifyScreen({ route, navigation }: Props) {
-  const { email, sentAt, productId } = route.params;
+  const { email, sentAt, productId, purpose } = route.params;
+  const reset = purpose === 'FORGOT_PASSWORD';
   const { user, setSession, pendingLogin } = useAuth();
   const { showToast } = useUi();
   const [otp, setOtp] = useState('');
@@ -58,16 +66,21 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
   }, [expiresAt, success]);
 
   useEffect(() => {
+    if (reset) return;
     return () => {
       pendingLogin.current = null;
     };
-  }, [pendingLogin]);
+  }, [pendingLogin, reset]);
 
   const handleResend = async () => {
     if (disabled || cooldown) return;
     setBusy('resend');
     try {
-      await resendOtp({ email });
+      if (reset) {
+        await forgotPassword({ email });
+      } else {
+        await resendOtp({ email });
+      }
       setResendAt(Date.now() + 60000);
       setExpiresAt(Date.now() + 300000);
       setExpired(false);
@@ -76,10 +89,19 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
       showToast('Đã gửi mã mới. Mã có hiệu lực trong 5 phút.');
     } catch (err) {
       const data = parseApiErr(err);
-      if (data.errorCode === 'OTP_RESEND_TOO_MANY_REQUESTS') {
+      if (
+        data.errorCode ===
+        (reset
+          ? 'PASSWORD_RESET_TOO_MANY_REQUESTS'
+          : 'OTP_RESEND_TOO_MANY_REQUESTS')
+      ) {
         setResendAt(Date.now() + waitSeconds(data, 60) * 1000);
       }
-      showToast(authError(data));
+      showToast(
+        reset
+          ? resetError(data, 'Không gửi lại được mã. Vui lòng thử lại.')
+          : authError(data),
+      );
     } finally {
       setBusy(null);
     }
@@ -99,6 +121,10 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
     }
     Keyboard.dismiss();
     setBusy('verify');
+    if (reset) {
+      await handleResetVerify();
+      return;
+    }
     try {
       await verifyOtp({ email, otp });
     } catch (err) {
@@ -145,6 +171,39 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
     }
   };
 
+  const handleResetVerify = async () => {
+    try {
+      const hash = await verifyResetOtp({ email, otp });
+      if (!navigation.isFocused()) return;
+      setOtp('');
+      navigation.replace('ResetPassword', {
+        email,
+        hash,
+        expiresAt: Date.now() + 300000,
+      });
+    } catch (err) {
+      const data = parseApiErr(err);
+      if (data.errorCode === 'PASSWORD_RESET_OTP_TOO_MANY_REQUESTS') {
+        setLockedUntil(Date.now() + waitSeconds(data, 900) * 1000);
+        setError('');
+        setOtp('');
+      } else if (data.errorCode === 'INVALID_PASSWORD_RESET_OTP') {
+        const left = data.details?.remainingAttempts;
+        setError(
+          typeof left === 'number'
+            ? 'Mã OTP chưa đúng (còn ' + left + ' lần thử)'
+            : resetError(data, ''),
+        );
+      } else {
+        showToast(
+          resetError(data, 'Không xác thực được mã. Vui lòng thử lại.'),
+        );
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const changeEmail = (
     <TextLink
       textVariant="bodyCompactMedium"
@@ -165,6 +224,8 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
           ? 'Mã OTP hết hạn'
           : invalid
           ? 'Sai mã OTP'
+          : reset
+          ? 'Xác thực OTP'
           : 'Xác thực Email'
       }
       tone={invalid ? 'error' : undefined}

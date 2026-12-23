@@ -12,17 +12,17 @@ export function ResetExpiredScreen({ navigation, route }: Props) {
   const login = () => backToLogin(navigation, email);
   return (
     <AuthLayout
-      title="Liên kết hết hạn"
+      title="Phiên hết hạn"
       tone="error"
       back="Đăng nhập"
       onBack={login}
       mark="expired"
-      heading="Liên kết đã hết hạn"
-      subtitle="Liên kết đặt lại mật khẩu chỉ dùng 1 lần hoặc đã quá hạn. Bạn hãy yêu cầu gửi lại email mới nhé."
+      heading="Phiên đặt lại đã hết hạn"
+      subtitle="Phiên đặt lại mật khẩu chỉ có hiệu lực 5 phút sau khi xác thực OTP. Bạn hãy yêu cầu mã OTP mới nhé."
       footer={
         <>
           <Button
-            label="Gửi lại liên kết mới"
+            label="Yêu cầu mã OTP mới"
             size="lg"
             style={styles.submit}
             onPress={() => navigation.replace('ForgotPassword', { email })}
