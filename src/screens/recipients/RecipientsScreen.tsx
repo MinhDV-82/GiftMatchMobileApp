@@ -35,6 +35,7 @@ import { calcCrmPct, parseApiErr } from '@/utils';
 import { fullName, slug, tagName, upcoming } from './recipientFormat';
 import {
   Art,
+  QuotaModal,
   RecipientAvatar,
   Tag,
   styles as common,
@@ -44,7 +45,7 @@ export function RecipientsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
-  const { requireAuth } = useUi();
+  const { requireAuth, showToast } = useUi();
   const dispatch = useAppDispatch();
   const list = useAppSelector(s => s.recipients.list);
   const [counts, setCounts] = useState<Record<number, number>>({});
@@ -54,6 +55,7 @@ export function RecipientsScreen() {
   const [err, setErr] = useState('');
   const [warning, setWarning] = useState('');
   const [retry, setRetry] = useState(0);
+  const [limitOpen, setLimitOpen] = useState(false);
   const limit = user?.maxRecipientsQuota ?? 3;
   const userId = user?.id;
 
@@ -101,7 +103,8 @@ export function RecipientsScreen() {
 
   function add() {
     if (!requireAuth('Đăng nhập để lưu hồ sơ người thân.')) return;
-    navigation.navigate('RecipientForm');
+    if (list.length >= limit) setLimitOpen(true);
+    else navigation.navigate('RecipientForm');
   }
 
   const key = slug(kw);
@@ -280,6 +283,17 @@ export function RecipientsScreen() {
           </>
         )}
       </ScrollView>
+      {limitOpen ? (
+        <QuotaModal
+          limit={limit}
+          onClose={() => setLimitOpen(false)}
+          onManage={() => {
+            setKw('');
+            setLimitOpen(false);
+            showToast('Chọn một hồ sơ rồi nhấn Sửa để cập nhật hoặc xóa.');
+          }}
+        />
+      ) : null}
     </ScreenContainer>
   );
 }
