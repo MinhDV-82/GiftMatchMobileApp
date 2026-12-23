@@ -29,6 +29,7 @@ export interface RecipientGift {
   merchantSource?: string | null;
   price: number;
   status: 'SAVED' | 'GIFTED';
+  matchScore?: number | null;
   occasion?: string | null;
   giftedDate?: string | null;
   notes?: string | null;

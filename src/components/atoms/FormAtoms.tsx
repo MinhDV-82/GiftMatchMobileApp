@@ -122,6 +122,7 @@ export function Radio({
 }
 
 export interface ToggleSwitchProps {
+  compact?: boolean;
   value: boolean;
   disabled?: boolean;
   label?: string;
@@ -130,6 +131,7 @@ export interface ToggleSwitchProps {
 }
 
 export function ToggleSwitch({
+  compact,
   value,
   disabled = false,
   label,
@@ -139,6 +141,7 @@ export function ToggleSwitch({
   return (
     <Pressable
       accessibilityRole="switch"
+      accessibilityLabel={label}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={defaultHitSlop}
@@ -146,13 +149,27 @@ export function ToggleSwitch({
       style={[styles.row, disabled ? styles.disabled : undefined, style]}
     >
       {label ? (
-        <AppText variant="body" color="textPrimary" style={styles.label}>
+        <AppText
+          variant={compact ? 'caption' : 'body'}
+          color="textPrimary"
+          style={styles.label}
+        >
           {label}
         </AppText>
       ) : null}
-      <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
+      <View
+        style={[
+          styles.track,
+          compact && styles.smallTrack,
+          value ? styles.trackOn : styles.trackOff,
+        ]}
+      >
         <View
-          style={[styles.thumb, value ? styles.thumbOn : styles.thumbOff]}
+          style={[
+            styles.thumb,
+            compact && styles.smallThumb,
+            value ? styles.thumbOn : styles.thumbOff,
+          ]}
         />
       </View>
     </Pressable>
@@ -234,6 +251,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderControl,
     alignItems: 'flex-start',
   },
+  smallTrack: {
+    width: componentTokens.recipient.toggleWidth,
+    height: spacing[20],
+    padding: spacing[2],
+  },
+  smallThumb: { width: spacing[16], height: spacing[16] },
   trackOn: {
     backgroundColor: colors.primary,
     alignItems: 'flex-end',

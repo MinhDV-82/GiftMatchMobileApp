@@ -39,19 +39,13 @@ export function fmtDateVi(raw?: string | null): string {
 }
 
 export function calcCrmPct(item: Partial<Recipient>): number {
-  const checks = [
-    Boolean(item.name?.trim()),
-    Boolean(item.relationship?.trim()),
-    Boolean(item.gender?.trim()),
-    Boolean(item.ageGroup?.trim()),
-    Boolean(item.birthday?.trim()),
-    item.budgetMin != null || item.budgetMax != null,
-    Boolean(item.notes?.trim()),
-    Boolean(item.avoidNotes?.trim()),
-    Boolean(item.sizes),
-    Array.isArray(item.interestSlugs) && item.interestSlugs.length > 0,
-  ];
-  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  return (
+    (item.name?.trim() ? 20 : 0) +
+    (item.relationship?.trim() ? 20 : 0) +
+    (item.ageGroup ? 20 : 0) +
+    (item.interestSlugs?.length ? 25 : 0) +
+    (item.budgetMax ? 15 : 0)
+  );
 }
 
 export function checkPwRules(pw: string) {

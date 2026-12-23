@@ -58,6 +58,8 @@ export function ScreenContainer({
 }
 
 export interface FormScreenTemplateProps {
+  leftSlot?: React.ReactNode;
+  contentContainerStyle?: StyleProp<ViewStyle>;
   variant?: 'default' | 'auth';
   title: string;
   subtitle?: string;
@@ -69,6 +71,8 @@ export interface FormScreenTemplateProps {
 }
 
 export function FormScreenTemplate({
+  leftSlot,
+  contentContainerStyle,
   variant = 'default',
   title,
   subtitle,
@@ -90,6 +94,10 @@ export function FormScreenTemplate({
   const header = (
     <TopAppBar
       variant={auth ? 'auth' : 'subScreenBack'}
+      centerTitle={!!leftSlot}
+      leftSlot={leftSlot}
+      compact={!!leftSlot}
+      style={leftSlot ? styles.compactHeader : undefined}
       title={title}
       subtitle={subtitle}
       onBack={onBack}
@@ -107,7 +115,9 @@ export function FormScreenTemplate({
       <ScrollView
         style={styles.flex1}
         contentContainerStyle={
-          auth ? [styles.authContent, footerPadStyle] : styles.formContent
+          auth
+            ? [styles.authContent, footerPadStyle]
+            : [styles.formContent, contentContainerStyle]
         }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -125,6 +135,7 @@ export function FormScreenTemplate({
 }
 
 const styles = StyleSheet.create({
+  compactHeader: { paddingTop: spacing[2], paddingBottom: spacing[4] },
   flex1: {
     flex: 1,
   },

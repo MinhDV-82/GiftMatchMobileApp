@@ -6,7 +6,13 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { borderWidth, colors, radius, spacing } from '@/theme';
+import {
+  borderWidth,
+  colors,
+  radius,
+  spacing,
+  type TypographyVariant,
+} from '@/theme';
 import { AppText, Avatar, IconButton } from '@/components/atoms';
 
 export type TopAppBarVariant = 'auth' | 'subScreenBack' | 'homeGreeting';
@@ -20,6 +26,8 @@ export interface TopAppBarProps {
   avatarUri?: string;
   compact?: boolean;
   centerTitle?: boolean;
+  leftSlot?: React.ReactNode;
+  titleVariant?: TypographyVariant;
   hasUnreadNotif?: boolean;
   onBack?: () => void;
   onAvatarPress?: () => void;
@@ -37,6 +45,8 @@ export function TopAppBar({
   avatarUri,
   compact = false,
   centerTitle = false,
+  leftSlot,
+  titleVariant,
   hasUnreadNotif = false,
   onBack,
   onAvatarPress,
@@ -83,7 +93,11 @@ export function TopAppBar({
               {title}
             </AppText>
             {subtitle ? (
-              <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+              <AppText
+                variant="caption"
+                color="textSecondary"
+                numberOfLines={1}
+              >
                 {subtitle}
               </AppText>
             ) : null}
@@ -111,17 +125,18 @@ export function TopAppBar({
     return (
       <View style={[styles.container, style]}>
         <View style={styles.centerSide}>
-          {onBack ? (
-            <IconButton
-              icon="back"
-              size={40}
-              accessibilityLabel="Quay lại"
-              onPress={onBack}
-            />
-          ) : null}
+          {leftSlot ??
+            (onBack ? (
+              <IconButton
+                icon="back"
+                size={40}
+                accessibilityLabel="Quay lại"
+                onPress={onBack}
+              />
+            ) : null)}
         </View>
         <AppText
-          variant={compact ? 'titleNav' : 'titleCard'}
+          variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
           color="textPrimary"
           numberOfLines={1}
           align="center"
@@ -151,7 +166,7 @@ export function TopAppBar({
             </AppText>
           ) : null}
           <AppText
-            variant={compact ? 'titleCard' : 'h1Screen'}
+            variant={titleVariant ?? (compact ? 'titleCard' : 'h1Screen')}
             color="textPrimary"
             numberOfLines={1}
           >
@@ -159,7 +174,7 @@ export function TopAppBar({
           </AppText>
           {subtitle ? (
             <AppText
-              variant="bodyCompact"
+              variant={compact ? 'caption' : 'bodyCompact'}
               color="textSecondary"
               numberOfLines={2}
             >

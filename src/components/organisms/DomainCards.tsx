@@ -210,8 +210,12 @@ export function ProductCard({
 }
 
 export interface RecipientCardProps {
+  avatarSlot?: React.ReactNode;
+  rightSlot?: React.ReactNode;
+  children?: React.ReactNode;
+  elevated?: boolean;
   name: string;
-  relation: string;
+  relation?: string;
   upcomingText?: string;
   tags?: readonly string[];
   avatarUri?: string;
@@ -220,6 +224,10 @@ export interface RecipientCardProps {
 }
 
 export function RecipientCard({
+  avatarSlot,
+  rightSlot,
+  children,
+  elevated,
   name,
   relation,
   upcomingText,
@@ -229,23 +237,40 @@ export function RecipientCard({
   style,
 }: RecipientCardProps) {
   return (
-    <Card onPress={onPress} style={[styles.entityCard, style]}>
+    <Card
+      elevated={elevated}
+      onPress={onPress}
+      style={[styles.entityCard, style]}
+    >
       <View style={styles.entityTop}>
-        <Avatar name={name} uri={avatarUri} size="md" />
+        {avatarSlot ?? <Avatar name={name} uri={avatarUri} size="md" />}
         <View style={styles.flex1}>
           <View style={styles.entityTitleRow}>
-            <AppText variant="titleCard" color="textPrimary" numberOfLines={1}>
+            <AppText
+              variant={relation ? 'titleCard' : 'titleNav'}
+              color="textPrimary"
+              numberOfLines={1}
+              style={styles.flex1}
+            >
               {name}
             </AppText>
-            <Badge label={relation} tone="brand" />
+            {relation ? <Badge label={relation} tone="brand" /> : null}
           </View>
           {upcomingText ? (
-            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+            <AppText
+              variant="caption"
+              color="textSecondary"
+              numberOfLines={avatarSlot ? 2 : 1}
+              adjustsFontSizeToFit={!!avatarSlot}
+              minimumFontScale={0.9}
+            >
               {upcomingText}
             </AppText>
           ) : null}
         </View>
-        <Icon name="chevronRight" size="sm" color="iconSecondary" />
+        {rightSlot ?? (
+          <Icon name="chevronRight" size="sm" color="iconSecondary" />
+        )}
       </View>
 
       {tags && tags.length > 0 ? (
@@ -255,6 +280,7 @@ export function RecipientCard({
           ))}
         </View>
       ) : null}
+      {children}
     </Card>
   );
 }

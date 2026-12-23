@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -23,6 +23,9 @@ import {
 import { AppText, Button, Icon, IconButton } from '@/components/atoms';
 
 export interface ConfirmModalProps {
+  cardStyle?: StyleProp<ViewStyle>;
+  confirmStyle?: StyleProp<ViewStyle>;
+  cancelStyle?: StyleProp<ViewStyle>;
   header?: React.ReactNode;
   singleAction?: boolean;
   iconSlot?: React.ReactNode;
@@ -40,6 +43,9 @@ export interface ConfirmModalProps {
 }
 
 export function ConfirmModal({
+  cardStyle,
+  confirmStyle,
+  cancelStyle,
   header,
   singleAction,
   iconSlot,
@@ -66,7 +72,13 @@ export function ConfirmModal({
       onRequestClose={onCancel}
     >
       <View style={styles.modalBackdrop}>
-        <View style={[styles.modalCard, singleAction && styles.singleCard]}>
+        <View
+          style={[
+            styles.modalCard,
+            singleAction && styles.singleCard,
+            cardStyle,
+          ]}
+        >
           {header}
           {iconSlot ? <View style={styles.modalIcon}>{iconSlot}</View> : null}
           <AppText
@@ -92,6 +104,7 @@ export function ConfirmModal({
                 variant={destructive ? 'destructive' : 'primary'}
                 size="md"
                 fullWidth
+                style={confirmStyle}
                 loading={loading}
                 onPress={onConfirm}
               />
@@ -100,6 +113,7 @@ export function ConfirmModal({
                 variant="outline"
                 size="md"
                 fullWidth
+                style={cancelStyle}
                 disabled={loading}
                 onPress={onCancel}
               />
@@ -133,6 +147,8 @@ export function ConfirmModal({
 }
 
 export interface BottomSheetProps {
+  avoidKeyboard?: boolean;
+  closeSlot?: React.ReactNode;
   visible: boolean;
   title?: string;
   onClose: () => void;
@@ -141,6 +157,8 @@ export interface BottomSheetProps {
 }
 
 export function BottomSheet({
+  avoidKeyboard = false,
+  closeSlot,
   visible,
   title,
   onClose,
@@ -214,23 +232,20 @@ export function BottomSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.sheetRoot}>
-        <Animated.View style={[styles.sheetScrim, { opacity: fadeVal }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Đóng bảng"
-            onPress={onClose}
-            style={styles.sheetDismiss}
-          />
-        </Animated.View>
-
-        <Animated.View
-          style={[
-            styles.sheetBody,
-            style,
-            { transform: [{ translateY: slideVal }] },
-          ]}
-        >
+      <KeyboardAvoidingView
+        style={styles.sheetBackdrop}
+        enabled={avoidKeyboard}
+        behavior={
+          avoidKeyboard && Platform.OS === 'ios' ? 'padding' : undefined
+        }
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Đóng bảng"
+          onPress={onClose}
+          style={styles.sheetDismiss}
+        />
+        <View style={[styles.sheetBody, style]}>
           <View style={styles.sheetHandle} />
           {title ? (
             <View style={styles.sheetHeader}>
@@ -241,17 +256,19 @@ export function BottomSheet({
               >
                 {title}
               </AppText>
-              <IconButton
-                icon="close"
-                size={32}
-                accessibilityLabel="Đóng"
-                onPress={onClose}
-              />
+              {closeSlot ?? (
+                <IconButton
+                  icon="close"
+                  size={32}
+                  accessibilityLabel="Đóng"
+                  onPress={onClose}
+                />
+              )}
             </View>
           ) : null}
           {children}
-        </Animated.View>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
