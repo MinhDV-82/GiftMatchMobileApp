@@ -72,9 +72,6 @@ export function ResetPasswordScreen({ navigation, route }: Props) {
 
   return (
     <AuthLayout
-      title="Đã xác thực OTP"
-      tone="success"
-      back="Đăng nhập"
       onBack={() => backToLogin(navigation, email)}
       mark="otp"
       heading="Tạo mật khẩu mới"

@@ -217,18 +217,6 @@ export function OtpVerifyScreen({ route, navigation }: Props) {
   const name = user?.fullName || user?.firstName;
   return (
     <AuthLayout
-      title={
-        lock
-          ? 'Tạm khóa OTP'
-          : expired
-          ? 'Mã OTP hết hạn'
-          : invalid
-          ? 'Sai mã OTP'
-          : reset
-          ? 'Xác thực OTP'
-          : 'Xác thực Email'
-      }
-      tone={invalid ? 'error' : undefined}
       onBack={back}
       mark="otp"
       heading="Nhập mã xác thực 6 số"

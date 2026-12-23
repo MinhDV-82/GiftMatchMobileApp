@@ -24,13 +24,14 @@ import {
   authError,
   backToLogin,
   emailIsValid,
-  openAfterLogin,
+  useCompleteLogin,
 } from './authFlow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation, route }: Props) {
-  const { pendingLogin, setSession } = useAuth();
+  const { pendingLogin } = useAuth();
+  const completeLogin = useCompleteLogin(navigation, route.params?.productId);
   const [name, setName] = useState('');
   const [email, setEmail] = useState(route.params?.email ?? '');
   const [password, setPassword] = useState('');
@@ -89,8 +90,7 @@ export function RegisterScreen({ navigation, route }: Props) {
     try {
       const res = await signInWithGoogle();
       if (!res || !navigation.isFocused()) return;
-      await setSession(res, true);
-      openAfterLogin(navigation, route.params?.productId);
+      await completeLogin(res, true);
     } catch (err) {
       setError(authError(parseApiErr(err)));
     } finally {
@@ -99,8 +99,6 @@ export function RegisterScreen({ navigation, route }: Props) {
   };
   return (
     <AuthLayout
-      title="Đăng ký mới"
-      back="Đăng nhập"
       onBack={login}
       heading="Tạo tài khoản mới"
       subtitle="Tạo tài khoản miễn phí trong vài giây."

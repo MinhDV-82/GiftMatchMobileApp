@@ -12,9 +12,6 @@ export function ResetExpiredScreen({ navigation, route }: Props) {
   const login = () => backToLogin(navigation, email);
   return (
     <AuthLayout
-      title="Phiên hết hạn"
-      tone="error"
-      back="Đăng nhập"
       onBack={login}
       mark="expired"
       heading="Phiên đặt lại đã hết hạn"
