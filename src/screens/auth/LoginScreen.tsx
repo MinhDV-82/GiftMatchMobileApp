@@ -30,6 +30,7 @@ export function LoginScreen({ navigation, route }: Props) {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const locked = busy || googleBusy;
+  const canGoBack = navigation.canGoBack();
   const productId = route.params?.productId;
   const address = email.trim().toLowerCase();
   const validEmail = emailIsValid(address);
@@ -82,8 +83,8 @@ export function LoginScreen({ navigation, route }: Props) {
 
   return (
     <AuthLayout
-      title="Đăng nhập"
-      onBack={navigation.canGoBack() ? navigation.goBack : undefined}
+      title={canGoBack ? 'Đăng nhập' : ''}
+      onBack={canGoBack ? navigation.goBack : undefined}
       mark="login"
       heading="Đăng nhập GiftMatch"
       subtitle={
