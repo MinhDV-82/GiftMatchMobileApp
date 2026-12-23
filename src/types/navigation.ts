@@ -1,3 +1,5 @@
+export type OtpPurpose = 'REGISTER' | 'FORGOT_PASSWORD';
+
 export type MainTabName = 'Home' | 'Recipients' | 'Events' | 'Discover';
 
 export type RootStackParamList = {
@@ -9,9 +11,14 @@ export type RootStackParamList = {
     | undefined;
   Register: { email?: string; productId?: number } | undefined;
   ForgotPassword: { email?: string } | undefined;
-  ResetPassword: { hash: string; email?: string; expires?: string };
+  ResetPassword: { hash: string; email: string; expiresAt: number };
   ResetExpired: { email?: string } | undefined;
-  OtpVerify: { email: string; productId?: number; sentAt?: number };
+  OtpVerify: {
+    email: string;
+    productId?: number;
+    sentAt?: number;
+    purpose?: OtpPurpose;
+  };
   GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
   GigiResults: { sessionId: string | number };
   GigiHistory: undefined;

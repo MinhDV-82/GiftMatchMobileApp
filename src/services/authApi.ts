@@ -8,6 +8,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { GOOGLE_WEB_CLIENT_ID } from '@/config';
 import type { LoginRes, User } from '@/types';
+import { parseApiErr } from '@/utils';
 import { apiReq } from './http';
 
 export interface DeleteAccountPayload {
@@ -65,9 +66,21 @@ export function resendOtp(payload: { email: string }) {
 export function forgotPassword(payload: { email: string }) {
   return apiReq<void>('/auth/forgot/password', {
     method: 'POST',
-    body: payload,
+    body: { email: payload.email, method: 'otp' },
     auth: false,
   });
+}
+
+export async function verifyResetOtp(payload: { email: string; otp: string }) {
+  const res = await apiReq<{ hash?: unknown } | null>(
+    '/auth/forgot/password/verify-otp',
+    { method: 'POST', body: payload, auth: false },
+  );
+  const hash = typeof res?.hash === 'string' ? res.hash : '';
+  if (!hash) {
+    throw parseApiErr({ errorCode: 'INVALID_PASSWORD_RESET_HASH' }, 200);
+  }
+  return hash;
 }
 
 export function resetPassword(payload: { hash: string; password: string }) {
