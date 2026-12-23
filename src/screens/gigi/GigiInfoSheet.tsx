@@ -3,8 +3,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, BottomSheet, Button, Chip, Icon, Input } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { MatchingOptionsRes } from '@/types';
-import { formatGenderLabel } from '@/utils';
-import { type GigiCriteriaState, normalizeGender } from './useGigiChat';
+import {
+  genderLabel,
+  type GigiCriteriaState,
+  normalizeGender,
+} from './gigiHelpers';
 
 interface GigiInfoSheetProps {
   visible: boolean;
@@ -44,7 +47,7 @@ export function GigiInfoSheet({
   onSubmit,
   onClose,
 }: GigiInfoSheetProps) {
-  const genderLabel = formatGenderLabel(criteria.gender);
+  const genderText = genderLabel(criteria.gender);
 
   return (
     <BottomSheet
@@ -75,9 +78,9 @@ export function GigiInfoSheet({
             </AppText>
             <AppText
               variant="bodyCompactMedium"
-              color={genderLabel ? 'textPrimary' : 'textMuted'}
+              color={genderText ? 'textPrimary' : 'textMuted'}
             >
-              {genderLabel || 'Chưa rõ'}
+              {genderText || 'Chưa rõ'}
             </AppText>
           </View>
           <View style={styles.summaryRow}>

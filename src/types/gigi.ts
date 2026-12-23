@@ -1,5 +1,3 @@
-export type MatchingSortBy = 'SCORE_DESC' | 'PRICE_ASC' | 'PRICE_DESC';
-
 export interface MatchingOptionItem {
   value: string;
   label: string;
@@ -36,18 +34,10 @@ export interface MatchingRec {
   productId: number;
   productName: string;
   price: number;
-  originalPrice?: number | null;
   thumbnailUrl: string | null;
-  affiliateUrl: string | null;
   merchantSource?: string | null;
   matchScore: number;
-  tierMatched?: string | number | null;
-  scoreBreakdown?: Record<string, number> | null;
-  matchReasons?: string[];
-  meaningStatement?: string | null;
   isSavedToProfile?: boolean;
-  rankOrder?: number;
-  aiReason?: string | null;
   reasonSummary?: string | null;
 }
 
@@ -70,14 +60,8 @@ export interface MatchingSession {
   errorReason?: string | null;
   budgetMin?: number | null;
   budgetMax?: number | null;
-  prompt?: string | null;
   recommendations: MatchingRec[];
   createdAt: string;
-}
-
-export interface RecommendationListRes {
-  items: MatchingRec[];
-  total: number;
 }
 
 export interface CreateSessionPayload {
@@ -99,7 +83,7 @@ export interface CreateSessionPayload {
   conversationSummary?: string;
   budgetMin: number;
   budgetMax: number;
-  useCoinBoost: boolean;
+  useCoinBoost?: boolean;
 }
 
 export interface ParseIntentHistoryItem {

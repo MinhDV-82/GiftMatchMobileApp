@@ -26,12 +26,8 @@ import { useAuth, useUi } from '@/context';
 import { deleteSession, getSessions } from '@/services';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { MatchingSession, RootStackParamList } from '@/types';
-import {
-  fmtBudgetShort,
-  fmtRelativeDateVi,
-  isFailedSessionStatus,
-  mapMatchingErrorMsg,
-} from '@/utils';
+import { parseApiErr } from '@/utils';
+import { fmtBudget, fmtSessionDate, isFailedStatus } from './gigiHelpers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GigiHistory'>;
 
@@ -63,7 +59,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
         const res = await getSessions({ userId: user.id, page: 1, limit: 30 });
         setList(res);
       } catch (err) {
-        setErrMsg(mapMatchingErrorMsg(err));
+        setErrMsg(parseApiErr(err).message);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -115,7 +111,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
       setDelTarget(null);
       showToast('Đã xóa lịch sử trò chuyện');
     } catch (err) {
-      showToast(mapMatchingErrorMsg(err));
+      showToast(parseApiErr(err).message);
     } finally {
       setDeleting(false);
     }
@@ -125,9 +121,9 @@ export function GigiHistoryScreen({ navigation }: Props) {
     const relLabel = item.relationshipLabel || item.relationship || 'Người nhận';
     const nameLabel = item.recipientName || relLabel;
     const occLabel = item.occasionLabel || item.occasion || '';
-    const budgetShort = fmtBudgetShort(item.budgetMin, item.budgetMax);
+    const budgetShort = fmtBudget(item.budgetMin, item.budgetMax);
     const hasSaved = item.recommendations.some(r => r.isSavedToProfile);
-    const failed = isFailedSessionStatus(item.status);
+    const failed = isFailedStatus(item.status);
     const badgeLabel = failed
       ? 'Chưa hoàn tất'
       : hasSaved
@@ -140,11 +136,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
       occLabel ? `Quà ${occLabel} ${nameLabel}` : `Quà cho ${nameLabel}`,
       budgetShort,
     ].filter(Boolean);
-    const quote =
-      item.notes ||
-      item.prompt ||
-      item.recommendations[0]?.reasonSummary ||
-      '';
+    const quote = item.notes || item.recommendations[0]?.reasonSummary || '';
     const thumbs = item.recommendations.slice(0, 3);
 
     return (
@@ -161,7 +153,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
           <View style={styles.badgeLine}>
             <Badge label={badgeLabel} tone={badgeTone} />
             <AppText variant="micro" color="textMuted" tabularNums>
-              {fmtRelativeDateVi(item.createdAt)}
+              {fmtSessionDate(item.createdAt)}
             </AppText>
           </View>
           <IconButton

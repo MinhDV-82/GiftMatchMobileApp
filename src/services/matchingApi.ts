@@ -1,24 +1,14 @@
 import type {
   CreateSessionPayload,
   MatchingOptionsRes,
-  MatchingRec,
   MatchingSession,
-  MatchingSortBy,
   ParsedIntentRes,
   ParseIntentPayload,
-  RecommendationListRes,
   SaveProductPayload,
 } from '@/types';
 import { apiReq } from './http';
 
 const AI_TIMEOUT_MS = 30000;
-
-export interface GetSessionRecsParams {
-  minPrice?: number;
-  maxPrice?: number;
-  tier?: number;
-  sortBy?: MatchingSortBy;
-}
 
 export function getMatchingOptions(): Promise<MatchingOptionsRes> {
   return apiReq<MatchingOptionsRes>('/matching/options');
@@ -29,7 +19,7 @@ export function createSession(
 ): Promise<MatchingSession> {
   return apiReq<MatchingSession>('/matching/sessions', {
     method: 'POST',
-    body: payload,
+    body: { ...payload, useCoinBoost: false },
     timeoutMs: AI_TIMEOUT_MS,
   });
 }
@@ -50,22 +40,6 @@ export function getSessionDetail(
   id: number | string,
 ): Promise<MatchingSession> {
   return apiReq<MatchingSession>(`/matching/sessions/${id}`);
-}
-
-export async function getSessionRecommendations(
-  id: number | string,
-  params?: GetSessionRecsParams,
-): Promise<MatchingRec[]> {
-  const res = await apiReq<RecommendationListRes | MatchingRec[]>(
-    `/matching/sessions/${id}/recommendations`,
-    {
-      params: params as Record<
-        string,
-        string | number | boolean | undefined | null
-      >,
-    },
-  );
-  return Array.isArray(res) ? res : res?.items ?? [];
 }
 
 export function deleteSession(id: number | string) {
