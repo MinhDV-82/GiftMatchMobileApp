@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -233,19 +235,28 @@ export function BottomSheet({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        style={styles.sheetBackdrop}
+        style={styles.sheetRoot}
         enabled={avoidKeyboard}
         behavior={
           avoidKeyboard && Platform.OS === 'ios' ? 'padding' : undefined
         }
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Đóng bảng"
-          onPress={onClose}
-          style={styles.sheetDismiss}
-        />
-        <View style={[styles.sheetBody, style]}>
+        <Animated.View style={[styles.sheetScrim, { opacity: fadeVal }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Đóng bảng"
+            onPress={onClose}
+            style={styles.sheetDismiss}
+          />
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.sheetBody,
+            style,
+            { transform: [{ translateY: slideVal }] },
+          ]}
+        >
           <View style={styles.sheetHandle} />
           {title ? (
             <View style={styles.sheetHeader}>
@@ -267,7 +278,7 @@ export function BottomSheet({
             </View>
           ) : null}
           {children}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

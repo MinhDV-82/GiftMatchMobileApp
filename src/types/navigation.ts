@@ -1,3 +1,5 @@
+import type { MatchingSession } from './gigi';
+
 export type OtpPurpose = 'REGISTER' | 'FORGOT_PASSWORD';
 
 export type MainTabName = 'Home' | 'Recipients' | 'Events' | 'Discover';
@@ -19,8 +21,10 @@ export type RootStackParamList = {
     sentAt?: number;
     purpose?: OtpPurpose;
   };
-  GigiChat: { recipientId?: number; initialPrompt?: string } | undefined;
-  GigiResults: { sessionId: string | number };
+  GigiChat:
+    | { recipientId?: number; initialPrompt?: string; resetKey?: number }
+    | undefined;
+  GigiResults: { sessionId: string | number; initialSession?: MatchingSession };
   GigiHistory: undefined;
   Catalog:
     | {
