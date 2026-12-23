@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { ApiErr, RootStackParamList } from '@/types';
+import { useAuth, useUi } from '@/context';
+import type { ApiErr, LoginRes, RootStackParamList } from '@/types';
 
 type AuthNavigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -71,6 +72,17 @@ export function useCountdown(until: number) {
         .map(n => String(n).padStart(2, '0'))
         .join(':')
     : '';
+}
+
+export function useCompleteLogin(navigation: AuthNavigation, productId?: number) {
+  const { setSession } = useAuth();
+  const { showToast } = useUi();
+
+  return async (res: LoginRes, remember: boolean) => {
+    await setSession(res, remember);
+    openAfterLogin(navigation, productId);
+    showToast('Đăng nhập thành công!');
+  };
 }
 
 export function openAfterLogin(navigation: AuthNavigation, productId?: number) {

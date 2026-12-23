@@ -16,12 +16,12 @@ import { baseStyles, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 import { parseApiErr } from '@/utils';
 import { AuthLayout, SocialButtons, styles } from './AuthParts';
-import { authError, emailIsValid, openAfterLogin } from './authFlow';
+import { authError, emailIsValid, useCompleteLogin } from './authFlow';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation, route }: Props) {
-  const { setSession, pendingLogin } = useAuth();
+  const { pendingLogin } = useAuth();
   const [email, setEmail] = useState(route.params?.email ?? '');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -31,6 +31,7 @@ export function LoginScreen({ navigation, route }: Props) {
   const [error, setError] = useState('');
   const locked = busy || googleBusy;
   const productId = route.params?.productId;
+  const completeLogin = useCompleteLogin(navigation, productId);
   const address = email.trim().toLowerCase();
   const validEmail = emailIsValid(address);
 
@@ -47,8 +48,7 @@ export function LoginScreen({ navigation, route }: Props) {
     try {
       const res = await loginEmail({ email: address, password });
       if (!navigation.isFocused()) return;
-      await setSession(res, remember);
-      openAfterLogin(navigation, productId);
+      await completeLogin(res, remember);
     } catch (err) {
       const data = parseApiErr(err);
       if (data.errorCode === 'EMAIL_NOT_VERIFIED' && navigation.isFocused()) {
@@ -71,8 +71,7 @@ export function LoginScreen({ navigation, route }: Props) {
     try {
       const res = await signInWithGoogle();
       if (!res || !navigation.isFocused()) return;
-      await setSession(res, remember);
-      openAfterLogin(navigation, productId);
+      await completeLogin(res, remember);
     } catch (err) {
       setError(authError(parseApiErr(err)));
     } finally {
