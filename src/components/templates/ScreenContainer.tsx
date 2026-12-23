@@ -94,10 +94,9 @@ export function FormScreenTemplate({
   const header = (
     <TopAppBar
       variant={auth ? 'auth' : 'subScreenBack'}
-      centerTitle={!!leftSlot}
+      centerTitle={!auth}
+      compact={!auth}
       leftSlot={leftSlot}
-      compact={!!leftSlot}
-      style={leftSlot ? styles.compactHeader : undefined}
       title={title}
       subtitle={subtitle}
       onBack={onBack}
@@ -135,7 +134,6 @@ export function FormScreenTemplate({
 }
 
 const styles = StyleSheet.create({
-  compactHeader: { paddingTop: spacing[2], paddingBottom: spacing[4] },
   flex1: {
     flex: 1,
   },

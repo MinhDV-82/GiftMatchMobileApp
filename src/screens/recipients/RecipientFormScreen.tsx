@@ -52,7 +52,6 @@ import {
 } from './recipientFormat';
 import {
   Art,
-  BackLink,
   QuotaModal,
   Tag,
   styles as common,
@@ -268,7 +267,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   return (
     <FormScreenTemplate
       title={id ? 'Sửa hồ sơ người thân' : 'Tạo hồ sơ người thân'}
-      leftSlot={<BackLink label="Hủy" onPress={navigation.goBack} />}
+      onBack={navigation.goBack}
       style={styles.screen}
       contentContainerStyle={styles.content}
       footer={

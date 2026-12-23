@@ -21,6 +21,7 @@ import {
   IconButton,
   ScreenContainer,
   SystemState,
+  TopAppBar,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
 import { deleteSession, getSessions } from '@/services';
@@ -141,6 +142,7 @@ export function GigiHistoryScreen({ navigation }: Props) {
 
     return (
       <Card
+        elevated={false}
         onPress={() =>
           navigation.navigate('GigiResults', {
             sessionId: item.id,
@@ -210,29 +212,17 @@ export function GigiHistoryScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer withBottomTabClearance={false}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
+      <View style={styles.headerWrap}>
+        <TopAppBar
+          title={`Lịch sử trò chuyện (${list.length})`}
+          compact
+          centerTitle
+          onBack={() =>
             navigation.canGoBack()
               ? navigation.goBack()
               : navigation.navigate('GigiChat')
           }
-          style={styles.backLink}
-        >
-          <Icon name="back" size={16} color="iconPrimary" />
-          <AppText variant="caption" color="textSecondary">
-            Chat GiGi
-          </AppText>
-        </Pressable>
-        <AppText
-          variant="titleNav"
-          color="textPrimary"
-          numberOfLines={1}
-          style={styles.flex1}
-        >
-          {`Lịch sử trò chuyện (${list.length})`}
-        </AppText>
+        />
       </View>
 
       {user && list.length > 0 ? (
@@ -361,19 +351,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[12],
+  headerWrap: {
     paddingHorizontal: spacing.screenMargin,
-    paddingVertical: spacing[12],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
-  },
-  backLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[4],
   },
   filterBar: {
     paddingVertical: spacing[8],

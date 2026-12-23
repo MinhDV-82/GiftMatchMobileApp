@@ -12,7 +12,7 @@ import {
 } from '@/components';
 import { useAuth, useUi } from '@/context';
 import { getPublicWishlist } from '@/services';
-import { borderWidth, colors, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import type { PublicWishlistRes, RootStackParamList } from '@/types';
 import { openExternalUrl, parseApiErr } from '@/utils';
 import { WishlistItemCard } from './WishlistItemCard';
@@ -128,6 +128,7 @@ export function WishlistPublicScreen({ navigation, route }: Props) {
       <View style={styles.header}>
         <TopAppBar
           compact
+          centerTitle
           title="Wishlist chia sẻ"
           onBack={handleBack}
           rightSlot={
@@ -246,8 +247,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: spacing.screenMargin,
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
   },
   headerRight: {
     flexDirection: 'row',

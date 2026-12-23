@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Badge, Card, Icon2D, IconButton } from '@/components';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
+import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { MatchingRec } from '@/types';
 import { fmtVnd } from '@/utils';
 
@@ -101,7 +101,7 @@ export function GigiResultCard({
   }
 
   return (
-    <Card padding={spacing[12]} style={styles.regularCard}>
+    <Card elevated={false} padding={spacing[12]} style={styles.regularCard}>
       {content}
     </Card>
   );
@@ -115,11 +115,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderPrimary,
     padding: spacing[14],
     gap: spacing[12],
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.24,
-    shadowRadius: 16,
-    elevation: 8,
   },
   featuredBody: {
     flexDirection: 'row',
@@ -136,7 +131,6 @@ const styles = StyleSheet.create({
   },
   regularCard: {
     gap: spacing[10],
-    ...shadows.card,
   },
   regularBody: {
     flexDirection: 'row',
