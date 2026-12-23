@@ -51,7 +51,7 @@ export function AuthMark({ name }: { name: Mark }) {
 }
 
 interface LayoutProps {
-  title: string;
+  title?: string;
   back?: string;
   onBack?: () => void;
   tone?: 'error' | 'success';
@@ -63,7 +63,7 @@ interface LayoutProps {
 }
 
 export function AuthLayout({
-  title,
+  title = '',
   back,
   onBack,
   tone,

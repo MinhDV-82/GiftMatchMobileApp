@@ -99,8 +99,6 @@ export function RegisterScreen({ navigation, route }: Props) {
   };
   return (
     <AuthLayout
-      title="Đăng ký mới"
-      back="Đăng nhập"
       onBack={login}
       heading="Tạo tài khoản mới"
       subtitle="Tạo tài khoản miễn phí trong vài giây."

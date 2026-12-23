@@ -54,7 +54,26 @@ export function TopAppBar({
   rightSlot,
   style,
 }: TopAppBarProps) {
+  const backButton = onBack ? (
+    <IconButton
+      icon="back"
+      size={centerTitle ? 40 : undefined}
+      accessibilityLabel="Quay lại"
+      onPress={onBack}
+    />
+  ) : null;
+
   if (variant === 'auth') {
+    if (!title) {
+      if (!onBack && !rightSlot) return null;
+      return (
+        <View style={[styles.container, styles.auth, style]}>
+          {backButton}
+          {rightSlot}
+        </View>
+      );
+    }
+
     return (
       <View style={[styles.container, styles.auth, style]}>
         {onBack ? (
@@ -124,17 +143,7 @@ export function TopAppBar({
   if (centerTitle) {
     return (
       <View style={[styles.container, style]}>
-        <View style={styles.centerSide}>
-          {leftSlot ??
-            (onBack ? (
-              <IconButton
-                icon="back"
-                size={40}
-                accessibilityLabel="Quay lại"
-                onPress={onBack}
-              />
-            ) : null)}
-        </View>
+        <View style={styles.centerSide}>{leftSlot ?? backButton}</View>
         <AppText
           variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
           color="textPrimary"
@@ -152,13 +161,7 @@ export function TopAppBar({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.leftRow}>
-        {onBack ? (
-          <IconButton
-            icon="back"
-            accessibilityLabel="Quay lại"
-            onPress={onBack}
-          />
-        ) : null}
+        {backButton}
         <View style={styles.titleBlock}>
           {badge ? (
             <AppText variant="micro" color="textBrand">

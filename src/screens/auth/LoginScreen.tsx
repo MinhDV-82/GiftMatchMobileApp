@@ -82,7 +82,6 @@ export function LoginScreen({ navigation, route }: Props) {
 
   return (
     <AuthLayout
-      title="Đăng nhập"
       onBack={navigation.canGoBack() ? navigation.goBack : undefined}
       mark="login"
       heading="Đăng nhập GiftMatch"

@@ -61,8 +61,6 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
   };
   return (
     <AuthLayout
-      title="Khôi phục mật khẩu"
-      back="Đăng nhập"
       onBack={login}
       mark="forgot"
       heading="Quên mật khẩu?"
