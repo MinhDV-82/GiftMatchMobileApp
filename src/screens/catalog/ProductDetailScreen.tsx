@@ -398,7 +398,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                 <Chip
                   variant="quickPick"
                   selected
-                  label={`✦ ${score10.toFixed(1)}/10 ${hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'} · Xem lý do`}
+                  label={`✦ ${score10.toFixed(1)}/10 ${hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'}`}
                   onPress={() => setShowScore(true)}
                 />
                 <View style={styles.ratingBox}>
@@ -633,8 +633,8 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   meaningCard: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
+    backgroundColor: colors.surface,
+    borderColor: colors.borderSubtle,
     gap: spacing[8],
   },
   meaningHead: {

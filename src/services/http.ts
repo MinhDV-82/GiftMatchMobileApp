@@ -9,6 +9,7 @@ export interface ApiReqOpts {
   body?: unknown;
   params?: Record<string, string | number | boolean | undefined | null>;
   auth?: boolean;
+  timeoutMs?: number;
 }
 
 export const apiClient = axios.create({
@@ -16,6 +17,8 @@ export const apiClient = axios.create({
   timeout: API_TIMEOUT_MS,
   headers: { Accept: 'application/json' },
 });
+
+let refreshPromise: Promise<string | null> | null = null;
 
 async function refreshToken(): Promise<string | null> {
   const cur = await getTokens();
@@ -40,6 +43,15 @@ async function refreshToken(): Promise<string | null> {
   }
 }
 
+function refreshTokenOnce(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = refreshToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
   const useAuth = opts?.auth !== false;
   const headers: Record<string, string> = {};
@@ -55,13 +67,19 @@ export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
     data: opts?.body,
     params: opts?.params,
     headers,
+    ...(opts?.timeoutMs ? { timeout: opts.timeoutMs } : {}),
   };
   try {
     const res = await apiClient.request(reqCfg);
     return (res.data?.data !== undefined ? res.data.data : res.data) as T;
   } catch (err) {
-    if (useAuth && headers.Authorization && axios.isAxiosError(err) && err.response?.status === 401) {
-      const nextTok = await refreshToken();
+    if (
+      useAuth &&
+      headers.Authorization &&
+      axios.isAxiosError(err) &&
+      err.response?.status === 401
+    ) {
+      const nextTok = await refreshTokenOnce();
       if (nextTok) {
         const res = await apiClient.request({
           ...reqCfg,
@@ -71,7 +89,10 @@ export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
       }
     }
     if (axios.isAxiosError(err)) {
-      throw parseApiErr(err.response?.data ?? err.message, err.response?.status ?? 0);
+      throw parseApiErr(
+        err.response?.data ?? err.message,
+        err.response?.status ?? 0,
+      );
     }
     throw parseApiErr(err, 0);
   }
