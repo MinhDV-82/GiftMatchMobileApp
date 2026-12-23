@@ -1,20 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppText,
   Badge,
+  BottomSheet,
   Button,
   Card,
   Chip,
   FormScreenTemplate,
   Icon,
+  Input,
   RecipientCard,
   SystemState,
+  TextArea,
 } from '@/components';
 import { useUi } from '@/context';
-import { getRecipient, getRecipientGifts } from '@/services';
+import { getRecipient, getRecipientGifts, markGiftGifted } from '@/services';
 import {
   baseStyles,
   borderWidth,
@@ -24,6 +27,8 @@ import {
   radius,
   sizing,
   spacing,
+  tabularNums,
+  typography,
 } from '@/theme';
 import type { Recipient, RecipientGift, RootStackParamList } from '@/types';
 import { calcCrmPct, fmtVnd, parseApiErr } from '@/utils';
@@ -32,8 +37,11 @@ import {
   budgetText,
   dateText,
   fullName,
+  readDate,
+  readPrice,
   relationName,
   sizeText,
+  todayIso,
 } from './recipientFormat';
 import {
   Art,
@@ -140,11 +148,150 @@ function GiftImage({ gift, small }: { gift: RecipientGift; small?: boolean }) {
   );
 }
 
+interface GiftSheetProps {
+  gift: RecipientGift;
+  item: Recipient;
+  onClose: () => void;
+  onSaved: (gift: RecipientGift) => void;
+}
+
+function GiftSheet({ gift, item, onClose, onSaved }: GiftSheetProps) {
+  const [date, setDate] = useState(dateText(todayIso()));
+  const [price, setPrice] = useState(fmtVnd(gift.price));
+  const [note, setNote] = useState(
+    [gift.occasion, gift.notes].filter(Boolean).join(' — '),
+  );
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const close = () => {
+    if (!busy) onClose();
+  };
+  async function save() {
+    const giftedDate = readDate(date);
+    const amount = readPrice(price);
+    if (!giftedDate)
+      return setErr(
+        'Nhập ngày tặng hợp lệ theo DD/MM/YYYY, không sau hôm nay.',
+      );
+    if (price.trim() && amount === null)
+      return setErr('Giá thực trả phải là số tiền hợp lệ.');
+    const parts = note.trim().split(/\s+[—–-]\s+/);
+    const hasOccasion = parts.length > 1 && parts[0].length <= 50;
+    const occasion = hasOccasion
+      ? parts.shift()
+      : note.trim() === gift.occasion
+      ? gift.occasion
+      : undefined;
+    const notes = parts.join(' — ').trim();
+    setBusy(true);
+    setErr('');
+    try {
+      const updated = await markGiftGifted(item.id, gift.id, {
+        giftedDate,
+        price: amount ?? undefined,
+        occasion,
+        notes: notes && notes !== occasion ? notes : undefined,
+      });
+      onSaved(updated);
+    } catch (e) {
+      setBusy(false);
+      setErr(parseApiErr(e).message);
+    }
+  }
+  return (
+    <BottomSheet
+      visible
+      avoidKeyboard
+      title="Xác nhận đã tặng quà"
+      onClose={close}
+      style={common.sheet}
+      closeSlot={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Đóng"
+          style={common.close}
+          onPress={close}
+        >
+          <Art name="close" />
+        </Pressable>
+      }
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.sheetBody}
+      >
+        <Card elevated={false} padding={spacing[10]} style={styles.giftRow}>
+          <GiftImage gift={gift} small />
+          <View style={baseStyles.flex1}>
+            <AppText variant="bodySemibold">{gift.productName}</AppText>
+            <AppText variant="caption" color="textSecondary">
+              Người nhận: {fullName(item)}
+            </AppText>
+          </View>
+        </Card>
+        <View style={common.fields}>
+          <Input
+            compact
+            required
+            containerStyle={baseStyles.flex1}
+            fieldStyle={common.field}
+            label="Ngày tặng"
+            placeholder="DD/MM/YYYY"
+            value={date}
+            onChangeText={setDate}
+            maxLength={10}
+            style={tabularNums}
+          />
+          <Input
+            compact
+            containerStyle={baseStyles.flex1}
+            fieldStyle={common.field}
+            label="Giá thực trả (VNĐ)"
+            value={price}
+            selectTextOnFocus
+            onChangeText={setPrice}
+            keyboardType="number-pad"
+            style={[typography.bodySemibold, tabularNums]}
+          />
+        </View>
+        <TextArea
+          label={'Dịp tặng & Cảm nhận của ' + relationName(item.relationship)}
+          value={note}
+          onChangeText={setNote}
+          placeholder="Sinh nhật — Cảm nhận khi nhận quà"
+          fieldStyle={common.field}
+          style={typography.bodyCompact}
+          minHeight={componentTokens.recipient.noteHeight}
+          maxLength={500}
+        />
+        <Card subtle padding={spacing[8]} style={styles.hint}>
+          <AppText variant="tabLabel" color="textSecondary" align="center">
+            GiGi sẽ ghi nhớ để không gợi ý trùng món này vào dịp sau.
+          </AppText>
+        </Card>
+        {err ? (
+          <AppText variant="caption" color="textError">
+            {err}
+          </AppText>
+        ) : null}
+      </ScrollView>
+      <Button
+        label="Lưu đã tặng"
+        size="lg"
+        loading={busy}
+        onPress={save}
+        style={common.action}
+      />
+    </BottomSheet>
+  );
+}
+
 export function RecipientDetailScreen({ navigation, route }: Props) {
   const { recipientId } = route.params;
-  const { openGigi } = useUi();
+  const { openGigi, showToast } = useUi();
   const [item, setItem] = useState<Recipient>();
   const [gifts, setGifts] = useState<RecipientGift[]>([]);
+  const [selected, setSelected] = useState<RecipientGift>();
   const [filter, setFilter] = useState<'ALL' | RecipientGift['status']>('ALL');
   const [err, setErr] = useState('');
   const [retry, setRetry] = useState(0);
@@ -170,6 +317,12 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
 
   const rel = item ? relationName(item.relationship) : '';
   const filtered = gifts.filter(g => filter === 'ALL' || g.status === filter);
+  function handleSaved(updated: RecipientGift) {
+    setGifts(prev => prev.map(g => (g.id === updated.id ? updated : g)));
+    setSelected(undefined);
+    if (filter === 'SAVED') setFilter('GIFTED');
+    showToast('Đã lưu vào lịch sử tặng quà.');
+  }
 
   return (
     <FormScreenTemplate
@@ -327,11 +480,29 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
                     ) : null}
                   </View>
                 </Pressable>
+                {saved ? (
+                  <Button
+                    label={'Đánh dấu đã tặng cho ' + rel}
+                    variant="outline"
+                    size="sm"
+                    style={styles.mark}
+                    leftIcon={<Art name="check" />}
+                    onPress={() => setSelected(g)}
+                  />
+                ) : null}
               </Card>
             );
           })}
         </>
       )}
+      {selected && item ? (
+        <GiftSheet
+          item={item}
+          gift={selected}
+          onClose={() => setSelected(undefined)}
+          onSaved={handleSaved}
+        />
+      ) : null}
     </FormScreenTemplate>
   );
 }
@@ -369,4 +540,12 @@ const styles = StyleSheet.create({
   giftText: { flex: 1, gap: spacing[2] },
   giftTop: { ...common.tags, gap: spacing[6] },
   price: { marginLeft: 'auto' },
+  mark: {
+    height: sizing.touchTarget,
+    backgroundColor: colors.surfaceSubtle,
+    borderColor: colors.borderSubtle,
+    borderRadius: componentTokens.recipient.inputRadius,
+  },
+  sheetBody: { gap: spacing[12] },
+  hint: { borderRadius: radius.sm },
 });
