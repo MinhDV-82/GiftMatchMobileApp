@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { AppText, Badge, Button, Card, Icon } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { EventItem, Recipient } from '@/types';
@@ -59,43 +60,80 @@ export function HomeBentoRow({
 
   return (
     <View style={styles.bentoRow}>
-      <Card elevated={false} padding={spacing[12]} style={styles.ticketCard}>
-        <View style={styles.ticketTop}>
-          <View style={styles.ticketIcon}>
-            <Icon name="calendar" size="sm" color="iconBrand" />
+      <Card elevated={false} padding={0} style={styles.ticketCard}>
+        <View pointerEvents="none" style={styles.ticketGradBg}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="ticketCardGrad" x1="0" y1="0" x2="0.86" y2="1">
+                <Stop offset="0" stopColor="#FFEAE4" />
+                <Stop offset="0.54" stopColor="#FFF8F6" />
+                <Stop offset="1" stopColor="#FFFFFF" />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="url(#ticketCardGrad)"
+            />
+          </Svg>
+        </View>
+        <View pointerEvents="none" style={[styles.ticketNotch, styles.notchLeft]} />
+        <View pointerEvents="none" style={[styles.ticketNotch, styles.notchRight]} />
+
+        <View style={styles.ticketInner}>
+          <View style={styles.ticketTop}>
+            <View style={styles.ticketIcon}>
+              <Icon name="calendar" size="sm" color="iconBrand" />
+            </View>
+            {hasRec ? (
+              <View style={styles.ticketDaysPill}>
+                <AppText variant="micro" color="textBrand" tabularNums>
+                  Còn {Math.max(0, eventDays)} ngày
+                </AppText>
+              </View>
+            ) : null}
           </View>
-          {hasRec ? (
-            <Badge label={`Còn ${Math.max(0, eventDays)} ngày`} tone="brand" />
-          ) : null}
-        </View>
 
-        <View style={styles.ticketCopy}>
-          <AppText
-            variant="bodySemibold"
-            color="textPrimary"
-            numberOfLines={1}
-            style={styles.ticketTitle}
+          <View style={styles.ticketCopy}>
+            <AppText
+              variant="bodySemibold"
+              color="textPrimary"
+              numberOfLines={1}
+              style={styles.ticketTitle}
+            >
+              {hasRec && firstRec
+                ? firstEvent?.title || `Sinh nhật ${firstRec.name}`
+                : 'Nhắc ngày quan trọng'}
+            </AppText>
+            <AppText
+              variant="micro"
+              color="textSecondary"
+              numberOfLines={2}
+              style={styles.ticketSub}
+            >
+              {hasRec && firstRec
+                ? firstEvent
+                  ? `${eventDateText} · Nhắc sớm`
+                  : firstRec.birthday || 'Nhắc sớm để chọn quà'
+                : 'Lưu sinh nhật & kỷ niệm\nđể được nhắc sớm'}
+            </AppText>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={onTicketPress}
+            style={({ pressed }) => [
+              styles.ticketCta,
+              pressed ? styles.ticketCtaPressed : undefined,
+            ]}
           >
-            {hasRec && firstRec
-              ? firstEvent?.title || `Sinh nhật ${firstRec.name}`
-              : 'Nhắc ngày quan trọng'}
-          </AppText>
-          <AppText variant="caption" color="textSecondary" numberOfLines={2}>
-            {hasRec && firstRec
-              ? firstEvent
-                ? `${eventDateText} · Nhắc sớm`
-                : firstRec.birthday || 'Nhắc sớm để chọn quà'
-              : 'Lưu sinh nhật & kỷ niệm\nđể được nhắc sớm'}
-          </AppText>
+            <AppText variant="micro" color="textBrand">
+              {hasRec ? 'Chọn quà →' : '+ Thêm người thân'}
+            </AppText>
+          </Pressable>
         </View>
-
-        <Button
-          label={hasRec ? 'Chọn quà →' : '+ Thêm người thân'}
-          variant="outline"
-          size="sm"
-          style={styles.ticketCta}
-          onPress={onTicketPress}
-        />
       </Card>
 
       {hasRec ? (
@@ -223,16 +261,49 @@ const styles = StyleSheet.create({
   },
   ticketCard: {
     flex: 1.32,
-    minHeight: 142,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
-    borderRadius: radius.card,
+    minHeight: 148,
+    backgroundColor: colors.surface,
+    borderColor: '#F2D2CA',
+    borderRadius: 22,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  ticketGradBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  ticketNotch: {
+    position: 'absolute',
+    top: 67,
+    width: 14,
+    height: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.canvas,
+    borderWidth: borderWidth.hairline,
+    borderColor: '#F2D2CA',
+  },
+  notchLeft: {
+    left: -8,
+  },
+  notchRight: {
+    right: -8,
+  },
+  ticketInner: {
+    flex: 1,
+    padding: spacing[12],
     justifyContent: 'space-between',
     gap: spacing[8],
   },
   ticketTitle: {
-    fontSize: 13,
+    fontSize: 13.5,
     lineHeight: 18,
+  },
+  ticketSub: {
+    fontWeight: '400',
+    lineHeight: 15,
   },
   ticketTop: {
     flexDirection: 'row',
@@ -240,13 +311,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing[6],
   },
+  ticketDaysPill: {
+    paddingHorizontal: spacing[10],
+    paddingVertical: spacing[2],
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidth.hairline,
+    borderColor: '#F3D2CA',
+  },
   ticketIcon: {
     width: 34,
     height: 34,
-    borderRadius: radius.sm,
+    borderRadius: 11,
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
+    borderColor: '#F2DCD6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -255,15 +334,24 @@ const styles = StyleSheet.create({
   },
   ticketCta: {
     alignSelf: 'flex-start',
-    borderColor: colors.borderBrandDash,
+    height: 28,
+    paddingHorizontal: spacing[12],
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.hairline,
+    borderColor: '#F2C7BF',
     backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ticketCtaPressed: {
+    opacity: 0.78,
   },
   bentoSideCard: {
     flex: 1,
-    minHeight: 142,
+    minHeight: 148,
     backgroundColor: colors.surface,
     borderColor: colors.borderSubtle,
-    borderRadius: radius.card,
+    borderRadius: 22,
     justifyContent: 'space-between',
     gap: spacing[6],
   },
