@@ -15,13 +15,18 @@ import type {
   Recipient,
   RootStackParamList,
 } from '@/types';
+import { fmtDateVi, parseApiErr } from '@/utils';
 import {
   buildSessionPayload,
-  fmtBudgetShort,
-  fmtDateVi,
-  mapMatchingErrorMsg,
-  validateBudgetRange,
-} from '@/utils';
+  DEFAULT_BUDGET_MAX,
+  DEFAULT_BUDGET_MIN,
+  DEFAULT_PLACEHOLDER,
+  EMPTY_CRITERIA,
+  fmtBudget,
+  type GigiCriteriaState,
+  mergeCriteria,
+  normalizeGender,
+} from './gigiHelpers';
 
 export type GigiChatStep =
   | 'idle'
@@ -39,29 +44,6 @@ export interface GigiChatMsg {
   profile?: Recipient;
 }
 
-export interface GigiCriteriaState {
-  recipientId: number | null;
-  recipientName: string;
-  recipientBirth: string;
-  relationship: string | null;
-  relationshipLabel: string;
-  occasionSlug: string | null;
-  occasionText: string;
-  budgetMin: number | null;
-  budgetMax: number | null;
-  meaningSlugs: string[];
-  interestSlugs: string[];
-  avoidSlugs: string[];
-  avoidNotes: string;
-  notes: string;
-  gender?: string;
-  tone?: string;
-  closeness?: string;
-  giftStyle?: string;
-  relationshipStage?: string;
-  conversationSummary?: string;
-}
-
 const EMPTY_OPTIONS: MatchingOptionsRes = {
   relationships: [],
   occasions: [],
@@ -71,36 +53,6 @@ const EMPTY_OPTIONS: MatchingOptionsRes = {
   budgetPresets: [],
   starterPrompts: [],
 };
-
-const EMPTY_CRITERIA: GigiCriteriaState = {
-  recipientId: null,
-  recipientName: '',
-  recipientBirth: '',
-  relationship: null,
-  relationshipLabel: '',
-  occasionSlug: null,
-  occasionText: '',
-  budgetMin: null,
-  budgetMax: null,
-  meaningSlugs: [],
-  interestSlugs: [],
-  avoidSlugs: [],
-  avoidNotes: '',
-  notes: '',
-};
-
-export function normalizeGender(
-  val?: string | null,
-): 'male' | 'female' | undefined {
-  const low = (val ?? '').trim().toLowerCase();
-  if (low === 'male') {
-    return 'male';
-  }
-  if (low === 'female') {
-    return 'female';
-  }
-  return undefined;
-}
 
 function toggleList(list: string[], val: string): string[] {
   return list.includes(val) ? list.filter(x => x !== val) : [...list, val];
@@ -134,9 +86,8 @@ export function useGigiChat({
   const [chatStep, setChatStep] = useState<GigiChatStep>('idle');
   const [readyToRecommend, setReadyToRecommend] = useState(false);
   const [guideHint, setGuideHint] = useState('');
-  const [composerPlaceholder, setComposerPlaceholder] = useState(
-    'Nhắn GiGi (người nhận, dịp, ngân sách...)',
-  );
+  const [composerPlaceholder, setComposerPlaceholder] =
+    useState(DEFAULT_PLACEHOLDER);
   const [quickReplies, setQuickReplies] = useState<GigiQuickReply[]>([]);
   const [recipientSheetOpen, setRecipientSheetOpen] = useState(false);
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
@@ -169,7 +120,7 @@ export function useGigiChat({
     setChatStep('idle');
     setReadyToRecommend(false);
     setGuideHint('');
-    setComposerPlaceholder('Nhắn GiGi (người nhận, dịp, ngân sách...)');
+    setComposerPlaceholder(DEFAULT_PLACEHOLDER);
     setQuickReplies([]);
     setRecipientSheetOpen(false);
     setInfoSheetOpen(false);
@@ -225,30 +176,20 @@ export function useGigiChat({
   const occasionLabel =
     criteria.occasionText ||
     (criteria.occasionSlug ? getSlugLabel(criteria.occasionSlug) : '');
-  const budgetLabel = fmtBudgetShort(criteria.budgetMin, criteria.budgetMax);
+  const budgetLabel = fmtBudget(criteria.budgetMin, criteria.budgetMax);
 
-  const capturedCount = useMemo(() => {
-    let count = 0;
-    if (targetLabel) {
-      count += 1;
-    }
-    if (criteria.occasionSlug) {
-      count += 1;
-    }
-    if (criteria.budgetMax !== null && criteria.budgetMax >= 50000) {
-      count += 1;
-    }
-    if (criteria.interestSlugs.length > 0) {
-      count += 1;
-    }
-    if (criteria.meaningSlugs.length > 0) {
-      count += 1;
-    }
-    if (criteria.avoidNotes.trim() || criteria.avoidSlugs.length > 0) {
-      count += 1;
-    }
-    return count;
-  }, [targetLabel, criteria]);
+  const capturedCount = useMemo(
+    () =>
+      [
+        Boolean(targetLabel),
+        Boolean(criteria.occasionSlug),
+        criteria.budgetMax !== null && criteria.budgetMax >= DEFAULT_BUDGET_MIN,
+        criteria.interestSlugs.length > 0,
+        criteria.meaningSlugs.length > 0,
+        Boolean(criteria.avoidNotes.trim() || criteria.avoidSlugs.length > 0),
+      ].filter(Boolean).length,
+    [targetLabel, criteria],
+  );
 
   const welcomeText = useMemo(() => {
     const shortName = user?.fullName?.trim()
@@ -273,7 +214,8 @@ export function useGigiChat({
           ? 'male'
           : undefined);
       const hasBudget =
-        typeof found.budgetMax === 'number' && found.budgetMax >= 50000;
+        typeof found.budgetMax === 'number' &&
+        found.budgetMax >= DEFAULT_BUDGET_MIN;
       const hasInterests = Boolean(found.interestSlugs?.length);
 
       setCriteria(prev => ({
@@ -401,13 +343,8 @@ export function useGigiChat({
   }, [requireAuth, navigation]);
 
   const submitMatching = useCallback(async () => {
-    const finalMin = criteria.budgetMin ?? 50000;
-    const finalMax = criteria.budgetMax ?? 800000;
-    const rangeErr = validateBudgetRange(finalMin, finalMax);
-    if (rangeErr) {
-      setErrMsg(rangeErr);
-      return;
-    }
+    const finalMin = criteria.budgetMin ?? DEFAULT_BUDGET_MIN;
+    const finalMax = criteria.budgetMax ?? DEFAULT_BUDGET_MAX;
     if (!user) {
       requireAuth('Đăng nhập để GiGi AI gợi ý quà từ hệ thống.');
       return;
@@ -442,7 +379,7 @@ export function useGigiChat({
         initialSession: session,
       });
     } catch (err) {
-      setErrMsg(mapMatchingErrorMsg(err));
+      setErrMsg(parseApiErr(err).message);
     } finally {
       setSubmitting(false);
     }
@@ -492,48 +429,7 @@ export function useGigiChat({
         });
         const c = res.extractedCriteria;
         if (c) {
-          setCriteria(prev => {
-            const addedInt = c.interestSlugs ?? [];
-            const removedInt = c.removeInterestSlugs ?? [];
-            const nextInterests =
-              addedInt.length > 0 || removedInt.length > 0
-                ? (addedInt.length > 0 ? addedInt : prev.interestSlugs).filter(
-                    slug => !removedInt.includes(slug),
-                  )
-                : prev.interestSlugs;
-            const nextGender = normalizeGender(c.gender);
-            return {
-              ...prev,
-              recipientId:
-                typeof c.recipientId === 'number'
-                  ? c.recipientId
-                  : prev.recipientId,
-              recipientName: c.recipientName || prev.recipientName,
-              relationship: c.relationship
-                ? c.relationship.toUpperCase()
-                : prev.relationship,
-              relationshipLabel: c.relationshipLabel || prev.relationshipLabel,
-              occasionSlug: c.occasionSlug || prev.occasionSlug,
-              occasionText:
-                c.occasionLabel || c.occasion || prev.occasionText,
-              budgetMin:
-                typeof c.budgetMin === 'number' ? c.budgetMin : prev.budgetMin,
-              budgetMax:
-                typeof c.budgetMax === 'number' ? c.budgetMax : prev.budgetMax,
-              meaningSlugs: c.meaningSlugs?.length
-                ? c.meaningSlugs
-                : prev.meaningSlugs,
-              interestSlugs: nextInterests,
-              avoidSlugs: c.avoidSlugs?.length ? c.avoidSlugs : prev.avoidSlugs,
-              avoidNotes: c.avoidNotes || prev.avoidNotes,
-              gender: nextGender ?? prev.gender,
-              tone: c.tone ?? prev.tone,
-              closeness: c.closeness ?? prev.closeness,
-              giftStyle: c.giftStyle ?? prev.giftStyle,
-              relationshipStage: c.relationshipStage ?? prev.relationshipStage,
-              conversationSummary: c.contextSummary ?? prev.conversationSummary,
-            };
-          });
+          setCriteria(prev => mergeCriteria(prev, c));
         }
         const reply = res.isGiftRelated
           ? res.replyMessage?.trim() ||
@@ -551,15 +447,13 @@ export function useGigiChat({
             isReady ? 'results' : ((res.nextStep as GigiChatStep) ?? chatStep),
           );
           setGuideHint(res.guideHint ?? '');
-          setComposerPlaceholder(
-            res.placeholder || 'Nhắn GiGi (người nhận, dịp, ngân sách...)',
-          );
+          setComposerPlaceholder(res.placeholder || DEFAULT_PLACEHOLDER);
           setQuickReplies(
             Array.isArray(res.quickReplies) ? res.quickReplies : [],
           );
         }
       } catch (err) {
-        setErrMsg(mapMatchingErrorMsg(err));
+        setErrMsg(parseApiErr(err).message);
       } finally {
         setParsing(false);
       }
@@ -604,7 +498,7 @@ export function useGigiChat({
     (chatStep !== 'gender' &&
       Boolean(targetLabel) &&
       criteria.budgetMax !== null &&
-      criteria.budgetMax >= 50000);
+      criteria.budgetMax >= DEFAULT_BUDGET_MIN);
 
   return {
     user,
