@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -8,21 +9,23 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { appImages } from '@/assets/images';
+import { SvgXml } from 'react-native-svg';
 import {
   AppText,
   Badge,
   Card,
   Chip,
+  GigiMascot,
   Icon,
   ProductCard,
   SearchBar,
+  SeasonalOverlay,
   SystemState,
   TopAppBar,
   type MainTabKey,
 } from '@/components';
-import { HomeBentoRow } from './HomeBentoRow';
-import { useAuth, useUi } from '@/context';
+import { HomeBentoRow } from '@/screens/home/HomeBentoRow';
+import { useAuth, useTheme, useUi } from '@/context';
 import { goTo } from '@/navigation/navRef';
 import {
   getDiscountPct,
@@ -44,7 +47,7 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { colors, radius, sizing, spacing } from '@/theme';
+import { borderWidth, colors, radius, sizing, spacing } from '@/theme';
 import type { DiscoveryHomeRes, EventItem, GiftProduct } from '@/types';
 import { calcDaysLeft, fmtVnd, parseApiErr } from '@/utils';
 
@@ -169,6 +172,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
+  const { theme, isSeasonal, fxOn, openPicker } = useTheme();
   const { requireAuth, openGigi, showToast } = useUi();
 
   const recipients = useAppSelector(s => s.recipients.list);
@@ -316,6 +320,14 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const scrollBottom: ViewStyle = {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[48],
   };
+  const quickThemeBtnStyle: ViewStyle = {
+    backgroundColor: theme.accentSoft,
+    borderColor: theme.accentBorder,
+  };
+  const heroBorderStyle: ViewStyle | undefined = isSeasonal
+    ? { borderColor: theme.accentBorder }
+    : undefined;
+  const scrimStyle: ViewStyle = { backgroundColor: theme.scrim };
 
   const openDetail = (item: GiftProduct, isSpot = false) => {
     goTo('ProductDetail', {
@@ -332,6 +344,17 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
 
   return (
     <View style={[styles.screen, topPad]}>
+      {isSeasonal && theme.garlandSvg ? (
+        <View pointerEvents="none" style={styles.garlandWrap}>
+          <SvgXml
+            xml={theme.garlandSvg}
+            width="100%"
+            height={22}
+            preserveAspectRatio="xMidYMin slice"
+          />
+        </View>
+      ) : null}
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, scrollBottom]}
@@ -339,7 +362,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => getData(true)}
-            tintColor={colors.primary}
+            tintColor={theme.accent}
           />
         }
       >
@@ -354,62 +377,119 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           onNotifPress={() =>
             onSwitchTab ? onSwitchTab('Events') : goTo('MainTabs', { tab: 'Events' })
           }
+          rightSlot={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Chọn giao diện theo mùa"
+              onPress={openPicker}
+              style={[styles.themeQuickBtn, quickThemeBtnStyle]}
+            >
+              <SvgXml xml={theme.quickIconSvg} width={18} height={18} />
+            </Pressable>
+          }
         />
 
-        <Card elevated={false} padding={spacing[12]} style={styles.heroCard}>
-          <Image
-            source={appImages.gigiHeroFlipped}
-            resizeMode="contain"
-            pointerEvents="none"
-            style={styles.heroMascot}
-          />
-          <View style={styles.heroBody}>
-            <Badge label="✦ Trợ lý quà tặng GiGi" tone="brand" />
-            <AppText
-              variant="titleCard"
-              color="textPrimary"
-              numberOfLines={1}
-              style={styles.heroTitle}
-            >
-              Hôm nay chọn quà tặng ai?
-            </AppText>
-            <View style={styles.promptRow}>
-              <Chip
-                variant="criteria"
-                label="Sinh nhật"
-                leftIcon={<Icon name="gift" size={12} color="iconBrand" />}
-                style={styles.promptChip}
-                onPress={() => openGigi({ initialPrompt: 'Gợi ý quà sinh nhật tinh tế' })}
-              />
-              <Chip
-                variant="criteria"
-                label="Tặng Mẹ"
-                leftIcon={<Icon name="heart" size={12} color="iconBrand" />}
-                style={styles.promptChip}
-                onPress={() =>
-                  openGigi({
-                    recipientId: motherRec?.id,
-                    initialPrompt: 'Gợi ý quà tặng Mẹ ý nghĩa',
-                  })
-                }
-              />
-              <Chip
-                variant="criteria"
-                label="Biếu Sếp"
-                leftIcon={<Icon name="sparkles" size={12} color="iconBrand" />}
-                style={styles.promptChip}
-                onPress={() => openGigi({ initialPrompt: 'Gợi ý quà biếu Sếp lịch sự' })}
+        {isSeasonal && theme.banner ? (
+          <Card
+            elevated={false}
+            padding={0}
+            style={[styles.seasonalHeroCard, heroBorderStyle]}
+          >
+            <Image
+              source={theme.banner}
+              resizeMode="cover"
+              style={styles.seasonalHeroBg}
+            />
+            <View pointerEvents="none" style={[styles.seasonalScrim, scrimStyle]} />
+            <View style={[styles.heroBody, styles.seasonalHeroPad]}>
+              <View style={styles.seasonalBadge}>
+                <AppText variant="micro" color="textOnPrimary" numberOfLines={1}>
+                  {theme.badgeText}
+                </AppText>
+              </View>
+              <AppText
+                variant="titleCard"
+                color="textOnPrimary"
+                numberOfLines={1}
+              >
+                {theme.headline}
+              </AppText>
+              <View style={styles.promptRow}>
+                {theme.chips.map(ch => (
+                  <Pressable
+                    key={ch.label}
+                    accessibilityRole="button"
+                    onPress={() => openGigi({ initialPrompt: ch.prompt })}
+                    style={styles.seasonalChip}
+                  >
+                    <AppText variant="micro" color={theme.accent}>
+                      {ch.label}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <SearchBar
+                value=""
+                onChangeText={() => {}}
+                placeholder={theme.searchPlaceholder}
+                onPressBox={() => goTo('Catalog')}
+                onFilterPress={() => goTo('Catalog', { openFilter: true })}
               />
             </View>
-            <SearchBar
-              value=""
-              onChangeText={() => {}}
-              placeholder="Tìm quà trong Kho quà..."
-              onPressBox={() => goTo('Catalog')}
-              onFilterPress={() => goTo('Catalog', { openFilter: true })}
-            />
-          </View>
-        </Card>
+          </Card>
+        ) : (
+          <Card elevated={false} padding={spacing[12]} style={styles.heroCard}>
+            <View pointerEvents="none" style={styles.heroMascot}>
+              <GigiMascot variant="default" size={110} />
+            </View>
+            <View style={styles.heroBody}>
+              <Badge label="✦ Trợ lý quà tặng GiGi" tone="brand" />
+              <AppText
+                variant="titleCard"
+                color="textPrimary"
+                numberOfLines={1}
+                style={styles.heroTitle}
+              >
+                Hôm nay chọn quà tặng ai?
+              </AppText>
+              <View style={styles.promptRow}>
+                <Chip
+                  variant="criteria"
+                  label="Sinh nhật"
+                  leftIcon={<Icon name="gift" size={12} color="iconBrand" />}
+                  style={styles.promptChip}
+                  onPress={() => openGigi({ initialPrompt: 'Gợi ý quà sinh nhật tinh tế' })}
+                />
+                <Chip
+                  variant="criteria"
+                  label="Tặng Mẹ"
+                  leftIcon={<Icon name="heart" size={12} color="iconBrand" />}
+                  style={styles.promptChip}
+                  onPress={() =>
+                    openGigi({
+                      recipientId: motherRec?.id,
+                      initialPrompt: 'Gợi ý quà tặng Mẹ ý nghĩa',
+                    })
+                  }
+                />
+                <Chip
+                  variant="criteria"
+                  label="Biếu Sếp"
+                  leftIcon={<Icon name="sparkles" size={12} color="iconBrand" />}
+                  style={styles.promptChip}
+                  onPress={() => openGigi({ initialPrompt: 'Gợi ý quà biếu Sếp lịch sự' })}
+                />
+              </View>
+              <SearchBar
+                value=""
+                onChangeText={() => {}}
+                placeholder="Tìm quà trong Kho quà..."
+                onPressBox={() => goTo('Catalog')}
+                onFilterPress={() => goTo('Catalog', { openFilter: true })}
+              />
+            </View>
+          </Card>
+        )}
 
         <HomeBentoRow
           hasRec={hasRec}
@@ -515,6 +595,8 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           </View>
         )}
       </ScrollView>
+
+      <SeasonalOverlay kind={theme.particleKind} enabled={isSeasonal && fxOn} />
     </View>
   );
 }
@@ -523,6 +605,19 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.canvas,
+  },
+  garlandWrap: {
+    width: '100%',
+    height: 20,
+    marginBottom: -4,
+  },
+  themeQuickBtn: {
+    width: sizing.controlSm,
+    height: sizing.controlSm,
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     paddingHorizontal: spacing.screenMargin,
@@ -535,12 +630,51 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  seasonalHeroCard: {
+    borderRadius: radius.card,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  seasonalHeroBg: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  seasonalHeroPad: {
+    padding: spacing[12],
+  },
+  seasonalScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  seasonalBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing[10],
+    paddingVertical: spacing[4],
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderWidth: borderWidth.hairline,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  seasonalChip: {
+    height: 28,
+    paddingHorizontal: spacing[10],
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heroMascot: {
     position: 'absolute',
-    right: -14,
-    top: 4,
-    width: 108,
-    height: 114,
+    right: 4,
+    top: -2,
+    width: 110,
+    height: 110,
   },
   heroBody: {
     gap: spacing[8],

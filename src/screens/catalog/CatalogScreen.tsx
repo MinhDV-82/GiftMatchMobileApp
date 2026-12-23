@@ -14,7 +14,7 @@ import {
   Button,
   Card,
   Chip,
-  Icon2D,
+  GigiMascot,
   IconButton,
   ProductCard,
   SearchBar,
@@ -425,9 +425,7 @@ export function CatalogScreen({ navigation, route }: Props) {
           />
         ) : list.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Card elevated={false} padding={spacing[12]} style={styles.mascotBox}>
-              <Icon2D name="gigiMascot" size="mdPlus" />
-            </Card>
+            <GigiMascot variant="empty" size={88} />
             <AppText variant="titleCard" color="textPrimary" align="center">
               {filter.maxPrice
                 ? `Chưa có món nào dưới ${Math.round(filter.maxPrice / 1000)}k`
@@ -591,9 +589,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[32],
     paddingHorizontal: spacing[12],
     gap: spacing[10],
-  },
-  mascotBox: {
-    borderRadius: 22,
   },
   emptyBtns: {
     width: '100%',

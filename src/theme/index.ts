@@ -20,3 +20,15 @@ export type {
   IconSizeKey,
   TypographyVariant,
 } from './theme';
+export {
+  SEASONAL_THEMES,
+  getAutoThemeId,
+  getSeasonalTheme,
+} from './seasonal';
+export type {
+  ParticleKind,
+  SeasonalChipItem,
+  SeasonalTheme,
+  SeasonalThemeId,
+  SeasonalThemePref,
+} from './seasonal';

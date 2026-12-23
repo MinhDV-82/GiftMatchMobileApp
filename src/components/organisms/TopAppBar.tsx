@@ -91,6 +91,7 @@ export function TopAppBar({
         </Pressable>
 
         <View style={styles.rightActions}>
+          {rightSlot}
           {onNotifPress ? (
             <View style={styles.bellWrap}>
               <IconButton
@@ -101,7 +102,6 @@ export function TopAppBar({
               {hasUnreadNotif ? <View style={styles.unreadDot} /> : null}
             </View>
           ) : null}
-          {rightSlot}
         </View>
       </View>
     );
