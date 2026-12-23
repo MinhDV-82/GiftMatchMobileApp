@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge } from '@/components';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
+import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { Recipient } from '@/types';
 import { fmtDateVi } from '@/utils';
 import { fmtBudget, genderLabel } from './gigiHelpers';
@@ -173,7 +173,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderBrandSoft,
     padding: spacing[14],
     gap: spacing[10],
-    ...shadows.card,
   },
   header: {
     flexDirection: 'row',

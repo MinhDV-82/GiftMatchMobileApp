@@ -12,10 +12,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AiChatComposer,
   AppText,
-  Icon2D,
   IconButton,
   ScreenContainer,
   SystemState,
+  TopAppBar,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
 import {
@@ -304,37 +304,21 @@ export function GigiResultsScreen({ navigation, route }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex1}
       >
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {navigation.canGoBack() ? (
+        <View style={styles.headerWrap}>
+          <TopAppBar
+            title="Gợi ý từ GiGi"
+            subtitle={subtitle || undefined}
+            compact
+            centerTitle
+            onBack={navigation.canGoBack() ? navigation.goBack : undefined}
+            rightSlot={
               <IconButton
-                icon="back"
-                size={34}
-                accessibilityLabel="Quay lại"
-                onPress={navigation.goBack}
+                icon="clock"
+                size={40}
+                accessibilityLabel="Lịch sử trò chuyện"
+                onPress={() => navigation.navigate('GigiHistory')}
               />
-            ) : null}
-            <Icon2D name="gigiMascot" size={32} />
-            <View style={styles.headerText}>
-              <AppText variant="titleNav" color="textPrimary" numberOfLines={1}>
-                Gợi ý từ GiGi
-              </AppText>
-              {subtitle ? (
-                <AppText
-                  variant="micro"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  {subtitle}
-                </AppText>
-              ) : null}
-            </View>
-          </View>
-          <IconButton
-            icon="clock"
-            size={34}
-            accessibilityLabel="Lịch sử trò chuyện"
-            onPress={() => navigation.navigate('GigiHistory')}
+            }
           />
         </View>
 
@@ -497,24 +481,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  headerWrap: {
     paddingHorizontal: spacing.screenMargin,
-    paddingVertical: spacing[10],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
-    gap: spacing[8],
-  },
-  headerLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-  },
-  headerText: {
-    flex: 1,
   },
   feedContent: {
     paddingHorizontal: spacing.screenMargin,

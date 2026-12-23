@@ -45,7 +45,6 @@ import {
 } from './recipientFormat';
 import {
   Art,
-  BackLink,
   RecipientAvatar,
   Tag,
   styles as common,
@@ -327,7 +326,7 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
   return (
     <FormScreenTemplate
       title={rel ? 'Hồ sơ của ' + rel : 'Hồ sơ người thân'}
-      leftSlot={<BackLink label="Người thân" onPress={navigation.goBack} />}
+      onBack={navigation.goBack}
       rightSlot={
         item ? (
           <Button

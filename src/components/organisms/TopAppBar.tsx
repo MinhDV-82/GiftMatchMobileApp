@@ -135,15 +135,26 @@ export function TopAppBar({
               />
             ) : null)}
         </View>
-        <AppText
-          variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
-          color="textPrimary"
-          numberOfLines={1}
-          align="center"
-          style={styles.flex1}
-        >
-          {title}
-        </AppText>
+        <View style={styles.centerTitleWrap}>
+          <AppText
+            variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
+            color="textPrimary"
+            numberOfLines={1}
+            align="center"
+          >
+            {title}
+          </AppText>
+          {subtitle ? (
+            <AppText
+              variant="micro"
+              color="textSecondary"
+              numberOfLines={1}
+              align="center"
+            >
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
         <View style={styles.centerSideRight}>{rightSlot}</View>
       </View>
     );
@@ -214,8 +225,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  flex1: {
+  centerTitleWrap: {
     flex: 1,
+    alignItems: 'center',
+    gap: spacing[2],
   },
   centerSide: {
     minWidth: 44,

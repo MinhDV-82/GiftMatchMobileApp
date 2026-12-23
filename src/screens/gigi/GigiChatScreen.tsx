@@ -14,12 +14,12 @@ import {
   AppText,
   Button,
   Icon,
-  Icon2D,
   IconButton,
   InlineAlert,
   ScreenContainer,
+  TopAppBar,
 } from '@/components';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
+import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 import { GigiInfoSheet } from './GigiInfoSheet';
 import { GigiProfileCard } from './GigiProfileCard';
@@ -43,70 +43,62 @@ export function GigiChatScreen({ navigation, route }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex1}
       >
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {navigation.canGoBack() ? (
-              <IconButton
-                icon="back"
-                size={34}
-                accessibilityLabel="Quay lại"
-                onPress={navigation.goBack}
-              />
-            ) : null}
-            <Icon2D name="gigiMascot" size={34} />
-            <View style={styles.headerText}>
-              <AppText variant="titleNav" color="textPrimary" numberOfLines={1}>
-                GiGi AI
-              </AppText>
-              <AppText variant="micro" color="textSecondary" numberOfLines={1}>
-                Trợ lý chọn quà
-              </AppText>
-            </View>
-          </View>
-
-          <View style={styles.headerRight}>
-            {chat.messages.length > 0 || chat.capturedCount > 0 ? (
-              <IconButton
-                icon="plus"
-                size={34}
-                accessibilityLabel="Trò chuyện mới"
-                onPress={chat.resetChat}
-              />
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Xem thông tin GiGi đã ghi nhận"
-              onPress={() => chat.handleOpenInfo(false)}
-              style={[
-                styles.infoPill,
-                chat.capturedCount > 0
-                  ? styles.infoPillActive
-                  : styles.infoPillIdle,
-              ]}
-            >
-              <Icon
-                name="sparklesFilled"
-                size={12}
-                color={chat.capturedCount > 0 ? 'iconBrand' : 'iconSecondary'}
-              />
-              <AppText
-                variant="caption"
-                color={chat.capturedCount > 0 ? 'textBrand' : 'textSecondary'}
-                tabularNums
-              >
-                {chat.capturedCount > 0
-                  ? `Ghi nhận (${chat.capturedCount})`
-                  : 'Ghi nhận'}
-              </AppText>
-            </Pressable>
-
-            <IconButton
-              icon="clock"
-              size={34}
-              accessibilityLabel="Lịch sử trò chuyện"
-              onPress={() => navigation.navigate('GigiHistory')}
-            />
-          </View>
+        <View style={styles.headerWrap}>
+          <TopAppBar
+            title="GiGi AI"
+            subtitle="Trợ lý chọn quà"
+            compact
+            centerTitle
+            onBack={navigation.canGoBack() ? navigation.goBack : undefined}
+            rightSlot={
+              <View style={styles.headerRight}>
+                {chat.messages.length > 0 || chat.capturedCount > 0 ? (
+                  <IconButton
+                    icon="plus"
+                    size={36}
+                    accessibilityLabel="Trò chuyện mới"
+                    onPress={chat.resetChat}
+                  />
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Xem thông tin GiGi đã ghi nhận"
+                  onPress={() => chat.handleOpenInfo(false)}
+                  style={[
+                    styles.infoPill,
+                    chat.capturedCount > 0
+                      ? styles.infoPillActive
+                      : styles.infoPillIdle,
+                  ]}
+                >
+                  <Icon
+                    name="sparklesFilled"
+                    size={12}
+                    color={
+                      chat.capturedCount > 0 ? 'iconBrand' : 'iconSecondary'
+                    }
+                  />
+                  <AppText
+                    variant="caption"
+                    color={
+                      chat.capturedCount > 0 ? 'textBrand' : 'textSecondary'
+                    }
+                    tabularNums
+                  >
+                    {chat.capturedCount > 0
+                      ? `Ghi nhận (${chat.capturedCount})`
+                      : 'Ghi nhận'}
+                  </AppText>
+                </Pressable>
+                <IconButton
+                  icon="clock"
+                  size={36}
+                  accessibilityLabel="Lịch sử trò chuyện"
+                  onPress={() => navigation.navigate('GigiHistory')}
+                />
+              </View>
+            }
+          />
         </View>
 
         <ScrollView
@@ -335,24 +327,8 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  headerWrap: {
     paddingHorizontal: spacing.screenMargin,
-    paddingVertical: spacing[10],
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
-    gap: spacing[8],
-  },
-  headerLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-  },
-  headerText: {
-    flex: 1,
   },
   headerRight: {
     flexDirection: 'row',
@@ -396,7 +372,6 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSubtle,
     paddingHorizontal: spacing[14],
     paddingVertical: spacing[12],
-    ...shadows.card,
   },
   onboardingActions: {
     flexDirection: 'row',

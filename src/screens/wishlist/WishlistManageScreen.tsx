@@ -23,7 +23,7 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { borderWidth, colors, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import type { RootStackParamList, WishlistItem } from '@/types';
 import { openExternalUrl, parseApiErr, shareWishlistLink } from '@/utils';
 import { calcTotalDrop, resolveShareUrl } from './wishlistHelpers';
@@ -226,6 +226,7 @@ export function WishlistManageScreen({ navigation }: Props) {
       <View style={styles.header}>
         <TopAppBar
           compact
+          centerTitle
           title="Wishlist của tôi"
           subtitle={user ? `${items.length} món đã lưu` : undefined}
           onBack={navigation.canGoBack() ? navigation.goBack : undefined}
@@ -371,8 +372,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: spacing.screenMargin,
-    borderBottomWidth: borderWidth.hairline,
-    borderBottomColor: colors.borderSubtle,
   },
   headerRight: {
     flexDirection: 'row',
