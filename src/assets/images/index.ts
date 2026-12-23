@@ -10,6 +10,11 @@ export const appImages = {
   prodCedarDiffuser: require('./prod-cedar-diffuser.jpg'),
   avatarGigi: require('./avatar-gigi.png'),
   avatarGuest: require('./avatar-guest.png'),
+  themeChristmas: require('./themes/theme-christmas.jpg'),
+  themeTet: require('./themes/theme-tet.jpg'),
+  themeMidAutumn: require('./themes/theme-mid-autumn.jpg'),
+  themeTeachersDay: require('./themes/theme-teachers-day.jpg'),
+  themeWomensDay: require('./themes/theme-womens-day.jpg'),
 } as const;
 
 export type AppImageKey = keyof typeof appImages;

@@ -2,12 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { BottomTabBar, MainTabKey } from '@/components';
 import { useUi } from '@/context';
+import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { EventsScreen } from '@/screens/events/EventsScreen';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 import { RecipientsScreen } from '@/screens/recipients/RecipientsScreen';
-import { DiscoverScreen } from '@/screens/discover/DiscoverScreen';
 import { baseStyles } from '@/theme';
 import type { MainTabName } from '@/types';
+
+const TAB_ORDER: readonly MainTabKey[] = [
+  'Home',
+  'Recipients',
+  'Events',
+  'Discover',
+];
 
 interface MainTabProps {
   route?: {
@@ -18,63 +25,121 @@ interface MainTabProps {
 }
 
 export function MainTabNavigator({ route }: MainTabProps) {
-  const [activeTab, setActiveTab] = useState<MainTabKey>(
-    route?.params?.tab ?? 'Home',
-  );
+  const initTab: MainTabKey = route?.params?.tab ?? 'Home';
+  const [activeTab, setActiveTab] = useState<MainTabKey>(initTab);
+  const [mounted, setMounted] = useState<Record<MainTabKey, boolean>>({
+    Home: initTab === 'Home',
+    Recipients: initTab === 'Recipients',
+    Events: initTab === 'Events',
+    Discover: initTab === 'Discover',
+  });
   const { openGigi } = useUi();
+
   const fadeVal = useRef(new Animated.Value(1)).current;
-  const prevTabRef = useRef<MainTabKey>(activeTab);
+  const shiftVal = useRef(new Animated.Value(0)).current;
+  const prevTabRef = useRef<MainTabKey>(initTab);
+
+  const handleSelectTab = (next: MainTabKey) => {
+    setMounted(prev => (prev[next] ? prev : { ...prev, [next]: true }));
+    setActiveTab(next);
+  };
 
   useEffect(() => {
-    if (route?.params?.tab) {
-      setActiveTab(route.params.tab);
+    const next = route?.params?.tab;
+    if (next) {
+      setMounted(prev => (prev[next] ? prev : { ...prev, [next]: true }));
+      setActiveTab(next);
     }
-  }, [route?.params]);
+  }, [route?.params?.tab]);
 
   useEffect(() => {
     if (prevTabRef.current === activeTab) {
       return;
     }
+    const prevIdx = TAB_ORDER.indexOf(prevTabRef.current);
+    const nextIdx = TAB_ORDER.indexOf(activeTab);
+    const dir = nextIdx >= prevIdx ? 1 : -1;
     prevTabRef.current = activeTab;
-    fadeVal.setValue(0);
-    const anim = Animated.timing(fadeVal, {
-      toValue: 1,
-      duration: 160,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
+
+    fadeVal.setValue(0.35);
+    shiftVal.setValue(dir * 10);
+
+    const anim = Animated.parallel([
+      Animated.timing(fadeVal, {
+        toValue: 1,
+        duration: 170,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(shiftVal, {
+        toValue: 0,
+        duration: 170,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
     anim.start();
     return () => {
       anim.stop();
     };
-  }, [activeTab, fadeVal]);
+  }, [activeTab, fadeVal, shiftVal]);
 
-  const fadeStyle = {
+  const animStyle = {
     opacity: fadeVal,
-  };
-
-  const renderScreen = () => {
-    switch (activeTab) {
-      case 'Home':
-        return <HomeScreen onSwitchTab={setActiveTab} />;
-      case 'Recipients':
-        return <RecipientsScreen />;
-      case 'Events':
-        return <EventsScreen />;
-      case 'Discover':
-        return <DiscoverScreen onSwitchTab={setActiveTab} />;
-    }
+    transform: [{ translateX: shiftVal }],
   };
 
   return (
     <View style={baseStyles.screenCanvas}>
-      <Animated.View style={[styles.content, fadeStyle]}>
-        {renderScreen()}
+      <Animated.View style={[styles.content, animStyle]}>
+        {mounted.Home ? (
+          <View
+            style={[
+              styles.tabPane,
+              activeTab !== 'Home' ? styles.hiddenPane : undefined,
+            ]}
+          >
+            <HomeScreen onSwitchTab={handleSelectTab} />
+          </View>
+        ) : null}
+
+        {mounted.Recipients ? (
+          <View
+            style={[
+              styles.tabPane,
+              activeTab !== 'Recipients' ? styles.hiddenPane : undefined,
+            ]}
+          >
+            <RecipientsScreen />
+          </View>
+        ) : null}
+
+        {mounted.Events ? (
+          <View
+            style={[
+              styles.tabPane,
+              activeTab !== 'Events' ? styles.hiddenPane : undefined,
+            ]}
+          >
+            <EventsScreen />
+          </View>
+        ) : null}
+
+        {mounted.Discover ? (
+          <View
+            style={[
+              styles.tabPane,
+              activeTab !== 'Discover' ? styles.hiddenPane : undefined,
+            ]}
+          >
+            <DiscoverScreen onSwitchTab={handleSelectTab} />
+          </View>
+        ) : null}
       </Animated.View>
 
       <BottomTabBar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         onPressGiGi={() => openGigi()}
       />
     </View>
@@ -84,5 +149,11 @@ export function MainTabNavigator({ route }: MainTabProps) {
 const styles = StyleSheet.create({
   content: {
     flex: 1,
+  },
+  tabPane: {
+    flex: 1,
+  },
+  hiddenPane: {
+    display: 'none',
   },
 });

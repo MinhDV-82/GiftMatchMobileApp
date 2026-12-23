@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { tabIconSvgs } from '@/assets/icons/tabIcons';
+import { useTheme } from '@/context/ThemeContext';
 import {
   componentTokens,
   radius,
@@ -57,9 +58,13 @@ export function BottomTabBar({
   onPressGiGi,
 }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { theme, isSeasonal } = useTheme();
   const posStyle: ViewStyle = {
     bottom: Math.max(insets.bottom, spacing[12]),
   };
+  const fabAccentStyle: ViewStyle | undefined = isSeasonal
+    ? { backgroundColor: theme.accent }
+    : undefined;
 
   const leftTabs = MAIN_TABS.slice(0, 2);
   const rightTabs = MAIN_TABS.slice(2, 4);
@@ -102,7 +107,10 @@ export function BottomTabBar({
           </View>
         </View>
 
-        <CenterGiGiFAB onPress={onPressGiGi} style={styles.fabPos} />
+        <CenterGiGiFAB
+          onPress={onPressGiGi}
+          style={[styles.fabPos, fabAccentStyle]}
+        />
       </View>
     </View>
   );

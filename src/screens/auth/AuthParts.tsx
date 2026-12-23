@@ -6,6 +6,7 @@ import {
   Badge,
   Divider,
   FormScreenTemplate,
+  GigiMascot,
   Icon,
   Input,
   SocialAuthButton,
@@ -25,14 +26,26 @@ const ui = componentTokens.auth;
 type Mark = 'login' | 'otp' | 'success' | 'forgot' | 'expired';
 
 export function AuthMark({ name }: { name: Mark }) {
-  return (
-    <View style={styles.markBox}>
-      <Image source={authImages[name]} style={[styles.mark, styles[name]]} />
-      {name === 'success' && (
+  if (name === 'login' || name === 'otp') {
+    return (
+      <View style={styles.markBox}>
+        <GigiMascot variant="mark" size={50} animated={false} />
+      </View>
+    );
+  }
+  if (name === 'success') {
+    return (
+      <View style={styles.markBox}>
+        <GigiMascot variant="happy" size={68} />
         <View style={styles.tick}>
           <Icon name="check" size="xs" color="iconOnBrand" />
         </View>
-      )}
+      </View>
+    );
+  }
+  return (
+    <View style={styles.markBox}>
+      <Image source={authImages[name]} style={[styles.mark, styles[name]]} />
     </View>
   );
 }

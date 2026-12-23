@@ -1,14 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Image, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { appImages } from '@/assets/images';
-import { AppText, ScreenContainer } from '@/components';
+import { AppText, GigiMascot, ScreenContainer } from '@/components';
 import { useAuth } from '@/context';
 import {
   baseStyles,
-  borderWidth,
   colors,
-  icon2dSize,
   radius,
   shadows,
   spacing,
@@ -61,7 +58,7 @@ function Greeting() {
 }
 
 export function SplashScreen({ navigation }: Props) {
-  const { loading, user } = useAuth();
+  const { loading, user, hasSeenOnboarding } = useAuth();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -77,10 +74,12 @@ export function SplashScreen({ navigation }: Props) {
 
     if (user) {
       navigation.replace('MainTabs');
+    } else if (!hasSeenOnboarding) {
+      navigation.replace('Onboarding');
     } else {
       navigation.replace('Login');
     }
-  }, [ready, loading, user, navigation]);
+  }, [ready, loading, user, hasSeenOnboarding, navigation]);
 
   return (
     <ScreenContainer withBottomTabClearance={false} style={styles.screen}>
@@ -91,7 +90,7 @@ export function SplashScreen({ navigation }: Props) {
         </View>
 
         <View style={styles.logo}>
-          <Image source={appImages.avatarGigi} style={styles.icon} />
+          <GigiMascot variant="default" size={114} />
         </View>
 
         <AppText variant="displayHero">GiftMatch</AppText>
@@ -138,19 +137,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     ...baseStyles.center,
-    ...shadows.subtle,
-    backgroundColor: colors.surface,
-    width: icon2dSize.hero,
-    height: icon2dSize.hero,
-    borderRadius: spacing[32],
-    borderColor: colors.borderSubtle,
-    borderWidth: borderWidth.hairline,
-    marginBottom: spacing[24],
-  },
-  icon: {
-    width: icon2dSize.hero,
-    height: icon2dSize.hero,
-    borderRadius: radius.pill,
+    marginBottom: spacing[16],
   },
   tagline: {
     marginTop: spacing[6],

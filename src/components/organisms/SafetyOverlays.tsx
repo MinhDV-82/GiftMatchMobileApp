@@ -10,8 +10,8 @@ import {
   AppText,
   Badge,
   Button,
+  GigiMascot,
   Icon,
-  Icon2D,
   TextLink,
 } from '@/components/atoms';
 import {
@@ -47,11 +47,7 @@ export function GiGiConsentModal({
       confirmLabel="Đồng ý & Bắt đầu hỏi GiGi"
       cancelLabel="Để sau, tự xem Kho quà"
       stackedActions
-      iconSlot={
-        <View style={styles.mascotBadge}>
-          <Icon2D name="gigiMascot" size="mdPlus" />
-        </View>
-      }
+      iconSlot={<GigiMascot variant="default" size={68} />}
       onConfirm={onAgree}
       onCancel={onDecline}
     >
@@ -129,10 +125,6 @@ export function ReportSheet({
       setDesc('');
     }
   }, [visible]);
-
-  if (!visible) {
-    return null;
-  }
 
   return (
     <BottomSheet
@@ -278,14 +270,6 @@ export function BlockUserModal({
 const styles = StyleSheet.create({
   flex1: {
     flex: 1,
-  },
-  mascotBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   blockIconBox: {
     width: icon2dSize.mdPlus,

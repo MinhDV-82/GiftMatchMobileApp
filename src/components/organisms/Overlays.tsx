@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -61,9 +61,6 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  if (!visible) {
-    return null;
-  }
   const centered = Boolean(singleAction || iconSlot || stackedActions);
 
   return (
@@ -71,6 +68,7 @@ export function ConfirmModal({
       visible={visible}
       transparent
       animationType="fade"
+      statusBarTranslucent
       onRequestClose={onCancel}
     >
       <View style={styles.modalBackdrop}>
@@ -167,11 +165,71 @@ export function BottomSheet({
   children,
   style,
 }: BottomSheetProps) {
+  const [show, setShow] = useState(visible);
+  const fadeVal = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const slideVal = useRef(new Animated.Value(visible ? 0 : 420)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setShow(true);
+      fadeVal.setValue(0);
+      slideVal.setValue(420);
+      const openAnim = Animated.parallel([
+        Animated.timing(fadeVal, {
+          toValue: 1,
+          duration: 200,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideVal, {
+          toValue: 0,
+          duration: 240,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]);
+      openAnim.start();
+      return () => {
+        openAnim.stop();
+      };
+    }
+
+    if (show) {
+      const closeAnim = Animated.parallel([
+        Animated.timing(fadeVal, {
+          toValue: 0,
+          duration: 180,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideVal, {
+          toValue: 420,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]);
+      closeAnim.start(({ finished }) => {
+        if (finished) {
+          setShow(false);
+        }
+      });
+      return () => {
+        closeAnim.stop();
+      };
+    }
+  }, [fadeVal, show, slideVal, visible]);
+
+  if (!show) {
+    return null;
+  }
+
   return (
     <Modal
-      visible={visible}
+      visible={show}
       transparent
-      animationType="slide"
+      animationType="none"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
@@ -326,10 +384,17 @@ const styles = StyleSheet.create({
     gap: spacing[8],
     marginTop: spacing[4],
   },
-  sheetBackdrop: {
+  sheetRoot: {
     flex: 1,
-    backgroundColor: componentTokens.modal.scrim,
     justifyContent: 'flex-end',
+  },
+  sheetScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: componentTokens.modal.scrim,
   },
   sheetDismiss: {
     flex: 1,

@@ -3,7 +3,10 @@ import {
   NavigationContainer,
   type LinkingOptions,
 } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationOptions,
+} from '@react-navigation/native-stack';
 import { APP_SCHEME, WEB_BASE_URL } from '@/config';
 import { MainTabNavigator } from '@/navigation/MainTabNavigator';
 import { navRef } from '@/navigation/navRef';
@@ -31,26 +34,33 @@ import { RecipientDetailScreen } from '@/screens/recipients/RecipientDetailScree
 import { RecipientFormScreen } from '@/screens/recipients/RecipientFormScreen';
 import { WishlistManageScreen } from '@/screens/wishlist/WishlistManageScreen';
 import { WishlistPublicScreen } from '@/screens/wishlist/WishlistPublicScreen';
+import { colors } from '@/theme';
 import type { RootStackParamList } from '@/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const STACK_OPTIONS = {
+const STACK_OPTIONS: NativeStackNavigationOptions = {
   headerShown: false,
   animation: 'slide_from_right',
-  animationDuration: 240,
-} as const;
+  animationDuration: 220,
+  gestureEnabled: true,
+  freezeOnBlur: true,
+  contentStyle: { backgroundColor: colors.canvas },
+};
 
-const FADE_OPTIONS = {
+const ROOT_FADE_OPTIONS: NativeStackNavigationOptions = {
   animation: 'fade',
-} as const;
+  animationDuration: 200,
+  gestureEnabled: false,
+};
 
-const MODAL_OPTIONS = {
+const MODAL_OPTIONS: NativeStackNavigationOptions = {
   animation: 'slide_from_bottom',
-} as const;
+  animationDuration: 240,
+};
 
 const LINKING: LinkingOptions<RootStackParamList> = {
-  prefixes: [`${APP_SCHEME}://`, WEB_BASE_URL],
+  prefixes: [`${APP_SCHEME}://`, WEB_BASE_URL].filter(Boolean),
   config: {
     screens: {
       WishlistPublic: 'w/:token',
@@ -65,17 +75,17 @@ export function RootNavigator() {
         <Stack.Screen
           name="Splash"
           component={SplashScreen}
-          options={FADE_OPTIONS}
+          options={ROOT_FADE_OPTIONS}
         />
         <Stack.Screen
           name="MainTabs"
           component={MainTabNavigator}
-          options={FADE_OPTIONS}
+          options={ROOT_FADE_OPTIONS}
         />
         <Stack.Screen
           name="Onboarding"
           component={OnboardingScreen}
-          options={FADE_OPTIONS}
+          options={ROOT_FADE_OPTIONS}
         />
         <Stack.Screen
           name="Login"
@@ -104,7 +114,11 @@ export function RootNavigator() {
           name="RecipientDetail"
           component={RecipientDetailScreen}
         />
-        <Stack.Screen name="RecipientForm" component={RecipientFormScreen} />
+        <Stack.Screen
+          name="RecipientForm"
+          component={RecipientFormScreen}
+          options={MODAL_OPTIONS}
+        />
         <Stack.Screen name="WishlistManage" component={WishlistManageScreen} />
         <Stack.Screen name="WishlistPublic" component={WishlistPublicScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
@@ -116,7 +130,7 @@ export function RootNavigator() {
         <Stack.Screen
           name="DeleteAccountSuccess"
           component={DeleteAccountSuccessScreen}
-          options={FADE_OPTIONS}
+          options={ROOT_FADE_OPTIONS}
         />
       </Stack.Navigator>
     </NavigationContainer>

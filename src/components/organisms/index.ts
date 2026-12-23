@@ -51,3 +51,7 @@ export type {
   GiGiConsentModalProps,
   ReportSheetProps,
 } from './SafetyOverlays';
+export { SeasonalThemeModal } from './SeasonalThemeModal';
+export type { SeasonalThemeModalProps } from './SeasonalThemeModal';
+export { SeasonalOverlay } from './SeasonalOverlay';
+export type { SeasonalOverlayProps } from './SeasonalOverlay';

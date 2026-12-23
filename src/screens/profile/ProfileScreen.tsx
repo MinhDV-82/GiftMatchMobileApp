@@ -18,8 +18,8 @@ import {
   Card,
   ConfirmModal,
   Divider,
+  GigiMascot,
   Icon,
-  Icon2D,
   ListRow,
   TextLink,
   TopAppBar,
@@ -398,11 +398,7 @@ export function ProfileScreen({ navigation }: Props) {
         cancelLabel="Ở lại ứng dụng"
         stackedActions
         loading={loggingOut}
-        iconSlot={
-          <View style={styles.mascotCircle}>
-            <Icon2D name="gigiMascot" size="mdPlus" />
-          </View>
-        }
+        iconSlot={<GigiMascot variant="thinking" size={68} />}
         onConfirm={handleLogout}
         onCancel={handleCloseLogout}
       />
@@ -475,13 +471,5 @@ const styles = StyleSheet.create({
   },
   logoutWrap: {
     paddingTop: spacing[4],
-  },
-  mascotCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

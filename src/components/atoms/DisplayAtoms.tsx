@@ -312,8 +312,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderBrandSoft,
   },
   chipSelectedInk: {
-    backgroundColor: colors.textPrimary,
-    borderColor: colors.textPrimary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   chipDashed: {
     backgroundColor: 'transparent',

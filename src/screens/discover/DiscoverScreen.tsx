@@ -12,6 +12,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 import {
   AppText,
   Avatar,
@@ -21,12 +22,12 @@ import {
   Chip,
   ConfirmModal,
   Divider,
+  GigiMascot,
   Icon,
-  Icon2D,
   ListRow,
   type MainTabKey,
 } from '@/components';
-import { useAuth, useUi } from '@/context';
+import { useAuth, useTheme, useUi } from '@/context';
 import { getMyWishlist, getRecipients, getSessions } from '@/services';
 import {
   setRecipients,
@@ -49,6 +50,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const { user, signOut } = useAuth();
+  const { theme, openPicker } = useTheme();
   const { requireAuth, openGigi, showToast } = useUi();
 
   const recipients = useAppSelector(s => s.recipients.list);
@@ -112,6 +114,14 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
 
   const scrollBottomStyle: ViewStyle = {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[32],
+  };
+  const themeTileStyle: ViewStyle = {
+    backgroundColor: theme.accentSoft,
+    borderColor: theme.accentBorder,
+  };
+  const themeBadgeStyle: ViewStyle = {
+    backgroundColor: theme.accentSoft,
+    borderColor: theme.accentBorder,
   };
 
   const handleOpenWishlist = () => {
@@ -316,6 +326,26 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
               flush
               onPress={() => navigation.navigate('Catalog')}
             />
+            <Divider />
+            <ListRow
+              title="Giao diện theo mùa lễ"
+              subtitle="Tự động đổi theo lễ lớn Việt Nam"
+              leftSlot={
+                <View style={[styles.wishIconTile, themeTileStyle]}>
+                  <SvgXml xml={theme.quickIconSvg} width={18} height={18} />
+                </View>
+              }
+              rightSlot={
+                <View style={[styles.themeBadge, themeBadgeStyle]}>
+                  <AppText variant="micro" color={theme.accent} numberOfLines={1}>
+                    {theme.name}
+                  </AppText>
+                </View>
+              }
+              showChevron
+              flush
+              onPress={openPicker}
+            />
             {showChangePassword ? (
               <>
                 <Divider />
@@ -367,11 +397,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
         cancelLabel="Ở lại ứng dụng"
         stackedActions
         loading={loggingOut}
-        iconSlot={
-          <View style={styles.mascotCircle}>
-            <Icon2D name="gigiMascot" size="mdPlus" />
-          </View>
-        }
+        iconSlot={<GigiMascot variant="thinking" size={68} />}
         onConfirm={handleLogout}
         onCancel={handleCloseLogout}
       />
@@ -424,6 +450,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  themeBadge: {
+    paddingHorizontal: spacing[8],
+    paddingVertical: spacing[2],
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.hairline,
+  },
   logoutWrap: {
     paddingTop: spacing[4],
   },
@@ -431,13 +463,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorSoft,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
-  },
-  mascotCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
