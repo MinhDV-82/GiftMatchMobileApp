@@ -8,6 +8,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import {
   AppText,
@@ -71,51 +72,96 @@ export function ProductCard({
     const topBadge =
       badgeLabel ??
       (matchScore !== undefined ? `Hợp ${matchScore}%` : 'Quà ý nghĩa hôm nay');
-    const topTone: BadgeTone =
-      badgeTone ?? (matchScore !== undefined ? 'matchScore' : 'brand');
 
     return (
-      <Card onPress={onPress} elevated={false} style={[styles.heroCard, style]}>
-        <View style={styles.heroMedia}>
-          {imgSource ? (
-            <Image
-              source={imgSource}
-              onError={() => setImgErr(true)}
-              style={styles.heroImg}
+      <Card
+        onPress={onPress}
+        elevated={false}
+        padding={0}
+        style={[styles.heroCard, style]}
+      >
+        <View pointerEvents="none" style={styles.heroGradBg}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="spotlightCardGrad" x1="0" y1="0" x2="1" y2="0.8">
+                <Stop offset="0" stopColor="#FFFFFF" />
+                <Stop offset="0.36" stopColor="#FFFFFF" />
+                <Stop offset="0.72" stopColor="#FFF5F2" />
+                <Stop offset="1" stopColor="#FFEAE4" />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="url(#spotlightCardGrad)"
             />
-          ) : (
-            <View style={styles.imgFallback}>
-              <Icon2D name="luuTang" size="md" />
-            </View>
-          )}
-          {discountText ? (
-            <Badge
-              label={discountText}
-              tone="discount"
-              style={styles.heroDiscount}
-            />
-          ) : null}
+          </Svg>
         </View>
 
-        <View style={styles.heroInfo}>
-          <View style={styles.heroTopRow}>
-            <Badge label={topBadge} tone={topTone} />
+        <View style={styles.heroInner}>
+          <View style={styles.heroMedia}>
+            {imgSource ? (
+              <Image
+                source={imgSource}
+                onError={() => setImgErr(true)}
+                style={styles.heroImg}
+              />
+            ) : (
+              <View style={styles.imgFallback}>
+                <Icon2D name="luuTang" size="md" />
+              </View>
+            )}
+            {discountText ? (
+              <View style={styles.heroDiscountPill}>
+                <AppText
+                  variant="micro"
+                  color="textBrand"
+                  tabularNums
+                  style={styles.heroDiscountTxt}
+                >
+                  {discountText}
+                </AppText>
+              </View>
+            ) : null}
           </View>
-          <AppText variant="titleCard" color="textPrimary" numberOfLines={1}>
-            {title}
-          </AppText>
-          {quote ? (
-            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-              {quote}
+
+          <View style={styles.heroInfo}>
+            <AppText
+              variant="micro"
+              color="textBrand"
+              numberOfLines={1}
+              style={styles.heroEyebrow}
+            >
+              {topBadge}
             </AppText>
-          ) : null}
-          <View style={styles.heroBottomRow}>
-            <AppText variant="titleCard" color="textPrimary" tabularNums>
-              {priceText}
+            <AppText
+              variant="bodySemibold"
+              color="textPrimary"
+              numberOfLines={1}
+              style={styles.heroTitle}
+            >
+              {title}
             </AppText>
-            <AppText variant="caption" color="textBrand">
-              Xem ngay →
-            </AppText>
+            {quote ? (
+              <AppText
+                variant="micro"
+                color="textSecondary"
+                numberOfLines={1}
+                style={styles.heroQuote}
+              >
+                {quote}
+              </AppText>
+            ) : null}
+            <View style={styles.heroBottomRow}>
+              <AppText variant="bodySemibold" color="textPrimary" tabularNums>
+                {priceText}
+              </AppText>
+              <AppText variant="micro" color="textBrand">
+                Xem ngay →
+              </AppText>
+            </View>
           </View>
         </View>
       </Card>
@@ -544,41 +590,76 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   heroCard: {
+    backgroundColor: colors.surface,
+    borderColor: '#F2D5CE',
+    borderRadius: 22,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  heroGradBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  heroInner: {
     flexDirection: 'row',
-    gap: spacing[12],
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
+    alignItems: 'center',
+    padding: spacing[8],
+    gap: spacing[10],
   },
   heroMedia: {
-    width: 100,
-    height: 100,
+    width: 96,
+    height: 86,
     borderRadius: radius.md,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSubtle,
   },
   heroImg: {
     width: '100%',
     height: '100%',
   },
-  heroDiscount: {
+  heroDiscountPill: {
     position: 'absolute',
     left: spacing[6],
     bottom: spacing[6],
+    height: 19,
+    paddingHorizontal: spacing[8],
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroDiscountTxt: {
+    fontSize: 10,
+    lineHeight: 14,
   },
   heroInfo: {
     flex: 1,
+    paddingVertical: spacing[4],
+    paddingRight: spacing[4],
     justifyContent: 'space-between',
-    gap: spacing[4],
+    gap: spacing[2],
   },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  heroEyebrow: {
+    fontSize: 10.5,
+    lineHeight: 15,
+  },
+  heroTitle: {
+    fontSize: 13.5,
+    lineHeight: 18,
+  },
+  heroQuote: {
+    fontWeight: '400',
+    lineHeight: 15,
   },
   heroBottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: spacing[4],
   },
   gridCard: {
     gap: spacing[8],

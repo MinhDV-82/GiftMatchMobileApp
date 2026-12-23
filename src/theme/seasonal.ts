@@ -27,7 +27,9 @@ export interface SeasonalTheme {
   accent: string;
   accentSoft: string;
   accentBorder: string;
-  scrim: string;
+  heroBg: string;
+  heroBorder: string;
+  scrimColor: string;
   badgeText: string;
   headline: string;
   searchPlaceholder: string;
@@ -92,7 +94,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: colors.primary,
     accentSoft: colors.primarySoft,
     accentBorder: colors.borderBrandSoft,
-    scrim: 'rgba(35, 39, 45, 0.35)',
+    heroBg: colors.primarySoft,
+    heroBorder: colors.borderBrandSoft,
+    scrimColor: '#23272D',
     badgeText: '✦ Trợ lý quà tặng GiGi',
     headline: 'Hôm nay chọn quà tặng ai?',
     searchPlaceholder: 'Tìm quà trong Kho quà...',
@@ -114,7 +118,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: '#C62828',
     accentSoft: '#FEF2F2',
     accentBorder: '#FECACA',
-    scrim: 'rgba(91, 15, 20, 0.52)',
+    heroBg: '#991B1B',
+    heroBorder: '#DC2626',
+    scrimColor: '#5B0F14',
     badgeText: '✦ Giáng sinh an lành · 24/12',
     headline: 'Hôm nay chọn quà Noel tặng ai?',
     searchPlaceholder: 'Tìm quà Giáng sinh...',
@@ -136,7 +142,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: '#D32F2F',
     accentSoft: '#FEF2F2',
     accentBorder: '#FDE68A',
-    scrim: 'rgba(107, 17, 17, 0.5)',
+    heroBg: '#B91C1C',
+    heroBorder: '#F59E0B',
+    scrimColor: '#6B1111',
     badgeText: '✦ Chúc mừng năm mới · Tết Nguyên Đán',
     headline: 'Hôm nay chọn quà Tết biếu ai?',
     searchPlaceholder: 'Tìm giỏ quà Tết trong Kho quà...',
@@ -158,7 +166,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: '#3730A3',
     accentSoft: '#EEF2FF',
     accentBorder: '#C7D2FE',
-    scrim: 'rgba(22, 19, 59, 0.55)',
+    heroBg: '#2D2A6E',
+    heroBorder: '#6366F1',
+    scrimColor: '#16133B',
     badgeText: '✦ Đêm hội Trăng rằm · 15/08 Âm lịch',
     headline: 'Hôm nay chọn quà Trung thu?',
     searchPlaceholder: 'Tìm quà Trung thu trong Kho quà...',
@@ -180,7 +190,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: '#1E6348',
     accentSoft: '#ECFDF5',
     accentBorder: '#A7F3D0',
-    scrim: 'rgba(15, 56, 40, 0.52)',
+    heroBg: '#1E6348',
+    heroBorder: '#34D399',
+    scrimColor: '#0F3828',
     badgeText: '✦ Tri ân Ngày Nhà giáo VN · 20/11',
     headline: 'Chọn quà tri ân thầy cô hôm nay?',
     searchPlaceholder: 'Tìm quà 20/11 trong Kho quà...',
@@ -202,7 +214,9 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     accent: '#BE185D',
     accentSoft: '#FDF2F8',
     accentBorder: '#FBCFE8',
-    scrim: 'rgba(112, 22, 58, 0.48)',
+    heroBg: '#9D174D',
+    heroBorder: '#F472B6',
+    scrimColor: '#70163A',
     badgeText: '✦ Yêu thương phái đẹp · 8/3 & 20/10',
     headline: 'Chọn quà tặng người phụ nữ thương yêu?',
     searchPlaceholder: 'Tìm quà 8/3, 20/10 trong Kho quà...',
