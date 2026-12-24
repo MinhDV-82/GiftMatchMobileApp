@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Dimensions,
   Easing,
-  KeyboardAvoidingView,
+  Keyboard,
+  type KeyboardMetrics,
   Modal,
   Platform,
   Pressable,
@@ -12,6 +14,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UIconName } from '@/assets/icons/iconSvgs';
 import {
   borderWidth,
@@ -148,6 +151,32 @@ export function ConfirmModal({
   );
 }
 
+export interface SheetKbInput {
+  kb: KeyboardMetrics | null;
+  layout: { y: number; height: number } | null;
+  screenH: number;
+  bottomInset: number;
+}
+
+export function calcSheetKbPad({
+  kb,
+  layout,
+  screenH,
+  bottomInset,
+}: SheetKbInput): number {
+  if (!kb || kb.height <= 0) {
+    return 0;
+  }
+  if (!layout || layout.height <= 0) {
+    return Math.max(0, kb.height + bottomInset);
+  }
+  const byScreenY =
+    kb.screenY > 0 ? Math.max(0, layout.y + layout.height - kb.screenY) : 0;
+  const shrunk = Math.max(0, screenH - layout.height);
+  const byHeight = Math.max(0, kb.height + bottomInset - shrunk);
+  return Math.max(byScreenY, byHeight);
+}
+
 export interface BottomSheetProps {
   avoidKeyboard?: boolean;
   closeSlot?: React.ReactNode;
@@ -167,9 +196,59 @@ export function BottomSheet({
   children,
   style,
 }: BottomSheetProps) {
+  const insets = useSafeAreaInsets();
   const [show, setShow] = useState(visible);
+  const [kbMetrics, setKbMetrics] = useState<KeyboardMetrics | null>(() =>
+    avoidKeyboard && visible ? Keyboard.metrics() ?? null : null,
+  );
+  const [rootLayout, setRootLayout] = useState<{
+    y: number;
+    height: number;
+  } | null>(null);
   const fadeVal = useRef(new Animated.Value(visible ? 1 : 0)).current;
   const slideVal = useRef(new Animated.Value(visible ? 0 : 420)).current;
+
+  useEffect(() => {
+    if (!avoidKeyboard || !show) {
+      setKbMetrics(null);
+      return;
+    }
+    setKbMetrics(Keyboard.metrics() ?? null);
+    const showEvt =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvt, e => {
+      if (Platform.OS === 'ios') {
+        Keyboard.scheduleLayoutAnimation(e);
+      }
+      setKbMetrics(e.endCoordinates);
+    });
+    const didShowSub =
+      Platform.OS === 'ios'
+        ? Keyboard.addListener('keyboardDidShow', e => {
+            setKbMetrics(e.endCoordinates);
+          })
+        : null;
+    const hideSub = Keyboard.addListener(hideEvt, e => {
+      if (Platform.OS === 'ios') {
+        Keyboard.scheduleLayoutAnimation(e);
+      }
+      setKbMetrics(null);
+    });
+    const didHideSub =
+      Platform.OS === 'ios'
+        ? Keyboard.addListener('keyboardDidHide', () => {
+            setKbMetrics(null);
+          })
+        : null;
+    return () => {
+      showSub.remove();
+      didShowSub?.remove();
+      hideSub.remove();
+      didHideSub?.remove();
+    };
+  }, [avoidKeyboard, show]);
 
   useEffect(() => {
     if (visible) {
@@ -226,6 +305,17 @@ export function BottomSheet({
     return null;
   }
 
+  const kbPad = avoidKeyboard
+    ? calcSheetKbPad({
+        kb: kbMetrics,
+        layout: rootLayout,
+        screenH: Dimensions.get('screen').height,
+        bottomInset: Platform.OS === 'android' ? insets.bottom : 0,
+      })
+    : 0;
+  const sheetKbStyle: ViewStyle | undefined =
+    kbPad > 0 ? { paddingBottom: kbPad } : undefined;
+
   return (
     <Modal
       visible={show}
@@ -234,11 +324,19 @@ export function BottomSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        style={styles.sheetRoot}
-        enabled={avoidKeyboard}
-        behavior={
-          avoidKeyboard && Platform.OS === 'ios' ? 'padding' : undefined
+      <View
+        style={[styles.sheetRoot, sheetKbStyle]}
+        onLayout={
+          avoidKeyboard
+            ? e => {
+                const { y, height } = e.nativeEvent.layout;
+                setRootLayout(prev =>
+                  prev && prev.y === y && prev.height === height
+                    ? prev
+                    : { y, height },
+                );
+              }
+            : undefined
         }
       >
         <Animated.View style={[styles.sheetScrim, { opacity: fadeVal }]}>
@@ -253,6 +351,7 @@ export function BottomSheet({
         <Animated.View
           style={[
             styles.sheetBody,
+            kbPad > 0 ? styles.sheetBodyKeyboard : undefined,
             style,
             { transform: [{ translateY: slideVal }] },
           ]}
@@ -279,7 +378,7 @@ export function BottomSheet({
           ) : null}
           {children}
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -419,6 +518,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing[32],
     gap: spacing[14],
     ...shadows.modal,
+  },
+  sheetBodyKeyboard: {
+    paddingBottom: spacing[20],
   },
   sheetHandle: {
     alignSelf: 'center',
