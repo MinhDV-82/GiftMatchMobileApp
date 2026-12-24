@@ -11,6 +11,7 @@ import {
   readBudget,
   readDate,
   readPrice,
+  readRelation,
   relationName,
   slug,
   upcoming,
@@ -36,24 +37,38 @@ it('đọc danh sách hồ sơ theo envelope của gateway', async () => {
   );
 });
 
-it('giữ mã lỗi và giới hạn để mở thông báo khi tạo hồ sơ', async () => {
+it('tạo hồ sơ người thân mới và giữ nguyên lỗi từ gateway khi thất bại', async () => {
+  const fourth = { id: 11, name: 'Minh', relationship: 'FRIEND' };
+  request.mockResolvedValueOnce({
+    data: { success: true, statusCode: 201, message: 'Created', data: fourth },
+  });
+  await expect(
+    createRecipient({ name: 'Minh', relationship: 'FRIEND' }),
+  ).resolves.toEqual(fourth);
+  expect(request).toHaveBeenCalledWith(
+    expect.objectContaining({
+      url: '/recipients',
+      method: 'POST',
+      data: { name: 'Minh', relationship: 'FRIEND' },
+    }),
+  );
+
   const data = {
     success: false,
-    statusCode: 403,
+    statusCode: 422,
     error: {
-      errorCode: 'FORBIDDEN_FREE_PLAN_LIMIT',
-      message: 'Đã đạt giới hạn',
-      details: { maxAllowed: 3, currentCount: 3 },
+      errorCode: 'VALIDATION_ERROR',
+      message: 'Dữ liệu hồ sơ không hợp lệ',
     },
   };
   request.mockRejectedValueOnce({
     isAxiosError: true,
-    response: { status: 403, data },
+    response: { status: 422, data },
   });
   await expect(
-    createRecipient({ name: 'Lan', relationship: 'MOTHER' }),
-  ).rejects.toEqual({ ...data.error, status: 403 });
-  expect(parseApiErr(data)).toEqual({ ...data.error, status: 403 });
+    createRecipient({ name: '', relationship: 'MOTHER' }),
+  ).rejects.toEqual({ ...data.error, status: 422 });
+  expect(parseApiErr(data)).toEqual({ ...data.error, status: 422 });
 });
 
 it('lưu ngày, giá đã trả và cảm nhận cho đúng món quà của hồ sơ', async () => {
@@ -115,6 +130,16 @@ it('tìm theo tên và sở thích có dấu, không lặp cách xưng hô', () 
   expect(relationName('nguoi-yeu')).toBe(relationName('PARTNER'));
   expect(fullName({ ...item, name: 'Mẹ · Lan' })).toBe('Mẹ · Lan');
   expect(fullName({ ...item, relationship: 'me' })).toBe('Mẹ · Lan');
+});
+
+it('chuẩn hóa mối quan hệ nhập thêm và giữ nhãn tiếng Việt cho mục tùy chỉnh', () => {
+  expect(readRelation('   ')).toBe('');
+  expect(readRelation('---')).toBe('');
+  expect(readRelation('  mẹ ')).toBe('MOTHER');
+  expect(readRelation('Người yêu')).toBe('PARTNER');
+  expect(readRelation('vợ   chồng')).toBe('Vợ chồng');
+  expect(readRelation('  Em   gái ')).toBe('Em gái');
+  expect(relationName(readRelation('Đồng nghiệp'))).toBe('Đồng nghiệp');
 });
 
 it('chỉ hiển thị lịch của đúng người thân', () => {

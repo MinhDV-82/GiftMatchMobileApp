@@ -17,7 +17,7 @@ import {
   ToggleSwitch,
   type LunarDateValue,
 } from '@/components';
-import { useAuth, useUi } from '@/context';
+import { useUi } from '@/context';
 import {
   createRecipient,
   deleteRecipient,
@@ -34,30 +34,159 @@ import {
   radius,
   spacing,
   tabularNums,
-  typography,
 } from '@/theme';
 import type { Recipient, RootStackParamList } from '@/types';
 import { calcCrmPct, parseApiErr } from '@/utils';
 import {
   ageGroup,
-  budgetText,
   dateText,
   pad,
-  readBudget,
   readDate,
+  readRelation,
   relationName,
   relations,
   slug,
   todayIso,
 } from './recipientFormat';
-import {
-  Art,
-  QuotaModal,
-  Tag,
-  styles as common,
-} from './RecipientParts';
+import { Art, Tag, styles as common } from './RecipientParts';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecipientForm'>;
+
+function RelationField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error?: string;
+  onChange: (val: string) => void;
+}) {
+  const [customs, setCustoms] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState('');
+  const [err, setErr] = useState('');
+  const activeLabel = relationName(value);
+
+  useEffect(() => {
+    if (!value) return;
+    const label = relationName(value);
+    if (relations.some(r => r.label === label)) return;
+    setCustoms(prev =>
+      prev.some(c => slug(relationName(c)) === slug(label))
+        ? prev
+        : [...prev, value],
+    );
+  }, [value]);
+
+  const extra =
+    value &&
+    !relations.some(r => r.label === activeLabel) &&
+    !customs.some(c => slug(relationName(c)) === slug(activeLabel))
+      ? [...customs, value]
+      : customs;
+
+  function add() {
+    const next = readRelation(val);
+    if (!next) return setErr('Vui lòng nhập mối quan hệ.');
+    const label = relationName(next);
+    const existing = extra.find(c => slug(relationName(c)) === slug(label));
+    if (existing) {
+      onChange(existing);
+      setOpen(false);
+      return;
+    }
+    if (!relations.some(r => r.label === label)) {
+      setCustoms(prev => [...prev, next]);
+    }
+    onChange(next);
+    setOpen(false);
+  }
+
+  return (
+    <View style={styles.group}>
+      <AppText variant="caption">
+        Mối quan hệ{' '}
+        <AppText color="primary" variant="caption">
+          *
+        </AppText>
+      </AppText>
+      <View style={styles.row}>
+        {relations.map(r => {
+          const active = activeLabel === r.label;
+          return (
+            <Chip
+              key={r.key}
+              label={(active ? '✓ ' : '') + r.label}
+              selected={active}
+              textVariant="caption"
+              textColor={active ? 'textBrand' : 'textSecondary'}
+              style={[common.chip, active && common.active]}
+              onPress={() => onChange(r.key)}
+            />
+          );
+        })}
+        {extra.map(item => {
+          const label = relationName(item);
+          const active = Boolean(value) && slug(activeLabel) === slug(label);
+          return (
+            <Chip
+              key={item}
+              label={(active ? '✓ ' : '') + label}
+              selected={active}
+              textVariant="caption"
+              textColor={active ? 'textBrand' : 'textSecondary'}
+              style={[common.chip, active && common.active]}
+              onPress={() => onChange(item)}
+            />
+          );
+        })}
+        <Chip
+          label="+ Thêm"
+          variant="addAction"
+          textVariant="caption"
+          textColor="textSecondary"
+          style={[common.chip, common.avoid]}
+          onPress={() => {
+            setErr('');
+            setVal('');
+            setOpen(true);
+          }}
+        />
+      </View>
+      {error ? (
+        <AppText color="textError" variant="caption">
+          {error}
+        </AppText>
+      ) : null}
+      {open ? (
+        <BottomSheet
+          visible
+          avoidKeyboard
+          title="Thêm mối quan hệ"
+          onClose={() => setOpen(false)}
+        >
+          <Input
+            autoFocus
+            compact
+            fieldStyle={common.field}
+            accessibilityLabel="Mối quan hệ"
+            value={val}
+            onChangeText={text => {
+              setVal(text);
+              if (err) setErr('');
+            }}
+            error={err}
+            placeholder="Ví dụ, Vợ chồng, Em gái, Đồng nghiệp"
+            maxLength={50}
+            returnKeyType="done"
+            onSubmitEditing={add}
+          />
+          <Button label="Thêm" onPress={add} style={common.action} />
+        </BottomSheet>
+      ) : null}
+    </View>
+  );
+}
 
 function TagField({
   avoid = false,
@@ -137,7 +266,6 @@ function TagField({
 
 export function RecipientFormScreen({ navigation, route }: Props) {
   const id = route.params?.recipientId;
-  const { user } = useAuth();
   const { showToast } = useUi();
   const list = useAppSelector(s => s.recipients.list);
   const dispatch = useAppDispatch();
@@ -148,15 +276,12 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   const [lunar, setLunar] = useState(false);
   const [likes, setLikes] = useState<string[]>([]);
   const [avoid, setAvoid] = useState<string[]>([]);
-  const [budget, setBudget] = useState('');
-  const [notes, setNotes] = useState('');
   const [picker, setPicker] = useState<LunarDateValue>();
   const [err, setErr] = useState('');
   const [loadErr, setLoadErr] = useState('');
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [limit, setLimit] = useState<number>();
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
@@ -173,8 +298,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
         setLunar(!!item.isLunarBirthDate);
         setLikes(item.interestSlugs ?? []);
         setAvoid(item.avoidSlugs ?? []);
-        setBudget(budgetText(item));
-        setNotes(item.notes ?? '');
       })
       .catch(e => {
         if (active) setLoadErr(parseApiErr(e).message);
@@ -189,10 +312,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
     date.trim() && (!birthday || (lunar && Number(birthday.slice(-2)) > 30))
       ? 'Ngày sinh không hợp lệ.'
       : '';
-  const amounts =
-    original && budget === budgetText(original)
-      ? { budgetMin: original.budgetMin, budgetMax: original.budgetMax }
-      : readBudget(budget);
   const group =
     original && original.birthday === birthday
       ? original.ageGroup
@@ -205,8 +324,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
     ageGroup: group,
     interestSlugs: likes,
     avoidSlugs: avoid,
-    ...amounts,
-    notes: notes.trim() || null,
   };
   const percent = calcCrmPct(data);
   const progress = { width: `${percent}%` as const };
@@ -225,7 +342,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   async function save() {
     setTried(true);
     setErr('');
-    if (!data.name || !relation || dateError || !amounts || busy) return;
+    if (!data.name || !relation || dateError || busy) return;
     setBusy(true);
     try {
       const saved = id
@@ -238,11 +355,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
       showToast('Đã lưu hồ sơ người thân.');
       navigation.goBack();
     } catch (e) {
-      const error = parseApiErr(e);
-      if (error.errorCode === 'FORBIDDEN_FREE_PLAN_LIMIT') {
-        const max = error.details?.maxAllowed;
-        setLimit(typeof max === 'number' ? max : user?.maxRecipientsQuota ?? 3);
-      } else setErr(error.message);
+      setErr(parseApiErr(e).message);
     } finally {
       setBusy(false);
     }
@@ -319,43 +432,11 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             maxLength={100}
             error={tried && !data.name ? 'Nhập tên người thân.' : undefined}
           />
-          <View style={styles.group}>
-            <AppText variant="caption">
-              Mối quan hệ{' '}
-              <AppText color="primary" variant="caption">
-                *
-              </AppText>
-            </AppText>
-            <View style={styles.row}>
-              {relations.map(r => {
-                const active = relationName(relation) === r.label;
-                return (
-                  <Chip
-                    key={r.key}
-                    label={(active ? '✓ ' : '') + r.label}
-                    selected={active}
-                    textVariant="caption"
-                    textColor={active ? 'textBrand' : 'textSecondary'}
-                    style={[common.chip, active && common.active]}
-                    onPress={() => setRelation(r.key)}
-                  />
-                );
-              })}
-              {relation &&
-              !relations.some(r => r.label === relationName(relation)) ? (
-                <Chip
-                  selected
-                  label={relationName(relation)}
-                  style={common.chip}
-                />
-              ) : null}
-            </View>
-            {tried && !relation ? (
-              <AppText color="textError" variant="caption">
-                Chọn mối quan hệ.
-              </AppText>
-            ) : null}
-          </View>
+          <RelationField
+            value={relation}
+            error={tried && !relation ? 'Chọn mối quan hệ.' : undefined}
+            onChange={setRelation}
+          />
           <View style={common.fields}>
             <Input
               label="Ngày sinh"
@@ -392,33 +473,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
           </View>
           <TagField list={likes} other={avoid} onChange={setLikes} />
           <TagField avoid list={avoid} other={likes} onChange={setAvoid} />
-          <View style={common.fields}>
-            <Input
-              compact
-              label="Ngân sách thường tặng"
-              fieldStyle={common.field}
-              containerStyle={baseStyles.flex1}
-              value={budget}
-              onChangeText={setBudget}
-              placeholder="300k – 1.000k"
-              style={[typography.bodyCompactMedium, tabularNums]}
-              error={
-                tried && !amounts
-                  ? 'Nhập số tiền hoặc khoảng từ thấp đến cao.'
-                  : undefined
-              }
-            />
-            <Input
-              compact
-              label="Ghi chú thêm"
-              fieldStyle={common.field}
-              containerStyle={baseStyles.flex1}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Áo XL · Màu trầm"
-              maxLength={500}
-            />
-          </View>
           {err ? (
             <AppText variant="caption" color="textError">
               {err}
@@ -458,13 +512,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             />
           </ScrollView>
         </BottomSheet>
-      ) : null}
-      {limit !== undefined ? (
-        <QuotaModal
-          limit={limit}
-          onClose={() => setLimit(undefined)}
-          onManage={() => navigation.popTo('MainTabs', { tab: 'Recipients' })}
-        />
       ) : null}
       <ConfirmModal
         visible={confirm}

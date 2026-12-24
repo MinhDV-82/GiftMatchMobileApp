@@ -94,7 +94,6 @@ export function ProfileScreen({ navigation }: Props) {
   }, [dispatch, navigation, userId]);
 
   const recCount = recList.length;
-  const maxQuota = user?.maxRecipientsQuota || 3;
   const wishCount = wishItems.length;
   const shareActive = Boolean(wishShare?.isActive);
   const showChangePw = Boolean(
@@ -198,7 +197,7 @@ export function ProfileScreen({ navigation }: Props) {
                 tabularNums
                 numberOfLines={1}
               >
-                {recCount}/{maxQuota}
+                {recCount} hồ sơ
               </AppText>
               <AppText
                 variant="caption"

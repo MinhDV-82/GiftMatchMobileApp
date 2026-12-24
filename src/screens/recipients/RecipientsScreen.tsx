@@ -25,9 +25,9 @@ import {
   borderWidth,
   colors,
   componentTokens,
+  defaultHitSlop,
   icon2dSize,
   radius,
-  sizing,
   spacing,
 } from '@/theme';
 import type { EventItem, RootStackParamList } from '@/types';
@@ -35,7 +35,6 @@ import { calcCrmPct, parseApiErr } from '@/utils';
 import { fullName, slug, tagName, upcoming } from './recipientFormat';
 import {
   Art,
-  QuotaModal,
   RecipientAvatar,
   Tag,
   styles as common,
@@ -45,7 +44,7 @@ export function RecipientsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
-  const { requireAuth, showToast } = useUi();
+  const { requireAuth } = useUi();
   const dispatch = useAppDispatch();
   const list = useAppSelector(s => s.recipients.list);
   const [counts, setCounts] = useState<Record<number, number>>({});
@@ -55,8 +54,6 @@ export function RecipientsScreen() {
   const [err, setErr] = useState('');
   const [warning, setWarning] = useState('');
   const [retry, setRetry] = useState(0);
-  const [limitOpen, setLimitOpen] = useState(false);
-  const limit = user?.maxRecipientsQuota ?? 3;
   const userId = user?.id;
 
   const focused = useIsFocused();
@@ -103,8 +100,7 @@ export function RecipientsScreen() {
 
   function add() {
     if (!requireAuth('Đăng nhập để lưu hồ sơ người thân.')) return;
-    if (list.length >= limit) setLimitOpen(true);
-    else navigation.navigate('RecipientForm');
+    navigation.navigate('RecipientForm');
   }
 
   const key = slug(kw);
@@ -125,10 +121,10 @@ export function RecipientsScreen() {
         style={styles.header}
         rightSlot={
           <Button
-            label="Thêm mới"
+            label="+ Thêm"
             size="sm"
             variant="secondary"
-            leftIcon={<Art name="add" />}
+            hitSlop={defaultHitSlop}
             onPress={add}
             disabled={!!user && loading}
             style={styles.add}
@@ -163,24 +159,9 @@ export function RecipientsScreen() {
             <Card padding={spacing[12]} style={styles.summary}>
               <View style={baseStyles.rowBetween}>
                 <AppText variant="caption" tabularNums>
-                  Đã lưu {list.length}/{limit} người thân
+                  Đã lưu {list.length} người thân
                 </AppText>
-                <Badge
-                  label={
-                    list.length >= limit
-                      ? 'Đã đủ hồ sơ'
-                      : `Còn ${limit - list.length} chỗ`
-                  }
-                  style={common.badge}
-                />
-              </View>
-              <View style={styles.segments}>
-                {Array.from({ length: limit }, (_, i) => (
-                  <View
-                    key={i}
-                    style={[styles.segment, i < list.length && styles.filled]}
-                  />
-                ))}
+                <Badge label="Không giới hạn" style={common.badge} />
               </View>
               <SearchBar
                 compact
@@ -263,36 +244,21 @@ export function RecipientsScreen() {
                 onAction={() => setKw('')}
               />
             ) : null}
-            {list.length < limit ? (
-              <Card onPress={add} style={styles.newCard}>
-                <View style={styles.plus}>
-                  <Art name="plus" />
-                </View>
-                <View style={baseStyles.flex1}>
-                  <AppText variant="caption">
-                    Thêm người thân thứ {list.length + 1}
-                  </AppText>
-                  <AppText variant="tabLabel" color="textSecondary">
-                    Lưu sở thích và ngày sinh
-                  </AppText>
-                </View>
-                <Art name="next" />
-              </Card>
-            ) : null}
+            <Card onPress={add} style={styles.newCard}>
+              <View style={styles.plus}>
+                <Art name="plus" />
+              </View>
+              <View style={baseStyles.flex1}>
+                <AppText variant="caption">Thêm người thân mới</AppText>
+                <AppText variant="tabLabel" color="textSecondary">
+                  Lưu sở thích và ngày sinh
+                </AppText>
+              </View>
+              <Art name="next" />
+            </Card>
           </>
         )}
       </ScrollView>
-      {limitOpen ? (
-        <QuotaModal
-          limit={limit}
-          onClose={() => setLimitOpen(false)}
-          onManage={() => {
-            setKw('');
-            setLimitOpen(false);
-            showToast('Chọn một hồ sơ rồi nhấn Sửa để cập nhật hoặc xóa.');
-          }}
-        />
-      ) : null}
     </ScreenContainer>
   );
 }
@@ -306,21 +272,13 @@ const styles = StyleSheet.create({
   header: { paddingTop: spacing[4], paddingBottom: spacing[6] },
   content: { ...common.content, paddingBottom: spacing[24] },
   add: {
-    height: sizing.touchTarget,
+    height: spacing[32],
+    paddingHorizontal: spacing[12],
     borderRadius: radius.pill,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.primary,
-    gap: spacing[4],
+    borderColor: colors.borderBrandSoft,
   },
   summary: { gap: spacing[8] },
-  segments: { ...baseStyles.row, gap: spacing[6] },
-  segment: {
-    flex: 1,
-    height: spacing[6],
-    borderRadius: radius.pill,
-    backgroundColor: colors.borderSubtle,
-  },
-  filled: { backgroundColor: colors.primary },
   search: {
     height: dims.searchHeight,
     borderRadius: dims.inputRadius,

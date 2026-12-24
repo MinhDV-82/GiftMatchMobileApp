@@ -33,6 +33,21 @@ export function relationName(val: string) {
   );
 }
 
+export function readRelation(raw: string) {
+  const clean = raw.trim().replace(/\s+/g, ' ');
+  const key = slug(clean);
+  if (!clean || !key) return '';
+  const preset = relations.find(
+    r =>
+      r.key.toLowerCase() === key ||
+      r.aliases.includes(key) ||
+      slug(r.label) === key,
+  );
+  if (preset) return preset.key;
+  if (['vo-chong', 'spouse'].includes(key)) return 'Vợ chồng';
+  return clean;
+}
+
 export function fullName(item: Recipient) {
   const rel = relationName(item.relationship);
   const name = slug(item.name);
