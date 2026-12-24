@@ -214,7 +214,6 @@ export function WishlistManageScreen({ navigation }: Props) {
       onCopy={handleCopyLink}
       onShare={handleShareNative}
       onPreview={handlePreviewPublic}
-      onOpenShareSheet={() => setShareSheetOpen(true)}
       onChangeFilter={setFilterMode}
     />
   );

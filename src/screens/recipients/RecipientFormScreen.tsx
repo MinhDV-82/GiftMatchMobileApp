@@ -352,7 +352,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
         ? list.map(r => (r.id === saved.id ? saved : r))
         : [...list, saved];
       dispatch(setRecipients(next));
-      showToast('Đã lưu hồ sơ người thân.');
+      showToast('Đã lưu hồ sơ người nhận.');
       navigation.goBack();
     } catch (e) {
       setErr(parseApiErr(e).message);
@@ -379,7 +379,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
 
   return (
     <FormScreenTemplate
-      title={id ? 'Sửa hồ sơ người thân' : 'Tạo hồ sơ người thân'}
+      title={id ? 'Sửa hồ sơ người nhận' : 'Tạo hồ sơ người nhận'}
       onBack={navigation.goBack}
       style={styles.screen}
       contentContainerStyle={styles.content}
@@ -428,9 +428,9 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             fieldStyle={common.field}
             value={name}
             onChangeText={setName}
-            placeholder="Tên người thân"
+            placeholder="Tên người nhận"
             maxLength={100}
-            error={tried && !data.name ? 'Nhập tên người thân.' : undefined}
+            error={tried && !data.name ? 'Nhập tên người nhận.' : undefined}
           />
           <RelationField
             value={relation}

@@ -28,7 +28,10 @@ const TAB_ITEMS = [
   { key: 'terms', label: 'Điều khoản sử dụng' },
 ] as const;
 
-const BASE_WEB = (WEB_BASE_URL || 'https://giftmatch.io.vn').replace(/\/+$/, '');
+const BASE_WEB = (WEB_BASE_URL || 'https://giftmatch.io.vn').replace(
+  /\/+$/,
+  '',
+);
 const DISPLAY_HOST = BASE_WEB.replace(/^https?:\/\//i, '');
 const PRIVACY_URL = `${BASE_WEB}/privacy`;
 
@@ -36,7 +39,7 @@ const PRIVACY_SECTIONS: readonly SectionItem[] = [
   {
     id: 'p1',
     title: '1. Dữ liệu thu thập & Mục đích',
-    body: 'GiftMatch lưu thông tin tài khoản bạn cung cấp khi đăng ký bằng Email hoặc Google (họ tên, email, ảnh đại diện và thông tin hồ sơ tự chọn), hồ sơ người thân, Wishlist, lịch sử trò chuyện GiGi AI và lịch nhắc sự kiện. Dữ liệu chỉ dùng để gợi ý quà tặng và nhắc lịch, tuyệt đối không bán cho bên thứ ba.',
+    body: 'GiftMatch lưu thông tin tài khoản bạn cung cấp khi đăng ký bằng Email hoặc Google (họ tên, email, ảnh đại diện và thông tin hồ sơ tự chọn), hồ sơ người nhận, Wishlist, lịch sử trò chuyện GiGi AI và lịch nhắc sự kiện. Dữ liệu chỉ dùng để gợi ý quà tặng và nhắc lịch, tuyệt đối không bán cho bên thứ ba.',
   },
   {
     id: 'p2',
@@ -51,7 +54,7 @@ const PRIVACY_SECTIONS: readonly SectionItem[] = [
   {
     id: 'p4',
     title: '4. Quyền quản lý dữ liệu cá nhân',
-    body: `Bạn có thể xem, chỉnh sửa hồ sơ cá nhân, người thân và bật/tắt chia sẻ Wishlist bất cứ lúc nào trong ứng dụng. Mọi thắc mắc về quyền riêng tư vui lòng xem thêm tại ${PRIVACY_URL}.`,
+    body: `Bạn có thể xem, chỉnh sửa hồ sơ cá nhân, người nhận và bật/tắt chia sẻ Wishlist bất cứ lúc nào trong ứng dụng. Mọi thắc mắc về quyền riêng tư vui lòng xem thêm tại ${PRIVACY_URL}.`,
   },
 ];
 
@@ -59,7 +62,7 @@ const TERMS_SECTIONS: readonly SectionItem[] = [
   {
     id: 't1',
     title: '1. Tài khoản & Trách nhiệm sử dụng',
-    body: 'GiftMatch sử dụng tài khoản đăng nhập để đồng bộ hồ sơ người thân, Wishlist và lịch nhắc sự kiện của bạn. Vui lòng bảo mật mật khẩu và sử dụng ứng dụng đúng mục đích hợp pháp.',
+    body: 'GiftMatch sử dụng tài khoản đăng nhập để đồng bộ hồ sơ người nhận, Wishlist và lịch nhắc sự kiện của bạn. Vui lòng bảo mật mật khẩu và sử dụng ứng dụng đúng mục đích hợp pháp.',
   },
   {
     id: 't2',
@@ -114,11 +117,7 @@ export function PrivacyTermsScreen({ navigation, route }: Props) {
         showsVerticalScrollIndicator={false}
       >
         {list.map(item => (
-          <Card
-            key={item.id}
-            padding={spacing[12]}
-            style={styles.sectionCard}
-          >
+          <Card key={item.id} padding={spacing[12]} style={styles.sectionCard}>
             <AppText variant="titleCard" color="textPrimary">
               {item.title}
             </AppText>

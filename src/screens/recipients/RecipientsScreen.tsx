@@ -33,12 +33,7 @@ import {
 import type { EventItem, RootStackParamList } from '@/types';
 import { calcCrmPct, parseApiErr } from '@/utils';
 import { fullName, slug, tagName, upcoming } from './recipientFormat';
-import {
-  Art,
-  RecipientAvatar,
-  Tag,
-  styles as common,
-} from './RecipientParts';
+import { Art, RecipientAvatar, Tag, styles as common } from './RecipientParts';
 
 export function RecipientsScreen() {
   const navigation =
@@ -99,7 +94,7 @@ export function RecipientsScreen() {
   }, [dispatch, userId, focused, retry]);
 
   function add() {
-    if (!requireAuth('Đăng nhập để lưu hồ sơ người thân.')) return;
+    if (!requireAuth('Đăng nhập để lưu hồ sơ người nhận.')) return;
     navigation.navigate('RecipientForm');
   }
 
@@ -116,7 +111,7 @@ export function RecipientsScreen() {
       <TopAppBar
         compact
         titleVariant="h2Section"
-        title="Người thân"
+        title="Người nhận"
         subtitle="Lưu sở thích & ngày quan trọng"
         style={styles.header}
         rightSlot={
@@ -139,7 +134,7 @@ export function RecipientsScreen() {
         {!user ? (
           <SystemState
             state="empty"
-            title="Lưu hồ sơ người thân"
+            title="Lưu hồ sơ người nhận"
             message="Đăng nhập để lưu sở thích và xem lịch sử quà đã tặng."
             actionLabel="Đăng nhập"
             onAction={() => navigation.navigate('Login')}
@@ -159,7 +154,7 @@ export function RecipientsScreen() {
             <Card padding={spacing[12]} style={styles.summary}>
               <View style={baseStyles.rowBetween}>
                 <AppText variant="caption" tabularNums>
-                  Đã lưu {list.length} người thân
+                  Đã lưu {list.length} người nhận
                 </AppText>
                 <Badge label="Không giới hạn" style={common.badge} />
               </View>
@@ -239,7 +234,7 @@ export function RecipientsScreen() {
             {key && !filtered.length ? (
               <SystemState
                 state="empty"
-                title="Không tìm thấy người thân"
+                title="Không tìm thấy người nhận"
                 actionLabel="Xóa tìm kiếm"
                 onAction={() => setKw('')}
               />
@@ -249,7 +244,7 @@ export function RecipientsScreen() {
                 <Art name="plus" />
               </View>
               <View style={baseStyles.flex1}>
-                <AppText variant="caption">Thêm người thân mới</AppText>
+                <AppText variant="caption">Thêm người nhận mới</AppText>
                 <AppText variant="tabLabel" color="textSecondary">
                   Lưu sở thích và ngày sinh
                 </AppText>

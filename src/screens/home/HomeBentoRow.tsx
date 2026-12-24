@@ -54,13 +54,19 @@ export function HomeBentoRow({
       .slice(0, 2)
       .map(r => getFirstWord(r.name))
       .filter(Boolean)
-      .join(' · ') || 'Danh sách người thân';
+      .join(' · ') || 'Danh sách người nhận';
 
   return (
     <View style={styles.bentoRow}>
       <Card padding={0} style={styles.ticketCard}>
-        <View pointerEvents="none" style={[styles.ticketNotch, styles.notchLeft]} />
-        <View pointerEvents="none" style={[styles.ticketNotch, styles.notchRight]} />
+        <View
+          pointerEvents="none"
+          style={[styles.ticketNotch, styles.notchLeft]}
+        />
+        <View
+          pointerEvents="none"
+          style={[styles.ticketNotch, styles.notchRight]}
+        />
 
         <View style={styles.ticketInner}>
           <View style={styles.ticketTop}>
@@ -110,20 +116,17 @@ export function HomeBentoRow({
             ]}
           >
             <AppText variant="micro" color="textBrand" numberOfLines={1}>
-              {hasRec ? 'Chọn quà →' : '+ Thêm người thân'}
+              {hasRec ? 'Chọn quà →' : '+ Thêm người nhận'}
             </AppText>
           </Pressable>
         </View>
       </Card>
 
       {hasRec ? (
-        <Card
-          padding={spacing[12]}
-          style={styles.bentoSideCard}
-        >
+        <Card padding={spacing[12]} style={styles.bentoSideCard}>
           <View style={styles.bentoTopRow}>
             <AppText variant="micro" color="textMuted">
-              NGƯỜI THÂN
+              Người nhận
             </AppText>
             <Badge
               label={String(recipients.length)}
@@ -152,7 +155,11 @@ export function HomeBentoRow({
                 </View>
               ))}
               <View
-                style={[styles.stackCircle, styles.stackAdd, styles.stackOverlap]}
+                style={[
+                  styles.stackCircle,
+                  styles.stackAdd,
+                  styles.stackOverlap,
+                ]}
               >
                 <Icon name="plus" size={14} color="iconBrand" />
               </View>
@@ -176,10 +183,7 @@ export function HomeBentoRow({
           </Pressable>
         </Card>
       ) : (
-        <Card
-          padding={spacing[12]}
-          style={styles.bentoSideCard}
-        >
+        <Card padding={spacing[12]} style={styles.bentoSideCard}>
           <View style={styles.bentoTopRow}>
             <View style={styles.calTile}>
               <View style={styles.calTopBand}>

@@ -37,7 +37,7 @@ it('đọc danh sách hồ sơ theo envelope của gateway', async () => {
   );
 });
 
-it('tạo hồ sơ người thân mới và giữ nguyên lỗi từ gateway khi thất bại', async () => {
+it('tạo hồ sơ người nhận mới và giữ nguyên lỗi từ gateway khi thất bại', async () => {
   const fourth = { id: 11, name: 'Minh', relationship: 'FRIEND' };
   request.mockResolvedValueOnce({
     data: { success: true, statusCode: 201, message: 'Created', data: fourth },
@@ -142,7 +142,7 @@ it('chuẩn hóa mối quan hệ nhập thêm và giữ nhãn tiếng Việt cho
   expect(relationName(readRelation('Đồng nghiệp'))).toBe('Đồng nghiệp');
 });
 
-it('chỉ hiển thị lịch của đúng người thân', () => {
+it('chỉ hiển thị lịch của đúng người nhận', () => {
   const event = {
     id: 1,
     title: 'Sinh nhật',

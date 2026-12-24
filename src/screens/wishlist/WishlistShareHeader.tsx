@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Badge, Card, Icon, ToggleSwitch } from '@/components';
+import { AppText, Card, Icon, ToggleSwitch } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { WishlistShare } from '@/types';
 import { fmtVnd } from '@/utils';
@@ -19,7 +19,6 @@ export interface WishlistShareHeaderProps {
   onCopy: () => void;
   onShare: () => void;
   onPreview: () => void;
-  onOpenShareSheet: () => void;
   onChangeFilter: (mode: WishlistFilterMode) => void;
 }
 
@@ -35,7 +34,6 @@ export function WishlistShareHeader({
   onCopy,
   onShare,
   onPreview,
-  onOpenShareSheet,
   onChangeFilter,
 }: WishlistShareHeaderProps) {
   const isShared = Boolean(share?.isActive);
@@ -51,17 +49,11 @@ export function WishlistShareHeader({
       >
         <View style={styles.shareTop}>
           <View style={styles.shareInfo}>
-            <View style={styles.shareBadgeRow}>
-              <Badge
-                label={isShared ? 'Công khai' : 'Riêng tư'}
-                tone={isShared ? 'success' : 'muted'}
-              />
-              {isShared && share ? (
-                <AppText variant="micro" color="textSecondary" tabularNums>
-                  {`${share.viewCount} lượt xem`}
-                </AppText>
-              ) : null}
-            </View>
+            {isShared && share ? (
+              <AppText variant="micro" color="textSecondary" tabularNums>
+                {`${share.viewCount} lượt xem`}
+              </AppText>
+            ) : null}
             <AppText
               variant="bodyCompactMedium"
               color="textPrimary"
@@ -81,63 +73,40 @@ export function WishlistShareHeader({
           />
         </View>
 
-        <View style={styles.shareActions}>
-          {isShared && shareUrl ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onCopy}
-                style={styles.surfacePill}
-              >
-                <Icon name="copy" size={13} color="iconPrimary" />
-                <AppText variant="caption" color="textPrimary">
-                  Sao chép
-                </AppText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onShare}
-                style={styles.surfacePill}
-              >
-                <Icon name="share" size={13} color="iconPrimary" />
-                <AppText variant="caption" color="textPrimary">
-                  Chia sẻ
-                </AppText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onPreview}
-                style={styles.surfacePill}
-              >
-                <Icon name="eye" size={13} color="iconPrimary" />
-                <AppText variant="caption" color="textPrimary">
-                  Xem thử
-                </AppText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onOpenShareSheet}
-                style={styles.brandPill}
-              >
-                <Icon name="edit" size={13} color="iconBrand" />
-                <AppText variant="caption" color="textBrand">
-                  Tùy chỉnh
-                </AppText>
-              </Pressable>
-            </>
-          ) : (
+        {isShared && shareUrl ? (
+          <View style={styles.shareActions}>
             <Pressable
               accessibilityRole="button"
-              onPress={onOpenShareSheet}
-              style={styles.brandPill}
+              onPress={onCopy}
+              style={styles.surfacePill}
             >
-              <Icon name="edit" size={13} color="iconBrand" />
-              <AppText variant="caption" color="textBrand">
-                Tùy chỉnh tiêu đề & chia sẻ
+              <Icon name="copy" size={13} color="iconPrimary" />
+              <AppText variant="caption" color="textPrimary">
+                Sao chép
               </AppText>
             </Pressable>
-          )}
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onShare}
+              style={styles.surfacePill}
+            >
+              <Icon name="share" size={13} color="iconPrimary" />
+              <AppText variant="caption" color="textPrimary">
+                Chia sẻ
+              </AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onPreview}
+              style={styles.surfacePill}
+            >
+              <Icon name="eye" size={13} color="iconPrimary" />
+              <AppText variant="caption" color="textPrimary">
+                Xem thử
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
       </Card>
 
       {dropCount > 0 ? (
@@ -222,11 +191,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing[4],
   },
-  shareBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-  },
   shareActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -242,17 +206,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSubtle,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
-  },
-  brandPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[6],
-    paddingHorizontal: spacing[10],
-    paddingVertical: spacing[6],
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
   },
   dropBanner: {
     flexDirection: 'row',

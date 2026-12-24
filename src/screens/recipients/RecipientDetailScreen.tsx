@@ -43,12 +43,7 @@ import {
   sizeText,
   todayIso,
 } from './recipientFormat';
-import {
-  Art,
-  RecipientAvatar,
-  Tag,
-  styles as common,
-} from './RecipientParts';
+import { Art, RecipientAvatar, Tag, styles as common } from './RecipientParts';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecipientDetail'>;
 const filters = [
@@ -324,7 +319,7 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
 
   return (
     <FormScreenTemplate
-      title={rel ? 'Hồ sơ của ' + rel : 'Hồ sơ người thân'}
+      title={rel ? 'Hồ sơ của ' + rel : 'Hồ sơ người nhận'}
       onBack={navigation.goBack}
       rightSlot={
         item ? (
@@ -417,11 +412,7 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
             const saved = g.status === 'SAVED';
             const score = g.matchScore;
             return (
-              <Card
-                key={g.id}
-                padding={spacing[10]}
-                style={styles.gift}
-              >
+              <Card key={g.id} padding={spacing[10]} style={styles.gift}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() =>

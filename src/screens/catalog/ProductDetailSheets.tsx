@@ -36,8 +36,12 @@ export function ScoreSheet({
   onClose,
 }: ScoreSheetProps) {
   const safeScore = Math.max(0, Math.min(10, score10));
-  const tasteVal = Number(Math.min(4, Math.max(3.2, safeScore * 0.42)).toFixed(1));
-  const budgetVal = Number(Math.min(3, Math.max(2.2, safeScore * 0.28)).toFixed(1));
+  const tasteVal = Number(
+    Math.min(4, Math.max(3.2, safeScore * 0.42)).toFixed(1),
+  );
+  const budgetVal = Number(
+    Math.min(3, Math.max(2.2, safeScore * 0.28)).toFixed(1),
+  );
   const freshVal = lastGiftedDate ? 0.5 : 1.0;
 
   const factors = [
@@ -80,7 +84,13 @@ export function ScoreSheet({
         totalScore={safeScore * 10}
         factors={factors}
       />
-      <Button label="Đóng" variant="primary" size="lg" fullWidth onPress={onClose} />
+      <Button
+        label="Đóng"
+        variant="primary"
+        size="lg"
+        fullWidth
+        onPress={onClose}
+      />
     </BottomSheet>
   );
 }
@@ -147,7 +157,9 @@ export function SaveGiftSheet({
             key={rec.id}
             leftIcon={<Avatar name={rec.name} size="sm" />}
             title={`Tặng ${rec.name}`}
-            subtitle={`${rec.relationship}${savedByRec[String(rec.id)] ? ' · Đã lưu trước đó' : ''}`}
+            subtitle={`${rec.relationship}${
+              savedByRec[String(rec.id)] ? ' · Đã lưu trước đó' : ''
+            }`}
             selected={selected === rec.id}
             onPress={() => onSelect(rec.id)}
           />
@@ -157,7 +169,9 @@ export function SaveGiftSheet({
           leftIcon={<Icon name="heartFilled" size="sm" color="iconBrand" />}
           title="Wishlist của tôi"
           subtitle={
-            inWishlist ? 'Đang có trong Wishlist của bạn' : 'Quà tôi muốn được tặng'
+            inWishlist
+              ? 'Đang có trong Wishlist của bạn'
+              : 'Quà tôi muốn được tặng'
           }
           selected={selected === 'wishlist'}
           onPress={() => onSelect('wishlist')}
@@ -165,7 +179,7 @@ export function SaveGiftSheet({
 
         <Chip
           variant="addAction"
-          label="Thêm người thân mới"
+          label="Thêm người nhận mới"
           leftIcon={<Icon name="plus" size={14} color="iconBrand" />}
           onPress={onAddRecipient}
           style={styles.addRecChip}

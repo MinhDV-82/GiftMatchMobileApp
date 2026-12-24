@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Dimensions,
+  Keyboard,
   KeyboardAvoidingView,
+  type KeyboardMetrics,
   Platform,
   ScrollView,
   StyleProp,
@@ -11,11 +14,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, colors, sizing, spacing } from '@/theme';
 import { TopAppBar } from '@/components/organisms';
+import { calcSheetKbPad } from '@/components/organisms/Overlays';
 
 export interface ScreenContainerProps {
   children: React.ReactNode;
   scroll?: boolean;
   withBottomTabClearance?: boolean;
+  avoidKeyboard?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }
@@ -24,15 +29,73 @@ export function ScreenContainer({
   children,
   scroll = false,
   withBottomTabClearance = true,
+  avoidKeyboard = false,
   style,
   contentContainerStyle,
 }: ScreenContainerProps) {
   const insets = useSafeAreaInsets();
+  const [kbMetrics, setKbMetrics] = useState<KeyboardMetrics | null>(null);
+  const [rootLayout, setRootLayout] = useState<{
+    y: number;
+    height: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!avoidKeyboard) {
+      setKbMetrics(null);
+      return;
+    }
+    setKbMetrics(Keyboard.metrics() ?? null);
+    const showEvt =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt =
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvt, e => {
+      if (Platform.OS === 'ios') {
+        Keyboard.scheduleLayoutAnimation(e);
+      }
+      setKbMetrics(e.endCoordinates);
+    });
+    const didShowSub =
+      Platform.OS === 'ios'
+        ? Keyboard.addListener('keyboardDidShow', e => {
+            setKbMetrics(e.endCoordinates);
+          })
+        : null;
+    const hideSub = Keyboard.addListener(hideEvt, e => {
+      if (Platform.OS === 'ios') {
+        Keyboard.scheduleLayoutAnimation(e);
+      }
+      setKbMetrics(null);
+    });
+    const didHideSub =
+      Platform.OS === 'ios'
+        ? Keyboard.addListener('keyboardDidHide', () => {
+            setKbMetrics(null);
+          })
+        : null;
+    return () => {
+      showSub.remove();
+      didShowSub?.remove();
+      hideSub.remove();
+      didHideSub?.remove();
+    };
+  }, [avoidKeyboard]);
+
   const bottomPad = withBottomTabClearance
     ? insets.bottom + sizing.tabBarHeight + spacing[24]
     : insets.bottom + spacing[16];
+  const kbPad = avoidKeyboard
+    ? calcSheetKbPad({
+        kb: kbMetrics,
+        layout: rootLayout,
+        screenH: Dimensions.get('screen').height,
+        bottomInset: Platform.OS === 'android' ? insets.bottom : 0,
+      })
+    : 0;
+  const effectiveBottomPad = kbPad > 0 ? Math.max(bottomPad, kbPad) : bottomPad;
   const topPadStyle: ViewStyle = { paddingTop: insets.top };
-  const bottomPadStyle: ViewStyle = { paddingBottom: bottomPad };
+  const bottomPadStyle: ViewStyle = { paddingBottom: effectiveBottomPad };
 
   if (scroll) {
     return (
@@ -51,7 +114,21 @@ export function ScreenContainer({
   }
 
   return (
-    <View style={[styles.canvas, topPadStyle, bottomPadStyle, style]}>
+    <View
+      style={[styles.canvas, topPadStyle, bottomPadStyle, style]}
+      onLayout={
+        avoidKeyboard
+          ? e => {
+              const { y, height } = e.nativeEvent.layout;
+              setRootLayout(prev =>
+                prev && prev.y === y && prev.height === height
+                  ? prev
+                  : { y, height },
+              );
+            }
+          : undefined
+      }
+    >
       {children}
     </View>
   );

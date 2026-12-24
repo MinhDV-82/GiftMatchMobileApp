@@ -86,7 +86,7 @@ export function LoginScreen({ navigation, route }: Props) {
       heading="Đăng nhập GiftMatch"
       subtitle={
         route.params?.redirectNote ||
-        'Lưu gợi ý quà và ngày quan trọng của người thân.'
+        'Lưu gợi ý quà và ngày quan trọng của người nhận.'
       }
       footer={
         <>
