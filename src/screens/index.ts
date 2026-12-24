@@ -3,7 +3,6 @@ export { LoginScreen } from './auth/LoginScreen';
 export { OnboardingScreen } from './auth/OnboardingScreen';
 export { OtpVerifyScreen } from './auth/OtpVerifyScreen';
 export { RegisterScreen } from './auth/RegisterScreen';
-export { ResetExpiredScreen } from './auth/ResetExpiredScreen';
 export { ResetPasswordScreen } from './auth/ResetPasswordScreen';
 export { SplashScreen } from './auth/SplashScreen';
 export { CatalogScreen } from './catalog/CatalogScreen';

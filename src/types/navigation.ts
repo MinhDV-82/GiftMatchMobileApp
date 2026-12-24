@@ -14,7 +14,6 @@ export type RootStackParamList = {
   Register: { email?: string; productId?: number } | undefined;
   ForgotPassword: { email?: string } | undefined;
   ResetPassword: { hash: string; email: string; expiresAt: number };
-  ResetExpired: { email?: string } | undefined;
   OtpVerify: {
     email: string;
     productId?: number;
