@@ -1,5 +1,6 @@
 import {
   createRecipient,
+  deleteRecipient,
   getRecipients,
   markGiftGifted,
 } from '@/services/recipientApi';
@@ -69,6 +70,38 @@ it('tạo hồ sơ người nhận mới và giữ nguyên lỗi từ gateway kh
     createRecipient({ name: '', relationship: 'MOTHER' }),
   ).rejects.toEqual({ ...data.error, status: 422 });
   expect(parseApiErr(data)).toEqual({ ...data.error, status: 422 });
+});
+
+it('xóa hồ sơ người thân qua DELETE /recipients/:id và giữ nguyên lỗi khi thất bại', async () => {
+  request.mockResolvedValueOnce({
+    data: {
+      success: true,
+      statusCode: 200,
+      message: 'OK',
+      data: { deleted: true },
+    },
+  });
+  await expect(deleteRecipient(8)).resolves.toEqual({ deleted: true });
+  expect(request).toHaveBeenCalledWith(
+    expect.objectContaining({ url: '/recipients/8', method: 'DELETE' }),
+  );
+
+  const errData = {
+    success: false,
+    statusCode: 404,
+    error: {
+      errorCode: 'RECIPIENT_NOT_FOUND',
+      message: 'Không tìm thấy hồ sơ người thân',
+    },
+  };
+  request.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { status: 404, data: errData },
+  });
+  await expect(deleteRecipient(999)).rejects.toEqual({
+    ...errData.error,
+    status: 404,
+  });
 });
 
 it('lưu ngày, giá đã trả và cảm nhận cho đúng món quà của hồ sơ', async () => {

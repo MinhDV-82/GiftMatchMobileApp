@@ -80,6 +80,64 @@ export function Checkbox({
   );
 }
 
+export interface RadioProps {
+  compact?: boolean;
+  selected: boolean;
+  disabled?: boolean;
+  label?: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Radio({
+  compact,
+  selected,
+  disabled = false,
+  label,
+  onPress,
+  style,
+}: RadioProps) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      hitSlop={defaultHitSlop}
+      onPress={onPress}
+      style={[
+        styles.row,
+        compact && styles.compactRow,
+        disabled ? styles.disabled : undefined,
+        style,
+      ]}
+    >
+      <View
+        style={[
+          styles.radioOuter,
+          compact && styles.radioCompact,
+          selected ? styles.radioOuterOn : styles.radioOuterOff,
+        ]}
+      >
+        {selected ? (
+          <View
+            style={[styles.radioDot, compact && styles.radioDotCompact]}
+          />
+        ) : null}
+      </View>
+      {label ? (
+        <AppText
+          variant={compact ? 'caption' : 'body'}
+          color={selected ? 'textPrimary' : 'textSecondary'}
+          style={styles.label}
+        >
+          {label}
+        </AppText>
+      ) : null}
+    </Pressable>
+  );
+}
+
 export interface ToggleSwitchProps {
   compact?: boolean;
   value: boolean;
@@ -149,11 +207,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing[10],
   },
+  compactRow: {
+    gap: spacing[8],
+  },
   label: {
     flexShrink: 1,
   },
   disabled: {
     opacity: 0.45,
+  },
+  radioOuter: {
+    width: spacing[20],
+    height: spacing[20],
+    borderRadius: radius.pill,
+    borderWidth: borderWidth.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioCompact: {
+    width: componentTokens.auth.checkSize,
+    height: componentTokens.auth.checkSize,
+  },
+  radioOuterOff: {
+    backgroundColor: colors.surface,
+    borderColor: colors.borderControl,
+  },
+  radioOuterOn: {
+    backgroundColor: colors.surface,
+    borderColor: colors.primary,
+  },
+  radioDot: {
+    width: spacing[10],
+    height: spacing[10],
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  radioDotCompact: {
+    width: spacing[8],
+    height: spacing[8],
   },
   checkBox: {
     width: 22,

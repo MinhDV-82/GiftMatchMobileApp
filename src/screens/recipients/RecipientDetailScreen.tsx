@@ -9,15 +9,23 @@ import {
   Button,
   Card,
   Chip,
+  ConfirmModal,
   FormScreenTemplate,
   Icon,
+  IconButton,
   Input,
   RecipientCard,
   SystemState,
   TextArea,
 } from '@/components';
 import { useUi } from '@/context';
-import { getRecipient, getRecipientGifts, markGiftGifted } from '@/services';
+import {
+  deleteRecipient,
+  getRecipient,
+  getRecipientGifts,
+  markGiftGifted,
+} from '@/services';
+import { setRecipients, useAppDispatch, useAppSelector } from '@/store';
 import {
   baseStyles,
   borderWidth,
@@ -282,12 +290,16 @@ function GiftSheet({ gift, item, onClose, onSaved }: GiftSheetProps) {
 export function RecipientDetailScreen({ navigation, route }: Props) {
   const { recipientId } = route.params;
   const { openGigi, showToast } = useUi();
+  const dispatch = useAppDispatch();
+  const recList = useAppSelector(s => s.recipients.list);
   const [item, setItem] = useState<Recipient>();
   const [gifts, setGifts] = useState<RecipientGift[]>([]);
   const [selected, setSelected] = useState<RecipientGift>();
   const [filter, setFilter] = useState<'ALL' | RecipientGift['status']>('ALL');
   const [err, setErr] = useState('');
   const [retry, setRetry] = useState(0);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
@@ -317,22 +329,52 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
     showToast('Đã lưu vào lịch sử tặng quà.');
   }
 
+  async function handleDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteRecipient(recipientId);
+      dispatch(setRecipients(recList.filter(r => r.id !== recipientId)));
+      setConfirmDel(false);
+      showToast('Đã xóa hồ sơ người thân.');
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      } else {
+        navigation.replace('MainTabs', { tab: 'Recipients' });
+      }
+    } catch (e) {
+      setConfirmDel(false);
+      showToast(parseApiErr(e).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <FormScreenTemplate
       title={rel ? 'Hồ sơ của ' + rel : 'Hồ sơ người nhận'}
       onBack={navigation.goBack}
       rightSlot={
         item ? (
-          <Button
-            size="sm"
-            variant="outline"
-            label="Sửa"
-            leftIcon={<Art name="edit" />}
-            style={styles.edit}
-            onPress={() =>
-              navigation.navigate('RecipientForm', { recipientId })
-            }
-          />
+          <View style={styles.headerActions}>
+            <IconButton
+              icon="edit"
+              size={34}
+              accessibilityLabel="Sửa hồ sơ người thân"
+              disabled={deleting}
+              onPress={() =>
+                navigation.navigate('RecipientForm', { recipientId })
+              }
+            />
+            <IconButton
+              icon="trash"
+              size={34}
+              iconColor="textError"
+              accessibilityLabel="Xóa hồ sơ người thân"
+              disabled={deleting}
+              onPress={() => setConfirmDel(true)}
+            />
+          </View>
         ) : null
       }
       style={styles.screen}
@@ -491,6 +533,18 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
           onSaved={handleSaved}
         />
       ) : null}
+      <ConfirmModal
+        visible={confirmDel}
+        title="Xóa hồ sơ?"
+        message="Hồ sơ và lịch sử quà tặng sẽ bị xóa. Bạn không thể hoàn tác thao tác này."
+        destructive
+        confirmLabel="Xóa hồ sơ"
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setConfirmDel(false);
+        }}
+        onConfirm={handleDelete}
+      />
     </FormScreenTemplate>
   );
 }
@@ -498,12 +552,9 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.canvas },
   muted: { backgroundColor: colors.surfaceSubtle },
-  edit: {
-    height: sizing.touchTarget,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing[12],
-    gap: spacing[4],
-    borderColor: colors.borderSubtle,
+  headerActions: {
+    ...baseStyles.row,
+    gap: spacing[6],
   },
   profile: { padding: spacing[14], gap: spacing[10] },
   stats: { ...baseStyles.row, borderRadius: radius.md },
