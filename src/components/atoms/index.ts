@@ -15,8 +15,8 @@ export type {
   TextLinkProps,
   TextLinkTone,
 } from './Button';
-export { Checkbox, ToggleSwitch } from './FormAtoms';
-export type { CheckboxProps, ToggleSwitchProps } from './FormAtoms';
+export { Checkbox, Radio, ToggleSwitch } from './FormAtoms';
+export type { CheckboxProps, RadioProps, ToggleSwitchProps } from './FormAtoms';
 export { Avatar, Badge, Chip, Divider, PaginationDots } from './DisplayAtoms';
 export type {
   AvatarProps,

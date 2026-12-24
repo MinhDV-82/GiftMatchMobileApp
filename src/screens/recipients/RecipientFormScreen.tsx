@@ -12,9 +12,9 @@ import {
   FormScreenTemplate,
   Input,
   LunarDatePicker,
+  Radio,
   SystemState,
   TextLink,
-  ToggleSwitch,
   type LunarDateValue,
 } from '@/components';
 import { useUi } from '@/context';
@@ -437,37 +437,43 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             error={tried && !relation ? 'Chọn mối quan hệ.' : undefined}
             onChange={setRelation}
           />
-          <View style={common.fields}>
-            <Input
-              label="Ngày sinh"
-              compact
-              fieldStyle={common.field}
-              containerStyle={styles.date}
-              value={date}
-              onChangeText={setDate}
-              style={tabularNums}
-              maxLength={10}
-              placeholder="DD/MM/YYYY"
-              error={tried ? dateError : undefined}
-              rightSlot={
-                <Pressable
-                  hitSlop={defaultHitSlop}
-                  accessibilityLabel="Chọn ngày sinh"
-                  accessibilityRole="button"
-                  onPress={openCalendar}
-                >
-                  <Art name="calendar" />
-                </Pressable>
-              }
-            />
-            <View style={[baseStyles.flex1, styles.group]}>
-              <AppText variant="caption">Lịch Âm</AppText>
-              <ToggleSwitch
+          <Input
+            label="Ngày sinh"
+            compact
+            fieldStyle={common.field}
+            value={date}
+            onChangeText={setDate}
+            style={tabularNums}
+            maxLength={10}
+            placeholder="DD/MM/YYYY"
+            error={tried ? dateError : undefined}
+            rightSlot={
+              <Pressable
+                hitSlop={defaultHitSlop}
+                accessibilityLabel="Chọn ngày sinh"
+                accessibilityRole="button"
+                onPress={openCalendar}
+              >
+                <Art name="calendar" />
+              </Pressable>
+            }
+          />
+          <View style={styles.group}>
+            <AppText variant="caption">Loại lịch</AppText>
+            <View accessibilityRole="radiogroup" style={common.fields}>
+              <Radio
                 compact
-                label={lunar ? 'Âm lịch' : 'Dương lịch'}
-                value={lunar}
-                onChange={setLunar}
-                style={styles.toggle}
+                label="Dương lịch"
+                selected={!lunar}
+                onPress={() => setLunar(false)}
+                style={[styles.radioCard, !lunar && styles.radioActive]}
+              />
+              <Radio
+                compact
+                label="Âm lịch"
+                selected={lunar}
+                onPress={() => setLunar(true)}
+                style={[styles.radioCard, lunar && styles.radioActive]}
               />
             </View>
           </View>
@@ -552,12 +558,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
   },
-  date: { flex: 1.4 },
-  toggle: {
+  radioCard: {
     ...common.field,
-    justifyContent: 'space-between',
+    flex: 1,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderControl,
     height: componentTokens.recipient.fieldHeight,
+  },
+  radioActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
   },
 });
