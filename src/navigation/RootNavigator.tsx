@@ -15,7 +15,6 @@ import { LoginScreen } from '@/screens/auth/LoginScreen';
 import { OnboardingScreen } from '@/screens/auth/OnboardingScreen';
 import { OtpVerifyScreen } from '@/screens/auth/OtpVerifyScreen';
 import { RegisterScreen } from '@/screens/auth/RegisterScreen';
-import { ResetExpiredScreen } from '@/screens/auth/ResetExpiredScreen';
 import { ResetPasswordScreen } from '@/screens/auth/ResetPasswordScreen';
 import { SplashScreen } from '@/screens/auth/SplashScreen';
 import { CatalogScreen } from '@/screens/catalog/CatalogScreen';
@@ -96,7 +95,6 @@ export function RootNavigator() {
         />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-        <Stack.Screen name="ResetExpired" component={ResetExpiredScreen} />
         <Stack.Screen name="OtpVerify" component={OtpVerifyScreen} />
         <Stack.Screen
           name="GigiChat"

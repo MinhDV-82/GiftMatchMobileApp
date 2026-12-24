@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText, Button, InlineAlert } from '@/components';
@@ -20,14 +20,23 @@ export function ResetPasswordScreen({ navigation, route }: Props) {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const expire = () => navigation.replace('ResetExpired', { email });
+  const toastRef = useRef(showToast);
+  toastRef.current = showToast;
+  const expire = () => {
+    toastRef.current(
+      'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu mã OTP mới.',
+    );
+    navigation.replace('ForgotPassword', { email });
+  };
 
   useEffect(() => {
     if (busy) return;
-    const timer = setTimeout(
-      () => navigation.replace('ResetExpired', { email }),
-      Math.max(0, expiresAt - Date.now()),
-    );
+    const timer = setTimeout(() => {
+      toastRef.current(
+        'Phiên đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu mã OTP mới.',
+      );
+      navigation.replace('ForgotPassword', { email });
+    }, Math.max(0, expiresAt - Date.now()));
     return () => clearTimeout(timer);
   }, [navigation, email, expiresAt, busy]);
 

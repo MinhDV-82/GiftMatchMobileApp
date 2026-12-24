@@ -23,7 +23,7 @@ import {
 import { checkPwRules } from '@/utils';
 
 const ui = componentTokens.auth;
-type Mark = 'login' | 'otp' | 'success' | 'forgot' | 'expired';
+type Mark = 'login' | 'otp' | 'success' | 'forgot';
 
 export function AuthMark({ name }: { name: Mark }) {
   if (name === 'login' || name === 'otp') {
@@ -80,7 +80,6 @@ export function AuthLayout({
           styles.header,
           mark && styles.center,
           mark === 'forgot' && styles.forgotHeader,
-          mark === 'expired' && styles.expiredHeader,
           mark === 'login' && styles.loginHeader,
           !mark && styles.registerHeader,
         ]}
@@ -224,11 +223,6 @@ export const styles = StyleSheet.create({
   },
   registerHeader: { marginTop: spacing[2], marginBottom: spacing[8] },
   forgotHeader: { marginTop: spacing[16], gap: spacing[10] },
-  expiredHeader: {
-    marginTop: spacing[40],
-    gap: spacing[12],
-    paddingHorizontal: spacing[20],
-  },
   center: { alignItems: 'center' },
   titles: { gap: spacing[4] },
   title: { fontSize: ui.titleSize },
@@ -240,7 +234,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   forgot: { borderRadius: radius.buttonLg },
-  expired: { borderRadius: ui.largeMarkRadius },
   tick: {
     position: 'absolute',
     bottom: 0,
