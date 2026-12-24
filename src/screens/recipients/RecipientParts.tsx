@@ -108,7 +108,11 @@ export const styles = StyleSheet.create({
     gap: spacing[6],
     paddingHorizontal: spacing[12],
   },
-  chip: { height: dims.chipHeight, paddingHorizontal: spacing[10] },
+  chip: {
+    maxWidth: '100%',
+    height: dims.chipHeight,
+    paddingHorizontal: spacing[10],
+  },
   active: { borderColor: colors.primary },
   sheet: { gap: spacing[12], paddingTop: spacing[12], maxHeight: '92%' },
   close: {

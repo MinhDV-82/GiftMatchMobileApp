@@ -11,6 +11,7 @@ import {
   readBudget,
   readDate,
   readPrice,
+  readRelation,
   relationName,
   slug,
   upcoming,
@@ -129,6 +130,16 @@ it('tìm theo tên và sở thích có dấu, không lặp cách xưng hô', () 
   expect(relationName('nguoi-yeu')).toBe(relationName('PARTNER'));
   expect(fullName({ ...item, name: 'Mẹ · Lan' })).toBe('Mẹ · Lan');
   expect(fullName({ ...item, relationship: 'me' })).toBe('Mẹ · Lan');
+});
+
+it('chuẩn hóa mối quan hệ nhập thêm và giữ nhãn tiếng Việt cho mục tùy chỉnh', () => {
+  expect(readRelation('   ')).toBe('');
+  expect(readRelation('---')).toBe('');
+  expect(readRelation('  mẹ ')).toBe('MOTHER');
+  expect(readRelation('Người yêu')).toBe('PARTNER');
+  expect(readRelation('vợ   chồng')).toBe('Vợ chồng');
+  expect(readRelation('  Em   gái ')).toBe('Em gái');
+  expect(relationName(readRelation('Đồng nghiệp'))).toBe('Đồng nghiệp');
 });
 
 it('chỉ hiển thị lịch của đúng người thân', () => {

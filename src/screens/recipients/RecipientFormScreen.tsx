@@ -45,6 +45,7 @@ import {
   pad,
   readBudget,
   readDate,
+  readRelation,
   relationName,
   relations,
   slug,
@@ -53,6 +54,142 @@ import {
 import { Art, Tag, styles as common } from './RecipientParts';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecipientForm'>;
+
+function RelationField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error?: string;
+  onChange: (val: string) => void;
+}) {
+  const [customs, setCustoms] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState('');
+  const [err, setErr] = useState('');
+  const activeLabel = relationName(value);
+
+  useEffect(() => {
+    if (!value) return;
+    const label = relationName(value);
+    if (relations.some(r => r.label === label)) return;
+    setCustoms(prev =>
+      prev.some(c => slug(relationName(c)) === slug(label))
+        ? prev
+        : [...prev, value],
+    );
+  }, [value]);
+
+  const extra =
+    value &&
+    !relations.some(r => r.label === activeLabel) &&
+    !customs.some(c => slug(relationName(c)) === slug(activeLabel))
+      ? [...customs, value]
+      : customs;
+
+  function add() {
+    const next = readRelation(val);
+    if (!next) return setErr('Vui lòng nhập mối quan hệ.');
+    const label = relationName(next);
+    const existing = extra.find(c => slug(relationName(c)) === slug(label));
+    if (existing) {
+      onChange(existing);
+      setOpen(false);
+      return;
+    }
+    if (!relations.some(r => r.label === label)) {
+      setCustoms(prev => [...prev, next]);
+    }
+    onChange(next);
+    setOpen(false);
+  }
+
+  return (
+    <View style={styles.group}>
+      <AppText variant="caption">
+        Mối quan hệ{' '}
+        <AppText color="primary" variant="caption">
+          *
+        </AppText>
+      </AppText>
+      <View style={styles.row}>
+        {relations.map(r => {
+          const active = activeLabel === r.label;
+          return (
+            <Chip
+              key={r.key}
+              label={(active ? '✓ ' : '') + r.label}
+              selected={active}
+              textVariant="caption"
+              textColor={active ? 'textBrand' : 'textSecondary'}
+              style={[common.chip, active && common.active]}
+              onPress={() => onChange(r.key)}
+            />
+          );
+        })}
+        {extra.map(item => {
+          const label = relationName(item);
+          const active = Boolean(value) && slug(activeLabel) === slug(label);
+          return (
+            <Chip
+              key={item}
+              label={(active ? '✓ ' : '') + label}
+              selected={active}
+              textVariant="caption"
+              textColor={active ? 'textBrand' : 'textSecondary'}
+              style={[common.chip, active && common.active]}
+              onPress={() => onChange(item)}
+            />
+          );
+        })}
+        <Chip
+          label="+ Thêm"
+          variant="addAction"
+          textVariant="caption"
+          textColor="textSecondary"
+          style={[common.chip, common.avoid]}
+          onPress={() => {
+            setErr('');
+            setVal('');
+            setOpen(true);
+          }}
+        />
+      </View>
+      {error ? (
+        <AppText color="textError" variant="caption">
+          {error}
+        </AppText>
+      ) : null}
+      {open ? (
+        <BottomSheet
+          visible
+          avoidKeyboard
+          title="Thêm mối quan hệ"
+          onClose={() => setOpen(false)}
+        >
+          <Input
+            autoFocus
+            compact
+            fieldStyle={common.field}
+            accessibilityLabel="Mối quan hệ"
+            value={val}
+            onChangeText={text => {
+              setVal(text);
+              if (err) setErr('');
+            }}
+            error={err}
+            placeholder="Ví dụ, Vợ chồng, Em gái, Đồng nghiệp"
+            maxLength={50}
+            returnKeyType="done"
+            onSubmitEditing={add}
+          />
+          <Button label="Thêm" onPress={add} style={common.action} />
+        </BottomSheet>
+      ) : null}
+    </View>
+  );
+}
 
 function TagField({
   avoid = false,
@@ -308,43 +445,11 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             maxLength={100}
             error={tried && !data.name ? 'Nhập tên người thân.' : undefined}
           />
-          <View style={styles.group}>
-            <AppText variant="caption">
-              Mối quan hệ{' '}
-              <AppText color="primary" variant="caption">
-                *
-              </AppText>
-            </AppText>
-            <View style={styles.row}>
-              {relations.map(r => {
-                const active = relationName(relation) === r.label;
-                return (
-                  <Chip
-                    key={r.key}
-                    label={(active ? '✓ ' : '') + r.label}
-                    selected={active}
-                    textVariant="caption"
-                    textColor={active ? 'textBrand' : 'textSecondary'}
-                    style={[common.chip, active && common.active]}
-                    onPress={() => setRelation(r.key)}
-                  />
-                );
-              })}
-              {relation &&
-              !relations.some(r => r.label === relationName(relation)) ? (
-                <Chip
-                  selected
-                  label={relationName(relation)}
-                  style={common.chip}
-                />
-              ) : null}
-            </View>
-            {tried && !relation ? (
-              <AppText color="textError" variant="caption">
-                Chọn mối quan hệ.
-              </AppText>
-            ) : null}
-          </View>
+          <RelationField
+            value={relation}
+            error={tried && !relation ? 'Chọn mối quan hệ.' : undefined}
+            onChange={setRelation}
+          />
           <View style={common.fields}>
             <Input
               label="Ngày sinh"
