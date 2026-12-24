@@ -17,7 +17,7 @@ import {
   ToggleSwitch,
   type LunarDateValue,
 } from '@/components';
-import { useAuth, useUi } from '@/context';
+import { useUi } from '@/context';
 import {
   createRecipient,
   deleteRecipient,
@@ -50,12 +50,7 @@ import {
   slug,
   todayIso,
 } from './recipientFormat';
-import {
-  Art,
-  QuotaModal,
-  Tag,
-  styles as common,
-} from './RecipientParts';
+import { Art, Tag, styles as common } from './RecipientParts';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RecipientForm'>;
 
@@ -137,7 +132,6 @@ function TagField({
 
 export function RecipientFormScreen({ navigation, route }: Props) {
   const id = route.params?.recipientId;
-  const { user } = useAuth();
   const { showToast } = useUi();
   const list = useAppSelector(s => s.recipients.list);
   const dispatch = useAppDispatch();
@@ -156,7 +150,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [limit, setLimit] = useState<number>();
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
@@ -238,11 +231,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
       showToast('Đã lưu hồ sơ người thân.');
       navigation.goBack();
     } catch (e) {
-      const error = parseApiErr(e);
-      if (error.errorCode === 'FORBIDDEN_FREE_PLAN_LIMIT') {
-        const max = error.details?.maxAllowed;
-        setLimit(typeof max === 'number' ? max : user?.maxRecipientsQuota ?? 3);
-      } else setErr(error.message);
+      setErr(parseApiErr(e).message);
     } finally {
       setBusy(false);
     }
@@ -458,13 +447,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
             />
           </ScrollView>
         </BottomSheet>
-      ) : null}
-      {limit !== undefined ? (
-        <QuotaModal
-          limit={limit}
-          onClose={() => setLimit(undefined)}
-          onManage={() => navigation.popTo('MainTabs', { tab: 'Recipients' })}
-        />
       ) : null}
       <ConfirmModal
         visible={confirm}

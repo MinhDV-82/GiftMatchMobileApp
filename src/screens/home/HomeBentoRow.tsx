@@ -21,7 +21,6 @@ export interface HomeBentoRowProps {
   eventDays: number;
   eventDateText: string;
   recipients: Recipient[];
-  maxQuota: number;
   holiday: HolidayInfo;
   onTicketPress: () => void;
   onRecipientsPress: () => void;
@@ -45,7 +44,6 @@ export function HomeBentoRow({
   eventDays,
   eventDateText,
   recipients,
-  maxQuota,
   holiday,
   onTicketPress,
   onRecipientsPress,
@@ -127,7 +125,11 @@ export function HomeBentoRow({
             <AppText variant="micro" color="textMuted">
               NGƯỜI THÂN
             </AppText>
-            <Badge label={`${recipients.length}/${maxQuota}`} tone="muted" />
+            <Badge
+              label={String(recipients.length)}
+              tone="muted"
+              style={styles.compactBadge}
+            />
           </View>
 
           <View style={styles.bentoMidBlock}>

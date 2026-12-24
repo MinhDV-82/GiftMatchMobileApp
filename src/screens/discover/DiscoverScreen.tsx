@@ -107,8 +107,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
 
   const wishlistCount = user ? wishlistItems.length : 0;
   const isPublicWishlist = Boolean(user && wishlistShare?.isActive);
-  const maxQuota = user?.maxRecipientsQuota ?? 3;
-  const quotaText = `${user ? recipients.length : 0}/${maxQuota}`;
+  const recipientCount = user ? recipients.length : 0;
   const showChangePassword = Boolean(
     user && (!user.provider || user.provider === 'email'),
   );
@@ -255,7 +254,9 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
               title="Người thân & Quà tặng"
               subtitle="Sở thích & quà đã tặng"
               leftIcon="users"
-              rightSlot={<Badge label={quotaText} tone="muted" />}
+              rightSlot={
+                <Badge label={`${recipientCount} hồ sơ`} tone="muted" />
+              }
               showChevron
               flush
               onPress={handleOpenRecipients}

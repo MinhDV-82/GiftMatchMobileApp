@@ -380,7 +380,6 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
           eventDays={eventDays}
           eventDateText={firstEvent ? fmtEvDate(firstEvent) : ''}
           recipients={recipients}
-          maxQuota={user?.maxRecipientsQuota ?? 3}
           holiday={holiday}
           onTicketPress={() => {
             if (hasRec && firstRec) {

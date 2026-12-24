@@ -10,8 +10,8 @@ export interface User {
   avatarUrl?: string | null;
   provider: 'email' | 'google' | string;
   isOnboarded: boolean;
-  subscriptionTier: string;
-  maxRecipientsQuota: number;
+  subscriptionTier?: string | null;
+  maxRecipientsQuota?: number | null;
 }
 
 export interface LoginRes {
