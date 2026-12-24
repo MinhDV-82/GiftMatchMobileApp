@@ -244,7 +244,6 @@ export const componentTokens = {
     otpHeight: 54,
     modalWidth: 324,
     markRadius: 15,
-    largeMarkRadius: 18,
     checkSize: 18,
   },
   paginationDots: {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppText, Button, Input, TextLink } from '@/components';
+import { AppText, Button, Input } from '@/components';
 import { forgotPassword } from '@/services';
 import type { RootStackParamList } from '@/types';
 import { parseApiErr } from '@/utils';
@@ -65,15 +65,6 @@ export function ForgotPasswordScreen({ navigation, route }: Props) {
       mark="forgot"
       heading="Quên mật khẩu?"
       subtitle="Nhập email để nhận mã OTP 6 số đặt lại mật khẩu."
-      footer={
-        <TextLink
-          textVariant="bodyCompactMedium"
-          tone="muted"
-          label="← Quay lại Đăng nhập"
-          style={styles.link}
-          onPress={login}
-        />
-      }
     >
       <View style={styles.form}>
         <Input
