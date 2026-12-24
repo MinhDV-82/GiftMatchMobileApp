@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
   BottomSheet,
@@ -23,6 +17,7 @@ import { parseApiErr } from '@/utils';
 export interface EventCreateSheetProps {
   visible: boolean;
   userId: number;
+  userEmail?: string;
   onClose: () => void;
   onCreated: (item: EventItem) => void;
 }
@@ -40,6 +35,7 @@ function makeDefaultDate(): LunarDateValue {
 export function EventCreateSheet({
   visible,
   userId,
+  userEmail,
   onClose,
   onCreated,
 }: EventCreateSheetProps) {
@@ -76,6 +72,7 @@ export function EventCreateSheet({
       const cleanRec = recName.trim();
       const created = await createEvent({
         userId,
+        ...(userEmail ? { userEmail } : {}),
         title: cleanTitle,
         eventType: 'OTHER',
         calendarType: dateVal.mode === 'lunar' ? 'LUNAR' : 'SOLAR',
@@ -99,62 +96,64 @@ export function EventCreateSheet({
     <BottomSheet
       visible={visible}
       title="Thêm sự kiện nhắc nhở"
+      avoidKeyboard
       onClose={handleClose}
+      style={styles.sheet}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.formBody}
       >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.formBody}
-        >
-          <Input
-            label="Tên sự kiện *"
-            placeholder="VD: Sinh nhật Mẹ, Kỷ niệm ngày cưới"
-            value={title}
-            maxLength={150}
-            onChangeText={val => {
-              setTitle(val);
-              if (err) {
-                setErr('');
-              }
-            }}
-            editable={!saving}
+        <Input
+          label="Tên sự kiện"
+          required
+          placeholder="VD: Sinh nhật Mẹ, Kỷ niệm ngày cưới"
+          value={title}
+          maxLength={150}
+          onChangeText={val => {
+            setTitle(val);
+            if (err) {
+              setErr('');
+            }
+          }}
+          editable={!saving}
+        />
+
+        <Input
+          label="Tên người nhận (không bắt buộc)"
+          placeholder="VD: Mẹ, Vợ, Sếp Nam"
+          value={recName}
+          onChangeText={setRecName}
+          editable={!saving}
+        />
+
+        <LunarDatePicker value={dateVal} onChange={setDateVal} />
+
+        <AppText variant="caption" color="textSecondary">
+          Tự động nhắc trước 7 ngày, 3 ngày và 1 ngày.
+        </AppText>
+
+        {err ? <InlineAlert tone="error" message={err} /> : null}
+
+        <View style={styles.submitWrap}>
+          <Button
+            label="Lưu sự kiện"
+            variant="primary"
+            fullWidth
+            loading={saving}
+            onPress={handleCreate}
           />
-
-          <Input
-            label="Tên người nhận (không bắt buộc)"
-            placeholder="VD: Mẹ, Vợ, Sếp Nam"
-            value={recName}
-            onChangeText={setRecName}
-            editable={!saving}
-          />
-
-          <LunarDatePicker value={dateVal} onChange={setDateVal} />
-
-          <AppText variant="caption" color="textSecondary">
-            Tự động nhắc trước 7 ngày, 3 ngày và 1 ngày.
-          </AppText>
-
-          {err ? <InlineAlert tone="error" message={err} /> : null}
-
-          <View style={styles.submitWrap}>
-            <Button
-              label="Lưu sự kiện"
-              variant="primary"
-              fullWidth
-              loading={saving}
-              onPress={handleCreate}
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </View>
+      </ScrollView>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  sheet: {
+    maxHeight: '88%',
+  },
   formBody: {
     gap: spacing[12],
     paddingBottom: spacing[8],

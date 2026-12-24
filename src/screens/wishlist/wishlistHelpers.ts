@@ -1,12 +1,6 @@
 import { APP_SCHEME, WEB_BASE_URL } from '@/config';
 import type { WishlistItem, WishlistShare } from '@/types';
-
-const MERCHANT_LABELS: Record<string, string> = {
-  SHOPEE: 'Shopee',
-  LAZADA: 'Lazada',
-  TIKI: 'Tiki',
-  TIKTOK: 'TikTok Shop',
-};
+import { formatMerchantName } from '@/utils';
 
 export function resolveShareUrl(share: WishlistShare | null): string {
   if (!share?.isActive) {
@@ -32,7 +26,7 @@ export function formatMerchant(source?: string | null): string {
   if (!clean) {
     return '';
   }
-  return MERCHANT_LABELS[clean.toUpperCase()] ?? clean;
+  return formatMerchantName(clean);
 }
 
 export function calcDropPct(savedPrice: number, currentPrice: number): number {

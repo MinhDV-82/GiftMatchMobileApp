@@ -23,10 +23,7 @@ import { ProductDetailScreen } from '@/screens/catalog/ProductDetailScreen';
 import { GigiChatScreen } from '@/screens/gigi/GigiChatScreen';
 import { GigiHistoryScreen } from '@/screens/gigi/GigiHistoryScreen';
 import { GigiResultsScreen } from '@/screens/gigi/GigiResultsScreen';
-import { BlockedUsersScreen } from '@/screens/profile/BlockedUsersScreen';
 import { ChangePasswordScreen } from '@/screens/profile/ChangePasswordScreen';
-import { DeleteAccountScreen } from '@/screens/profile/DeleteAccountScreen';
-import { DeleteAccountSuccessScreen } from '@/screens/profile/DeleteAccountSuccessScreen';
 import { PrivacyTermsScreen } from '@/screens/profile/PrivacyTermsScreen';
 import { ProfileEditScreen } from '@/screens/profile/ProfileEditScreen';
 import { ProfileScreen } from '@/screens/profile/ProfileScreen';
@@ -125,13 +122,6 @@ export function RootNavigator() {
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
         <Stack.Screen name="PrivacyTerms" component={PrivacyTermsScreen} />
-        <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} />
-        <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
-        <Stack.Screen
-          name="DeleteAccountSuccess"
-          component={DeleteAccountSuccessScreen}
-          options={ROOT_FADE_OPTIONS}
-        />
       </Stack.Navigator>
     </NavigationContainer>
   );

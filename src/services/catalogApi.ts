@@ -1,9 +1,4 @@
-import type {
-  CatalogMeaningItem,
-  CatalogTagItem,
-  DiscoveryHomeRes,
-  GiftProduct,
-} from '@/types';
+import type { DiscoveryHomeRes, GiftProduct } from '@/types';
 import { apiReq } from './http';
 
 export type ProductSort =
@@ -39,14 +34,6 @@ export function getProducts(params?: ProductQuery) {
 
 export function getProductDetail(id: number | string) {
   return apiReq<GiftProduct>(`/products/${id}`, { auth: false });
-}
-
-export function getProductTags() {
-  return apiReq<CatalogTagItem[]>('/products/tags', { auth: false });
-}
-
-export function getProductMeanings() {
-  return apiReq<CatalogMeaningItem[]>('/products/meanings', { auth: false });
 }
 
 export function trackAffiliateClick(

@@ -18,7 +18,6 @@ import {
   Card,
   Chip,
   Icon,
-  Icon2D,
   IconButton,
   SystemState,
   TopAppBar,
@@ -26,9 +25,9 @@ import {
 import { useAuth, useUi } from '@/context';
 import {
   getDiscountPct,
-  getMerchantName,
   pickFallbackImg,
 } from '@/screens/catalog/CatalogSheets';
+import { ProductMeaningCard } from '@/screens/catalog/ProductMeaningCard';
 import {
   SaveGiftSheet,
   ScoreSheet,
@@ -48,12 +47,19 @@ import {
 import {
   setRecipients,
   setWishlistItems,
+  store,
   useAppDispatch,
   useAppSelector,
 } from '@/store';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { GiftProduct, RootStackParamList } from '@/types';
-import { fmtVnd, openExternalUrl, parseApiErr } from '@/utils';
+import {
+  cleanProductSearchName,
+  fmtVnd,
+  formatMerchantName,
+  openExternalUrl,
+  parseApiErr,
+} from '@/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
 
@@ -70,31 +76,6 @@ function getAltMerchant(src?: string | null) {
     buildUrl: (q: string) =>
       `https://shopee.vn/search?keyword=${encodeURIComponent(q)}`,
   };
-}
-
-function getMeaningHeading(item: GiftProduct): string {
-  if (Array.isArray(item.meanings) && item.meanings.length > 0) {
-    return item.meanings
-      .slice(0, 2)
-      .map(m => m.name)
-      .join(' & ');
-  }
-  return 'Tinh tế & Chu đáo';
-}
-
-function getFitTagsText(item: GiftProduct, targetName: string): string {
-  const labels: string[] = [];
-  if (Array.isArray(item.tags)) {
-    for (const t of item.tags) {
-      labels.push(typeof t === 'string' ? t : t.name);
-      if (labels.length >= 2) {
-        break;
-      }
-    }
-  }
-  return labels.length > 0
-    ? `Hợp tặng ${targetName} · ${labels.join(' · ')}`
-    : `Hợp tặng ${targetName} · Dịu nhẹ, lịch sự`;
 }
 
 export function ProductDetailScreen({ navigation, route }: Props) {
@@ -171,12 +152,14 @@ export function ProductDetailScreen({ navigation, route }: Props) {
     }
   }, [recipientId, recipients]);
 
-  const rawScore = matchScore ?? 9.6;
+  const hasScore = typeof matchScore === 'number' && matchScore > 0;
+  const rawScore = hasScore ? matchScore : 0;
   const score10 = rawScore > 10 ? rawScore / 10 : rawScore;
   const targetRec =
-    recipients.find(r => r.id === recipientId) ?? recipients[0] ?? null;
-  const targetName = recipientName || targetRec?.name || 'Mẹ';
-  const hasTarget = Boolean(recipientName || targetRec);
+    recipients.find(r => r.id === recipientId) ?? null;
+  const targetName = recipientName || targetRec?.name || '';
+  const hasTarget = Boolean(targetName);
+  const showScoreChip = hasScore || hasTarget;
   const occasionText = occasion ? `Dịp ${occasion}` : 'Quà tặng ý nghĩa';
   const lastGifted = targetRec ? giftedByRec[String(targetRec.id)] : undefined;
   const inWishlist = wishlistItems.some(w => w.productId === productId);
@@ -221,19 +204,21 @@ export function ProductDetailScreen({ navigation, route }: Props) {
       if (selTarget === 'wishlist') {
         if (!inWishlist) {
           const added = await addWishlistItem(item.id);
-          dispatch(setWishlistItems([added, ...wishlistItems]));
+          const cur = store.getState().wishlist.items;
+          dispatch(setWishlistItems([added, ...cur]));
         }
         setShowSave(false);
         showToast('✓ Đã lưu vào Wishlist của tôi', {
           actionLabel: 'Hoàn tác',
           onAction: () => {
             removeWishlistItem(item.id)
-              .then(() =>
+              .then(() => {
+                const cur = store.getState().wishlist.items;
                 dispatch(
-                  setWishlistItems(wishlistItems.filter(w => w.productId !== item.id)),
-                ),
-              )
-              .catch(() => {});
+                  setWishlistItems(cur.filter(w => w.productId !== item.id)),
+                );
+              })
+              .catch(e => showToast(parseApiErr(e).message));
           },
         });
       } else {
@@ -243,7 +228,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
           const saved = await saveRecipientGift(selTarget, {
             productId: item.id,
             source: 'CATALOG',
-            matchScore: Number(score10.toFixed(1)),
+            ...(hasScore ? { matchScore: Number(score10.toFixed(1)) } : {}),
           });
           savedGiftId = saved.id;
           setSavedByRec(prev => ({ ...prev, [String(selTarget)]: saved.id }));
@@ -263,7 +248,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                   return next;
                 }),
               )
-              .catch(() => {});
+              .catch(e => showToast(parseApiErr(e).message));
           },
         });
       }
@@ -307,7 +292,8 @@ export function ProductDetailScreen({ navigation, route }: Props) {
       return;
     }
     const alt = getAltMerchant(item.merchantSource);
-    if (!(await openExternalUrl(alt.buildUrl(item.name)))) {
+    const query = cleanProductSearchName(item.name) || item.name;
+    if (!(await openExternalUrl(alt.buildUrl(query)))) {
       showToast('Không thể mở trang đối tác ngoài ứng dụng');
     }
   };
@@ -318,7 +304,10 @@ export function ProductDetailScreen({ navigation, route }: Props) {
   };
   const slideWStyle: ViewStyle = { width: galleryW };
 
-  const merchantName = getMerchantName(item?.merchantSource);
+  const merchantName = formatMerchantName(
+    item?.merchantSource,
+    item?.affiliateUrl,
+  );
   const altShop = getAltMerchant(item?.merchantSource);
   const discPct = item
     ? getDiscountPct(item.price, item.originalPrice)
@@ -395,14 +384,24 @@ export function ProductDetailScreen({ navigation, route }: Props) {
 
             <View style={styles.infoBlock}>
               <View style={styles.scoreRow}>
-                <Chip
-                  variant="quickPick"
-                  selected
-                  label={`✦ ${score10.toFixed(1)}/10 ${hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'}`}
-                  onPress={() => setShowScore(true)}
-                />
+                {showScoreChip ? (
+                  <View style={styles.scoreChipWrap}>
+                    <Chip
+                      variant="quickPick"
+                      selected
+                      label={
+                        hasScore
+                          ? `✦ ${score10.toFixed(1)}/10 ${hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'}`
+                          : `✦ Hợp với ${targetName}`
+                      }
+                      onPress={() => setShowScore(true)}
+                    />
+                  </View>
+                ) : (
+                  <Badge label={occasionText} tone="brand" />
+                )}
                 <View style={styles.ratingBox}>
-                  <Icon name="starFilled" size={12} color="#F2B544" />
+                  <Icon name="starFilled" size={12} color="gold" />
                   <AppText variant="caption" color="textPrimary" tabularNums>
                     {(item.rating ?? 4.9).toFixed(1)}
                   </AppText>
@@ -434,69 +433,60 @@ export function ProductDetailScreen({ navigation, route }: Props) {
               </View>
             </View>
 
-            <Card elevated={false} padding={spacing[14]} style={styles.meaningCard}>
-              <View style={styles.meaningHead}>
-                <Icon2D name="tangMe" size="sm" />
-                <View style={styles.flex1}>
-                  <AppText variant="bodyCompactMedium" color="textPrimary" numberOfLines={1}>
-                    Ý nghĩa: {getMeaningHeading(item)}
-                  </AppText>
-                  <AppText variant="micro" color="textBrand" numberOfLines={1}>
-                    {getFitTagsText(item, targetName)}
-                  </AppText>
-                </View>
-              </View>
-              <AppText variant="caption" color="textSecondary">
-                {item.description ||
-                  item.customMeaningText ||
-                  'Món quà được tuyển chọn tinh tế, phù hợp gửi tặng những dịp đặc biệt.'}
-              </AppText>
-            </Card>
+            <ProductMeaningCard
+              item={item}
+              targetName={hasTarget ? targetName : undefined}
+            />
 
-            <Card elevated={false} padding={spacing[14]} style={styles.storeCard}>
+            <Card padding={spacing[14]} style={styles.storeCard}>
               <AppText variant="bodyCompactMedium" color="textPrimary">
-                Nơi bán chính hãng
+                Nơi bán sản phẩm
               </AppText>
 
               <Card
-                elevated={false}
                 padding={spacing[10]}
                 onPress={handleBuy}
                 style={styles.storeBest}
               >
                 <View style={styles.flex1}>
                   <AppText variant="caption" color="textPrimary" numberOfLines={1}>
-                    {merchantName} · Gian hàng chính hãng
+                    {merchantName}
                   </AppText>
                   <AppText variant="micro" color="textSecondary" tabularNums>
-                    {fmtVnd(item.price)} · Freeship
+                    {fmtVnd(item.price)} · Mở trang sản phẩm gốc
                   </AppText>
                 </View>
-                <Badge label="Giá tốt" tone="success" />
+                {discPct > 0 ? (
+                  <Badge label={`-${discPct}%`} tone="success" />
+                ) : (
+                  <View style={styles.storeAction}>
+                    <AppText variant="micro" color="textBrand">
+                      Mở shop
+                    </AppText>
+                    <Icon name="externalLink" size={13} color="iconBrand" />
+                  </View>
+                )}
               </Card>
 
               <Card
                 subtle
-                elevated={false}
                 padding={spacing[10]}
                 onPress={handleAltShop}
                 style={styles.storeAlt}
               >
                 <View style={styles.flex1}>
                   <AppText variant="caption" color="textPrimary" numberOfLines={1}>
-                    {altShop.name} · Official Store
+                    Tìm thêm trên {altShop.name}
                   </AppText>
                   <AppText variant="micro" color="textSecondary">
-                    Tham khảo giá & ưu đãi giao nhanh
+                    So sánh giá sản phẩm tương tự
                   </AppText>
                 </View>
-                <AppText variant="micro" color="textSecondary">
-                  Mở shop
-                </AppText>
+                <Icon name="externalLink" size={14} color="iconSecondary" />
               </Card>
             </Card>
 
-            <Card muted elevated={false} padding={spacing[10]}>
+            <Card muted padding={spacing[10]}>
               <AppText variant="micro" color="textSecondary">
                 ⓘ Mở sàn đối tác ngoài app. GiftMatch chỉ gợi ý, không trực tiếp bán hàng.
               </AppText>
@@ -529,8 +519,8 @@ export function ProductDetailScreen({ navigation, route }: Props) {
           <ScoreSheet
             visible={showScore}
             item={item}
-            score10={score10}
-            targetName={targetName}
+            score10={hasScore ? score10 : 9.0}
+            targetName={targetName || 'người nhận'}
             occasionText={occasionText}
             lastGiftedDate={lastGifted}
             onClose={() => setShowScore(false)}
@@ -619,7 +609,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing[8],
   },
+  scoreChipWrap: {
+    flexShrink: 1,
+  },
   ratingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[4],
+  },
+  storeAction: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[4],
@@ -631,16 +629,6 @@ const styles = StyleSheet.create({
   },
   strike: {
     textDecorationLine: 'line-through',
-  },
-  meaningCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderSubtle,
-    gap: spacing[8],
-  },
-  meaningHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[10],
   },
   storeCard: {
     gap: spacing[8],

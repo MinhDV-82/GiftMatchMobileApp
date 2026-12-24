@@ -17,7 +17,6 @@ import {
 import { AppText, Icon } from '@/components/atoms';
 
 export interface SocialAuthButtonProps {
-  provider?: 'google';
   label?: string;
   loading?: boolean;
   disabled?: boolean;
@@ -207,7 +206,7 @@ const styles = StyleSheet.create({
   tileMark: {
     width: 20,
     height: 20,
-    borderRadius: radius.pill,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

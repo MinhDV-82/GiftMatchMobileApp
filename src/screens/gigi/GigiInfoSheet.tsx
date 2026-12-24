@@ -53,6 +53,7 @@ export function GigiInfoSheet({
     <BottomSheet
       visible={visible}
       title="Thông tin GiGi đã ghi nhận"
+      avoidKeyboard
       onClose={onClose}
     >
       <ScrollView

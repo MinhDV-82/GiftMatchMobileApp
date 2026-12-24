@@ -80,47 +80,6 @@ export function Checkbox({
   );
 }
 
-export interface RadioProps {
-  selected: boolean;
-  disabled?: boolean;
-  label?: string;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function Radio({
-  selected,
-  disabled = false,
-  label,
-  onPress,
-  style,
-}: RadioProps) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      hitSlop={defaultHitSlop}
-      onPress={onPress}
-      style={[styles.row, disabled ? styles.disabled : undefined, style]}
-    >
-      <View
-        style={[
-          styles.radioOuter,
-          selected ? styles.radioOuterOn : styles.radioOuterOff,
-        ]}
-      >
-        {selected ? <View style={styles.radioDot} /> : null}
-      </View>
-      {label ? (
-        <AppText variant="body" color="textPrimary" style={styles.label}>
-          {label}
-        </AppText>
-      ) : null}
-    </Pressable>
-  );
-}
-
 export interface ToggleSwitchProps {
   compact?: boolean;
   value: boolean;
@@ -217,28 +176,6 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 1,
     backgroundColor: colors.iconOnBrand,
-  },
-  radioOuter: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.pill,
-    borderWidth: borderWidth.active,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOuterOff: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderControl,
-  },
-  radioOuterOn: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
   },
   track: {
     width: 46,

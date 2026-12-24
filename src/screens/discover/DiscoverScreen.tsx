@@ -12,7 +12,6 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { SvgXml } from 'react-native-svg';
 import {
   AppText,
   Avatar,
@@ -110,14 +109,12 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
   const isPublicWishlist = Boolean(user && wishlistShare?.isActive);
   const maxQuota = user?.maxRecipientsQuota ?? 3;
   const quotaText = `${user ? recipients.length : 0}/${maxQuota}`;
-  const showChangePassword = !user || user.provider === 'email';
+  const showChangePassword = Boolean(
+    user && (!user.provider || user.provider === 'email'),
+  );
 
   const scrollBottomStyle: ViewStyle = {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[32],
-  };
-  const themeTileStyle: ViewStyle = {
-    backgroundColor: theme.accentSoft,
-    borderColor: theme.accentBorder,
   };
   const themeBadgeStyle: ViewStyle = {
     backgroundColor: theme.accentSoft,
@@ -161,11 +158,10 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
       await signOut();
       setShowLogout(false);
       showToast('Đã đăng xuất tài khoản.');
-      if (onSwitchTab) {
-        onSwitchTab('Home');
-      } else {
-        navigation.navigate('MainTabs', { tab: 'Home' });
-      }
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
     } finally {
       setLoggingOut(false);
     }
@@ -199,90 +195,51 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
           </AppText>
         </View>
 
-        {user ? (
-          <Card
-            elevated={false}
-            padding={spacing[14]}
-            onPress={() => navigation.navigate('Profile')}
-          >
-            <View style={styles.accountRow}>
-              <Avatar
-                name={user.fullName ?? undefined}
-                uri={user.avatarUrl ?? undefined}
-                size="md"
-              />
-              <View style={styles.accountInfo}>
-                <AppText
-                  variant="titleNav"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  {user.fullName || 'Thành viên GiftMatch'}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  {user.email || 'Tài khoản GiftMatch'}
-                </AppText>
-              </View>
-              <Chip
-                label="Hồ sơ ›"
-                variant="quickPick"
-                style={styles.accChip}
-                onPress={() => navigation.navigate('Profile')}
-              />
+        <Card
+          padding={spacing[14]}
+          onPress={() => navigation.navigate('Profile')}
+        >
+          <View style={styles.accountRow}>
+            <Avatar
+              name={user?.fullName ?? undefined}
+              uri={user?.avatarUrl ?? undefined}
+              size="md"
+            />
+            <View style={styles.accountInfo}>
+              <AppText
+                variant="titleNav"
+                color="textPrimary"
+                numberOfLines={1}
+              >
+                {user?.fullName || 'Thành viên GiftMatch'}
+              </AppText>
+              <AppText
+                variant="caption"
+                color="textSecondary"
+                numberOfLines={1}
+              >
+                {user?.email || 'Tài khoản GiftMatch'}
+              </AppText>
             </View>
-          </Card>
-        ) : (
-          <Card
-            elevated={false}
-            padding={spacing[14]}
-            onPress={() => navigation.navigate('Login')}
-          >
-            <View style={styles.accountRow}>
-              <Avatar size="md" />
-              <View style={styles.accountInfo}>
-                <AppText
-                  variant="titleNav"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  Chế độ Khách
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  Đăng nhập để lưu quà
-                </AppText>
-              </View>
-              <Chip
-                label="Đăng nhập ›"
-                variant="quickPick"
-                style={styles.accChip}
-                onPress={() => navigation.navigate('Login')}
-              />
-            </View>
-          </Card>
-        )}
+            <Chip
+              label="Hồ sơ ›"
+              variant="quickPick"
+              style={styles.accChip}
+              onPress={() => navigation.navigate('Profile')}
+            />
+          </View>
+        </Card>
 
         <View style={styles.sectionBlock}>
           <AppText variant="micro" color="textMuted" style={styles.sectionLabel}>
             TIỆN ÍCH & DANH MỤC
           </AppText>
 
-          <Card elevated={false} padding={0} style={styles.groupCard}>
+          <Card padding={0} style={styles.groupCard}>
             <ListRow
               title="Wishlist của tôi"
               subtitle={`${wishlistCount} món đã lưu`}
-              leftSlot={
-                <View style={styles.wishIconTile}>
-                  <Icon name="heart" size="sm" color="iconBrand" />
-                </View>
-              }
+              leftIcon="heart"
               rightSlot={
                 <Badge
                   label={isPublicWishlist ? 'Công khai' : 'Riêng tư'}
@@ -330,11 +287,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
             <ListRow
               title="Giao diện theo mùa lễ"
               subtitle="Tự động đổi theo lễ lớn Việt Nam"
-              leftSlot={
-                <View style={[styles.wishIconTile, themeTileStyle]}>
-                  <SvgXml xml={theme.quickIconSvg} width={18} height={18} />
-                </View>
-              }
+              leftIcon="palette"
               rightSlot={
                 <View style={[styles.themeBadge, themeBadgeStyle]}>
                   <AppText variant="micro" color={theme.accent} numberOfLines={1}>
@@ -352,7 +305,7 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
                 <ListRow
                   title="Đổi mật khẩu"
                   subtitle="Bảo mật tài khoản của bạn"
-                  leftIcon="edit"
+                  leftIcon="lock"
                   showChevron
                   flush
                   onPress={handleOpenChangePw}
@@ -362,11 +315,11 @@ export function DiscoverScreen({ onSwitchTab }: DiscoverScreenProps) {
           </Card>
         </View>
 
-        <Card elevated={false} padding={0} style={styles.groupCard}>
+        <Card padding={0} style={styles.groupCard}>
           <ListRow
             title="Chính sách bảo mật & An toàn"
-            subtitle="Quyền riêng tư, điều khoản & chặn"
-            leftIcon="info"
+            subtitle="Quyền riêng tư & điều khoản sử dụng"
+            leftIcon="shield"
             showChevron
             flush
             onPress={() =>
@@ -439,16 +392,6 @@ const styles = StyleSheet.create({
   },
   groupCard: {
     overflow: 'hidden',
-  },
-  wishIconTile: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   themeBadge: {
     paddingHorizontal: spacing[8],

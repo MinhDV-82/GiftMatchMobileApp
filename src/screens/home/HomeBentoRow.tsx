@@ -1,9 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
-import { AppText, Badge, Button, Card, Icon } from '@/components';
+import { AppText, Badge, Card, Icon } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { EventItem, Recipient } from '@/types';
+import { fmtDaysLeft } from '@/utils';
 
 export interface HolidayInfo {
   name: string;
@@ -60,25 +60,7 @@ export function HomeBentoRow({
 
   return (
     <View style={styles.bentoRow}>
-      <Card elevated={false} padding={0} style={styles.ticketCard}>
-        <View pointerEvents="none" style={styles.ticketGradBg}>
-          <Svg width="100%" height="100%" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="ticketCardGrad" x1="0" y1="0" x2="0.86" y2="1">
-                <Stop offset="0" stopColor="#FFEAE4" />
-                <Stop offset="0.54" stopColor="#FFF8F6" />
-                <Stop offset="1" stopColor="#FFFFFF" />
-              </LinearGradient>
-            </Defs>
-            <Rect
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-              fill="url(#ticketCardGrad)"
-            />
-          </Svg>
-        </View>
+      <Card padding={0} style={styles.ticketCard}>
         <View pointerEvents="none" style={[styles.ticketNotch, styles.notchLeft]} />
         <View pointerEvents="none" style={[styles.ticketNotch, styles.notchRight]} />
 
@@ -90,7 +72,7 @@ export function HomeBentoRow({
             {hasRec ? (
               <View style={styles.ticketDaysPill}>
                 <AppText variant="micro" color="textBrand" tabularNums>
-                  Còn {Math.max(0, eventDays)} ngày
+                  {fmtDaysLeft(eventDays)}
                 </AppText>
               </View>
             ) : null}
@@ -126,10 +108,10 @@ export function HomeBentoRow({
             onPress={onTicketPress}
             style={({ pressed }) => [
               styles.ticketCta,
-              pressed ? styles.ticketCtaPressed : undefined,
+              pressed ? styles.ctaPressed : undefined,
             ]}
           >
-            <AppText variant="micro" color="textBrand">
+            <AppText variant="micro" color="textBrand" numberOfLines={1}>
               {hasRec ? 'Chọn quà →' : '+ Thêm người thân'}
             </AppText>
           </Pressable>
@@ -138,7 +120,6 @@ export function HomeBentoRow({
 
       {hasRec ? (
         <Card
-          elevated={false}
           padding={spacing[12]}
           style={styles.bentoSideCard}
         >
@@ -179,18 +160,21 @@ export function HomeBentoRow({
             </AppText>
           </View>
 
-          <Button
-            label="+ Thêm hồ sơ"
-            variant="secondary"
-            size="sm"
-            fullWidth
-            style={styles.sideCta}
+          <Pressable
+            accessibilityRole="button"
             onPress={onRecipientsPress}
-          />
+            style={({ pressed }) => [
+              styles.sideCta,
+              pressed ? styles.ctaPressed : undefined,
+            ]}
+          >
+            <AppText variant="micro" color="textBrand" numberOfLines={1}>
+              + Thêm hồ sơ
+            </AppText>
+          </Pressable>
         </Card>
       ) : (
         <Card
-          elevated={false}
           padding={spacing[12]}
           style={styles.bentoSideCard}
         >
@@ -217,37 +201,51 @@ export function HomeBentoRow({
               </View>
             </View>
             <Badge
-              label={`Còn ${holiday.days} ngày`}
+              label={fmtDaysLeft(holiday.days)}
               tone="brand"
               style={styles.compactBadge}
             />
           </View>
 
           <View style={styles.bentoMidBlock}>
-            <AppText variant="micro" color="textMuted">
-              DỊP LỄ SẮP TỚI
+            <AppText
+              variant="micro"
+              color="textMuted"
+              style={styles.sideEyebrow}
+            >
+              {holiday.days <= 0 ? 'DỊP LỄ HÔM NAY' : 'DỊP LỄ SẮP TỚI'}
             </AppText>
-            <AppText variant="bodySemibold" color="textPrimary" numberOfLines={1}>
+            <AppText
+              variant="bodySemibold"
+              color="textPrimary"
+              numberOfLines={1}
+              style={styles.ticketTitle}
+            >
               {holiday.name}
             </AppText>
             <AppText
-              variant="caption"
+              variant="micro"
               color="textSecondary"
               tabularNums
               numberOfLines={1}
+              style={styles.ticketSub}
             >
               {holiday.dateStr} Dương lịch
             </AppText>
           </View>
 
-          <Button
-            label="Gợi ý quà →"
-            variant="secondary"
-            size="sm"
-            fullWidth
-            style={styles.sideCta}
+          <Pressable
+            accessibilityRole="button"
             onPress={onHolidayPress}
-          />
+            style={({ pressed }) => [
+              styles.sideCta,
+              pressed ? styles.ctaPressed : undefined,
+            ]}
+          >
+            <AppText variant="micro" color="textBrand" numberOfLines={1}>
+              Gợi ý quà →
+            </AppText>
+          </Pressable>
         </Card>
       )}
     </View>
@@ -263,27 +261,20 @@ const styles = StyleSheet.create({
     flex: 1.32,
     minHeight: 148,
     backgroundColor: colors.surface,
-    borderColor: '#F2D2CA',
+    borderColor: colors.borderSubtle,
     borderRadius: 22,
     overflow: 'hidden',
     position: 'relative',
-  },
-  ticketGradBg: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
   },
   ticketNotch: {
     position: 'absolute',
     top: 67,
     width: 14,
     height: 14,
-    borderRadius: radius.pill,
+    borderRadius: 7,
     backgroundColor: colors.canvas,
     borderWidth: borderWidth.hairline,
-    borderColor: '#F2D2CA',
+    borderColor: colors.borderSubtle,
   },
   notchLeft: {
     left: -8,
@@ -317,7 +308,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
-    borderColor: '#F3D2CA',
+    borderColor: colors.borderBrandSoft,
   },
   ticketIcon: {
     width: 34,
@@ -325,7 +316,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
-    borderColor: '#F2DCD6',
+    borderColor: colors.borderBrandSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -338,12 +329,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[12],
     borderRadius: radius.pill,
     borderWidth: borderWidth.hairline,
-    borderColor: '#F2C7BF',
+    borderColor: colors.borderBrandDash,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ticketCtaPressed: {
+  ctaPressed: {
     opacity: 0.78,
   },
   bentoSideCard: {
@@ -353,7 +344,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSubtle,
     borderRadius: 22,
     justifyContent: 'space-between',
-    gap: spacing[6],
+    gap: spacing[8],
   },
   bentoTopRow: {
     flexDirection: 'row',
@@ -367,9 +358,13 @@ const styles = StyleSheet.create({
   bentoMidBlock: {
     gap: spacing[2],
   },
+  sideEyebrow: {
+    fontSize: 9.5,
+    lineHeight: 12,
+  },
   calTile: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: radius.sm,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
@@ -377,7 +372,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   calTopBand: {
-    height: 14,
+    height: 12,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -406,7 +401,7 @@ const styles = StyleSheet.create({
   stackCircle: {
     width: 32,
     height: 32,
-    borderRadius: radius.pill,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: colors.surface,
     alignItems: 'center',
@@ -428,8 +423,14 @@ const styles = StyleSheet.create({
     borderColor: colors.borderBrandDash,
   },
   sideCta: {
+    width: '100%',
+    height: 28,
+    paddingHorizontal: spacing[10],
+    borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

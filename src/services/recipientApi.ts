@@ -62,17 +62,6 @@ export function markGiftGifted(
   );
 }
 
-export function updateRecipientGift(
-  recipientId: number | string,
-  giftId: number | string,
-  payload: Record<string, unknown>,
-) {
-  return apiReq<RecipientGift>(`/recipients/${recipientId}/gifts/${giftId}`, {
-    method: 'PATCH',
-    body: payload,
-  });
-}
-
 export function removeRecipientGift(
   recipientId: number | string,
   giftId: number | string,

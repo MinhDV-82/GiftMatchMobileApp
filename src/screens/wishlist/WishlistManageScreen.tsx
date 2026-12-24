@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -25,7 +24,7 @@ import {
 } from '@/store';
 import { colors, spacing } from '@/theme';
 import type { RootStackParamList, WishlistItem } from '@/types';
-import { openExternalUrl, parseApiErr, shareWishlistLink } from '@/utils';
+import { copyText, openExternalUrl, parseApiErr, shareWishlistLink } from '@/utils';
 import { calcTotalDrop, resolveShareUrl } from './wishlistHelpers';
 import { WishlistItemCard } from './WishlistItemCard';
 import {
@@ -153,10 +152,9 @@ export function WishlistManageScreen({ navigation }: Props) {
   };
 
   const handleCopyLink = () => {
-    if (!shareUrl) {
+    if (!copyText(shareUrl)) {
       return;
     }
-    Clipboard.setString(shareUrl);
     showToast('Đã sao chép liên kết Wishlist');
   };
 

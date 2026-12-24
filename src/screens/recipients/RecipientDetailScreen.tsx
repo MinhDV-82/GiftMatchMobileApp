@@ -81,7 +81,6 @@ function Profile({ item }: { item: Recipient }) {
   return (
     <RecipientCard
       name={fullName(item)}
-      elevated={false}
       upcomingText={info}
       avatarSlot={<RecipientAvatar relation={item.relationship} detail />}
       rightSlot={<Badge label={`✓ ${pct}%`} style={common.badge} />}
@@ -219,7 +218,7 @@ function GiftSheet({ gift, item, onClose, onSaved }: GiftSheetProps) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.sheetBody}
       >
-        <Card elevated={false} padding={spacing[10]} style={styles.giftRow}>
+        <Card padding={spacing[10]} style={styles.giftRow}>
           <GiftImage gift={gift} small />
           <View style={baseStyles.flex1}>
             <AppText variant="bodySemibold">{gift.productName}</AppText>
@@ -341,7 +340,7 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
           />
         ) : null
       }
-      style={styles.muted}
+      style={styles.screen}
       contentContainerStyle={common.content}
       footer={
         item ? (
@@ -420,7 +419,6 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
             return (
               <Card
                 key={g.id}
-                elevated={false}
                 padding={spacing[10]}
                 style={styles.gift}
               >
@@ -507,6 +505,7 @@ export function RecipientDetailScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  screen: { backgroundColor: colors.canvas },
   muted: { backgroundColor: colors.surfaceSubtle },
   edit: {
     height: sizing.touchTarget,

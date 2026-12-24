@@ -7,6 +7,7 @@ export const colors = {
   primaryPressed: '#D95D4C',
   primarySoft: '#FFF5F3',
   primaryDisabled: '#EFEAE0',
+  gold: '#F2B544',
   successSoft: '#EDF7F1',
   warningSoft: '#FEF3C7',
   errorSoft: '#FCE8E2',

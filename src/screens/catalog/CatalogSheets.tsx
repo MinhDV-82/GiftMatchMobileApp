@@ -1,271 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
-import { appImages } from '@/assets/images';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
   BottomSheet,
   Button,
   Chip,
   IconButton,
+  Input,
   SelectionTile,
   TextLink,
 } from '@/components';
 import type { ProductSort } from '@/services';
-import { spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import type { GiftProduct } from '@/types';
+import {
+  BUDGET_OPTS,
+  EMPTY_FILTER,
+  EXTRA_OPTS,
+  OCCASION_OPTS,
+  RECIPIENT_OPTS,
+  SORT_LIST,
+  filterLocalList,
+  normalizePriceRange,
+  parsePriceInput,
+  resolveOccasionInput,
+  resolveRecipientInput,
+  type FilterVal,
+} from './catalogHelpers';
 
-export interface FilterVal {
-  budgetKey: string;
-  minPrice?: number;
-  maxPrice?: number;
-  recipient: string;
-  recipientLabel: string;
-  occasion: string;
-  meaning: string;
-  merchantSource: string;
-  tag: string;
-}
-
-export const EMPTY_FILTER: FilterVal = {
-  budgetKey: '',
-  minPrice: undefined,
-  maxPrice: undefined,
-  recipient: '',
-  recipientLabel: '',
-  occasion: '',
-  meaning: '',
-  merchantSource: '',
-  tag: '',
-};
-
-export const SORT_LIST: Array<{
-  val: ProductSort;
-  label: string;
-  shortLabel: string;
-}> = [
-  { val: 'popular', label: 'Phổ biến nhất', shortLabel: 'Phổ biến nhất' },
-  { val: 'price_asc', label: 'Giá thấp đến cao', shortLabel: 'Giá thấp → cao' },
-  { val: 'price_desc', label: 'Giá cao đến thấp', shortLabel: 'Giá cao → thấp' },
-  { val: 'rating', label: 'Đánh giá cao nhất', shortLabel: 'Đánh giá cao' },
-  { val: 'newest', label: 'Mới cập nhật', shortLabel: 'Mới cập nhật' },
-];
-
-export const BUDGET_OPTS = [
-  { key: 'u300', label: 'Dưới 300k', maxPrice: 300000 },
-  { key: '300_800', label: '300k–800k', minPrice: 300000, maxPrice: 800000 },
-  { key: '800_2m', label: '800k–2 triệu', minPrice: 800000, maxPrice: 2000000 },
-  { key: 'gt2m', label: 'Trên 2 triệu', minPrice: 2000000 },
-];
-
-export const RECIPIENT_OPTS = [
-  { slug: 'mother', label: 'Mẹ' },
-  { slug: 'partner', label: 'Người yêu' },
-  { slug: 'father', label: 'Bố' },
-  { slug: 'boss', label: 'Sếp' },
-  { slug: 'friend', label: 'Bạn bè' },
-];
-
-export const OCCASION_OPTS = [
-  { key: 'sinh-nhat', label: 'Sinh nhật' },
-  { key: 'ky-niem', label: 'Kỷ niệm' },
-  { key: '20-10', label: '20/10' },
-  { key: 'cam-on', label: 'Cảm ơn' },
-  { key: 'le-tet', label: 'Lễ Tết' },
-];
-
-export const EXTRA_OPTS: Array<{
-  key: string;
-  label: string;
-  kind: 'meaning' | 'merchant';
-  val: string;
-}> = [
-  { key: 'suc-khoe', label: 'Sức khỏe', kind: 'meaning', val: 'suc-khoe' },
-  { key: 'SHOPEE', label: 'Shopee Mall', kind: 'merchant', val: 'SHOPEE' },
-  { key: 'TIKTOK', label: 'TikTok Shop', kind: 'merchant', val: 'TIKTOK' },
-  { key: 'LAZADA', label: 'Lazada', kind: 'merchant', val: 'LAZADA' },
-  { key: 'TIKI', label: 'Tiki', kind: 'merchant', val: 'TIKI' },
-];
-
-export function getMerchantName(src?: string | null): string {
-  const up = (src ?? '').trim().toUpperCase();
-  if (up === 'SHOPEE') {
-    return 'Shopee Mall';
-  }
-  if (up === 'TIKTOK') {
-    return 'TikTok Shop';
-  }
-  if (up === 'LAZADA') {
-    return 'Lazada Mall';
-  }
-  if (up === 'TIKI') {
-    return 'Tiki';
-  }
-  return 'Gian hàng đối tác';
-}
-
-export function getDiscountPct(
-  price: number,
-  originalPrice?: number | null,
-  discountPercent?: number | null,
-): number {
-  if (typeof discountPercent === 'number' && discountPercent > 0) {
-    return Math.round(discountPercent);
-  }
-  if (typeof originalPrice === 'number' && originalPrice > price && originalPrice > 0) {
-    return Math.round(((originalPrice - price) / originalPrice) * 100);
-  }
-  return 0;
-}
-
-export function pickFallbackImg(item?: Partial<GiftProduct> | null): ImageSourcePropType {
-  const txt = `${item?.name ?? ''} ${item?.sku ?? ''}`.toLowerCase();
-  if (txt.includes('trà') || txt.includes('tra') || txt.includes('tea')) {
-    return appImages.prodHerbalTea;
-  }
-  if (txt.includes('khăn') || txt.includes('lụa') || txt.includes('silk')) {
-    return appImages.prodSilkScarf;
-  }
-  if (txt.includes('nến') || txt.includes('nen') || txt.includes('candle')) {
-    return appImages.prodCeramicCandle;
-  }
-  if (txt.includes('bút') || txt.includes('sổ') || txt.includes('pen')) {
-    return appImages.prodLeatherJournal;
-  }
-  if (txt.includes('tinh dầu') || txt.includes('túi thơm') || txt.includes('gỗ')) {
-    return appImages.prodCedarDiffuser;
-  }
-  const pool = [
-    appImages.prodHerbalTea,
-    appImages.prodSilkScarf,
-    appImages.prodCeramicCandle,
-    appImages.prodLeatherJournal,
-    appImages.prodCedarDiffuser,
-  ];
-  return pool[Math.abs(item?.id ?? 0) % pool.length];
-}
-
-export function getTagSlugList(item: GiftProduct): string[] {
-  const out: string[] = [];
-  if (Array.isArray(item.tagSlugs)) {
-    item.tagSlugs.forEach(s => out.push(s.toLowerCase()));
-  }
-  if (Array.isArray(item.tags)) {
-    item.tags.forEach(t => {
-      if (t?.slug) {
-        out.push(t.slug.toLowerCase());
-      }
-    });
-  }
-  return out;
-}
-
-export function getMeaningSlugList(item: GiftProduct): string[] {
-  const out: string[] = [];
-  if (Array.isArray(item.meaningSlugs)) {
-    item.meaningSlugs.forEach(s => out.push(s.toLowerCase()));
-  }
-  if (Array.isArray(item.meanings)) {
-    item.meanings.forEach(m => {
-      if (m?.slug) {
-        out.push(m.slug.toLowerCase());
-      }
-    });
-  }
-  return out;
-}
-
-const REC_ALIASES: Record<string, string[]> = {
-  mother: ['mother', 'me'],
-  me: ['me', 'mother'],
-  father: ['father', 'bo'],
-  bo: ['bo', 'father'],
-  partner: ['partner', 'nguoi-yeu', 'vo-chong'],
-  'nguoi-yeu': ['nguoi-yeu', 'partner', 'vo-chong'],
-  'vo-chong': ['vo-chong', 'nguoi-yeu', 'partner'],
-  boss: ['boss', 'sep', 'cap-tren'],
-  sep: ['sep', 'boss', 'cap-tren'],
-  friend: ['friend', 'ban-be', 'dong-nghiep'],
-  'ban-be': ['ban-be', 'friend', 'dong-nghiep'],
-};
-
-const OCC_ALIASES: Record<string, string[]> = {
-  'le-tet': ['tet', 'le-tet', 'giang-sinh'],
-  tet: ['tet', 'le-tet'],
-};
-
-function matchesAny(list: string[], key: string, map: Record<string, string[]>): boolean {
-  const candidates = map[key] ?? [key];
-  return candidates.some(slug => list.includes(slug));
-}
-
-export function filterLocalList(
-  items: GiftProduct[],
-  f: FilterVal,
-  kw = '',
-): GiftProduct[] {
-  const q = kw.trim().toLowerCase();
-  return items.filter(item => {
-    if (f.minPrice != null && item.price < f.minPrice) {
-      return false;
-    }
-    if (f.maxPrice != null && item.price > f.maxPrice) {
-      return false;
-    }
-    if (
-      f.merchantSource &&
-      (item.merchantSource ?? '').toUpperCase() !== f.merchantSource.toUpperCase()
-    ) {
-      return false;
-    }
-    const tags = getTagSlugList(item);
-    const meanings = getMeaningSlugList(item);
-    if (f.recipient && tags.length > 0 && !matchesAny(tags, f.recipient, REC_ALIASES)) {
-      return false;
-    }
-    if (f.tag && tags.length > 0 && !tags.includes(f.tag)) {
-      return false;
-    }
-    if (f.meaning && meanings.length > 0 && !meanings.includes(f.meaning)) {
-      return false;
-    }
-    if (f.occasion === 'cam-on') {
-      if (meanings.length > 0 && !meanings.includes('biet-on')) {
-        return false;
-      }
-    } else if (f.occasion && tags.length > 0 && !matchesAny(tags, f.occasion, OCC_ALIASES)) {
-      return false;
-    }
-    if (q) {
-      const hay = `${item.name} ${item.sku ?? ''} ${item.customMeaningText ?? ''} ${tags.join(' ')}`.toLowerCase();
-      if (!hay.includes(q)) {
-        return false;
-      }
-    }
-    return true;
-  });
-}
-
-export function getBudgetLabel(f: FilterVal): string {
-  const found = BUDGET_OPTS.find(b => b.key === f.budgetKey);
-  if (found) {
-    return found.label;
-  }
-  if (f.minPrice != null && f.maxPrice != null) {
-    return `${Math.round(f.minPrice / 1000)}k–${Math.round(f.maxPrice / 1000)}k`;
-  }
-  if (f.maxPrice != null) {
-    return `Dưới ${Math.round(f.maxPrice / 1000)}k`;
-  }
-  if (f.minPrice != null) {
-    return `Từ ${Math.round(f.minPrice / 1000)}k`;
-  }
-  return '';
-}
+export * from './catalogHelpers';
 
 export interface SortSheetProps {
   visible: boolean;
@@ -312,30 +75,125 @@ export function FilterSheet({
   onClose,
 }: FilterSheetProps) {
   const [draft, setDraft] = useState<FilterVal>(value);
+  const [showBudgetCustom, setShowBudgetCustom] = useState(false);
+  const [minTxt, setMinTxt] = useState('');
+  const [maxTxt, setMaxTxt] = useState('');
+  const [showRecCustom, setShowRecCustom] = useState(false);
+  const [recTxt, setRecTxt] = useState('');
+  const [showOccCustom, setShowOccCustom] = useState(false);
+  const [occTxt, setOccTxt] = useState('');
 
   useEffect(() => {
     if (visible) {
       setDraft(value);
+      const isCustomBudget =
+        value.budgetKey === 'custom' ||
+        (!value.budgetKey &&
+          (value.minPrice != null || value.maxPrice != null));
+      setShowBudgetCustom(isCustomBudget);
+      setMinTxt(isCustomBudget && value.minPrice ? String(value.minPrice) : '');
+      setMaxTxt(isCustomBudget && value.maxPrice ? String(value.maxPrice) : '');
+
+      const isPresetRec = RECIPIENT_OPTS.some(o => o.slug === value.recipient);
+      const hasCustomRec = Boolean(value.recipient && !isPresetRec);
+      setShowRecCustom(false);
+      setRecTxt(hasCustomRec ? value.recipientLabel : '');
+
+      const isPresetOcc = OCCASION_OPTS.some(o => o.key === value.occasion);
+      const hasCustomOcc = Boolean(value.occasion && !isPresetOcc);
+      setShowOccCustom(false);
+      setOccTxt(hasCustomOcc ? value.occasionLabel : '');
     }
   }, [visible, value]);
+
+  const isPresetRec = RECIPIENT_OPTS.some(o => o.slug === draft.recipient);
+  const customRecSelected = Boolean(draft.recipient && !isPresetRec);
+
+  const isPresetOcc = OCCASION_OPTS.some(o => o.key === draft.occasion);
+  const customOccSelected = Boolean(draft.occasion && !isPresetOcc);
+
+  const handleReset = () => {
+    setDraft(EMPTY_FILTER);
+    setShowBudgetCustom(false);
+    setMinTxt('');
+    setMaxTxt('');
+    setShowRecCustom(false);
+    setRecTxt('');
+    setShowOccCustom(false);
+    setOccTxt('');
+  };
+
+  const handlePriceChange = (nextMin: string, nextMax: string) => {
+    setMinTxt(nextMin);
+    setMaxTxt(nextMax);
+    const minVal = parsePriceInput(nextMin);
+    const maxVal = parsePriceInput(nextMax);
+    setDraft(prev => ({
+      ...prev,
+      budgetKey: minVal != null || maxVal != null ? 'custom' : '',
+      minPrice: minVal,
+      maxPrice: maxVal,
+    }));
+  };
+
+  const handleApplyCustomRec = () => {
+    const trimmed = recTxt.trim();
+    if (!trimmed) {
+      setShowRecCustom(false);
+      return;
+    }
+    const resolved = resolveRecipientInput(trimmed);
+    setDraft(prev => ({
+      ...prev,
+      recipient: resolved.slug,
+      recipientLabel: resolved.label,
+    }));
+    setShowRecCustom(false);
+  };
+
+  const handleApplyCustomOcc = () => {
+    const trimmed = occTxt.trim();
+    if (!trimmed) {
+      setShowOccCustom(false);
+      return;
+    }
+    const resolved = resolveOccasionInput(trimmed);
+    setDraft(prev => ({
+      ...prev,
+      occasion: resolved.key,
+      occasionLabel: resolved.label,
+    }));
+    setShowOccCustom(false);
+  };
 
   const previewCount =
     baseItems.length > 0 ? filterLocalList(baseItems, draft, kw).length : null;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet visible={visible} avoidKeyboard onClose={onClose}>
       <View style={styles.filterHeader}>
-        <TextLink label="Xóa lọc" onPress={() => setDraft(EMPTY_FILTER)} />
+        <TextLink
+          label="Xóa lọc"
+          textVariant="caption"
+          style={styles.clearLink}
+          onPress={handleReset}
+        />
         <AppText variant="titleCard" color="textPrimary">
           Bộ lọc
         </AppText>
-        <IconButton icon="close" size={34} accessibilityLabel="Đóng bộ lọc" onPress={onClose} />
+        <IconButton
+          icon="close"
+          size={34}
+          accessibilityLabel="Đóng bộ lọc"
+          onPress={onClose}
+        />
       </View>
 
       <ScrollView
         style={styles.filterScroll}
         contentContainerStyle={styles.filterBody}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.groupBox}>
           <AppText variant="bodyCompactMedium" color="textPrimary">
@@ -347,16 +205,72 @@ export function FilterSheet({
                 key={opt.key}
                 label={opt.label}
                 selected={draft.budgetKey === opt.key}
-                onPress={() =>
+                onPress={() => {
+                  setShowBudgetCustom(false);
+                  setMinTxt('');
+                  setMaxTxt('');
                   setDraft(prev =>
                     prev.budgetKey === opt.key
-                      ? { ...prev, budgetKey: '', minPrice: undefined, maxPrice: undefined }
-                      : { ...prev, budgetKey: opt.key, minPrice: opt.minPrice, maxPrice: opt.maxPrice },
-                  )
-                }
+                      ? {
+                          ...prev,
+                          budgetKey: '',
+                          minPrice: undefined,
+                          maxPrice: undefined,
+                        }
+                      : {
+                          ...prev,
+                          budgetKey: opt.key,
+                          minPrice: opt.minPrice,
+                          maxPrice: opt.maxPrice,
+                        },
+                  );
+                }}
               />
             ))}
+            <Chip
+              variant="addAction"
+              label={showBudgetCustom ? 'Đóng nhập giá' : '+ Nhập khác'}
+              selected={draft.budgetKey === 'custom' || showBudgetCustom}
+              onPress={() => {
+                if (showBudgetCustom) {
+                  setShowBudgetCustom(false);
+                } else {
+                  setShowBudgetCustom(true);
+                  if (draft.budgetKey && draft.budgetKey !== 'custom') {
+                    setDraft(prev => ({
+                      ...prev,
+                      budgetKey: '',
+                      minPrice: undefined,
+                      maxPrice: undefined,
+                    }));
+                  }
+                }
+              }}
+            />
           </View>
+          {showBudgetCustom ? (
+            <View style={styles.customPriceRow}>
+              <Input
+                compact
+                keyboardType="number-pad"
+                value={minTxt}
+                onChangeText={t => handlePriceChange(t, maxTxt)}
+                placeholder="Từ (VNĐ)"
+                containerStyle={styles.flex1}
+              />
+              <AppText variant="caption" color="textMuted">
+                –
+              </AppText>
+              <Input
+                compact
+                keyboardType="number-pad"
+                value={maxTxt}
+                onChangeText={t => handlePriceChange(minTxt, t)}
+                placeholder="Đến (VNĐ)"
+                containerStyle={styles.flex1}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.groupBox}>
@@ -369,16 +283,60 @@ export function FilterSheet({
                 key={opt.slug}
                 label={opt.label}
                 selected={draft.recipient === opt.slug}
-                onPress={() =>
+                onPress={() => {
+                  setShowRecCustom(false);
                   setDraft(prev =>
                     prev.recipient === opt.slug
                       ? { ...prev, recipient: '', recipientLabel: '' }
-                      : { ...prev, recipient: opt.slug, recipientLabel: opt.label },
-                  )
-                }
+                      : {
+                          ...prev,
+                          recipient: opt.slug,
+                          recipientLabel: opt.label,
+                        },
+                  );
+                }}
               />
             ))}
+            {customRecSelected ? (
+              <Chip
+                label={`${draft.recipientLabel} ×`}
+                selected
+                onPress={() => {
+                  setRecTxt('');
+                  setDraft(prev => ({
+                    ...prev,
+                    recipient: '',
+                    recipientLabel: '',
+                  }));
+                }}
+              />
+            ) : null}
+            <Chip
+              variant="addAction"
+              label="+ Nhập khác"
+              onPress={() => setShowRecCustom(prev => !prev)}
+            />
           </View>
+          {showRecCustom ? (
+            <View style={styles.customInputRow}>
+              <Input
+                compact
+                value={recTxt}
+                onChangeText={setRecTxt}
+                placeholder="VD: Thầy cô, Đối tác, Em gái..."
+                returnKeyType="done"
+                onSubmitEditing={handleApplyCustomRec}
+                containerStyle={styles.flex1}
+              />
+              <Button
+                label="Chọn"
+                variant="secondary"
+                size="sm"
+                style={styles.applyMiniBtn}
+                onPress={handleApplyCustomRec}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.groupBox}>
@@ -391,15 +349,60 @@ export function FilterSheet({
                 key={opt.key}
                 label={opt.label}
                 selected={draft.occasion === opt.key}
-                onPress={() =>
-                  setDraft(prev => ({
-                    ...prev,
-                    occasion: prev.occasion === opt.key ? '' : opt.key,
-                  }))
-                }
+                onPress={() => {
+                  setShowOccCustom(false);
+                  setDraft(prev =>
+                    prev.occasion === opt.key
+                      ? { ...prev, occasion: '', occasionLabel: '' }
+                      : {
+                          ...prev,
+                          occasion: opt.key,
+                          occasionLabel: opt.label,
+                        },
+                  );
+                }}
               />
             ))}
+            {customOccSelected ? (
+              <Chip
+                label={`${draft.occasionLabel} ×`}
+                selected
+                onPress={() => {
+                  setOccTxt('');
+                  setDraft(prev => ({
+                    ...prev,
+                    occasion: '',
+                    occasionLabel: '',
+                  }));
+                }}
+              />
+            ) : null}
+            <Chip
+              variant="addAction"
+              label="+ Nhập khác"
+              onPress={() => setShowOccCustom(prev => !prev)}
+            />
           </View>
+          {showOccCustom ? (
+            <View style={styles.customInputRow}>
+              <Input
+                compact
+                value={occTxt}
+                onChangeText={setOccTxt}
+                placeholder="VD: Tân gia, 8/3, Tốt nghiệp..."
+                returnKeyType="done"
+                onSubmitEditing={handleApplyCustomOcc}
+                containerStyle={styles.flex1}
+              />
+              <Button
+                label="Chọn"
+                variant="secondary"
+                size="sm"
+                style={styles.applyMiniBtn}
+                onPress={handleApplyCustomOcc}
+              />
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.groupBox}>
@@ -419,10 +422,14 @@ export function FilterSheet({
                 onPress={() =>
                   setDraft(prev =>
                     opt.kind === 'meaning'
-                      ? { ...prev, meaning: prev.meaning === opt.val ? '' : opt.val }
+                      ? {
+                          ...prev,
+                          meaning: prev.meaning === opt.val ? '' : opt.val,
+                        }
                       : {
                           ...prev,
-                          merchantSource: prev.merchantSource === opt.val ? '' : opt.val,
+                          merchantSource:
+                            prev.merchantSource === opt.val ? '' : opt.val,
                         },
                   )
                 }
@@ -433,12 +440,35 @@ export function FilterSheet({
       </ScrollView>
 
       <Button
-        label={previewCount !== null ? `Xem ${previewCount} món quà` : 'Áp dụng bộ lọc'}
+        label={
+          previewCount !== null ? `Xem ${previewCount} món quà` : 'Áp dụng bộ lọc'
+        }
         variant="primary"
         size="lg"
         fullWidth
         onPress={() => {
-          onApply(draft);
+          const { minPrice, maxPrice } = normalizePriceRange(
+            draft.minPrice,
+            draft.maxPrice,
+          );
+          let nextDraft: FilterVal = { ...draft, minPrice, maxPrice };
+          if (showRecCustom && recTxt.trim()) {
+            const resolved = resolveRecipientInput(recTxt);
+            nextDraft = {
+              ...nextDraft,
+              recipient: resolved.slug,
+              recipientLabel: resolved.label,
+            };
+          }
+          if (showOccCustom && occTxt.trim()) {
+            const resolved = resolveOccasionInput(occTxt);
+            nextDraft = {
+              ...nextDraft,
+              occasion: resolved.key,
+              occasionLabel: resolved.label,
+            };
+          }
+          onApply(nextDraft);
           onClose();
         }}
       />
@@ -447,6 +477,9 @@ export function FilterSheet({
 }
 
 const styles = StyleSheet.create({
+  flex1: {
+    flex: 1,
+  },
   listGap: {
     gap: spacing[8],
   },
@@ -455,8 +488,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  clearLink: {
+    alignSelf: 'center',
+  },
   filterScroll: {
-    maxHeight: 380,
+    maxHeight: 420,
   },
   filterBody: {
     gap: spacing[14],
@@ -469,5 +505,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing[8],
+  },
+  customPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
+    marginTop: spacing[2],
+  },
+  customInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
+    marginTop: spacing[2],
+  },
+  applyMiniBtn: {
+    height: 42,
+    borderWidth: 1,
+    borderColor: colors.borderBrandSoft,
   },
 });

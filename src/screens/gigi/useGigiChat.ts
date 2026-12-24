@@ -73,7 +73,7 @@ export function useGigiChat({
 }: UseGigiChatParams) {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
-  const { requireAuth, openReport } = useUi();
+  const { requireAuth, openReport, showToast } = useUi();
   const recipients = useAppSelector(s => s.recipients.list);
 
   const [options, setOptions] = useState<MatchingOptionsRes>(EMPTY_OPTIONS);
@@ -195,7 +195,7 @@ export function useGigiChat({
     const shortName = user?.fullName?.trim()
       ? ` ${user.fullName.trim().split(/\s+/).slice(-2).join(' ')}`
       : '';
-    return `Chào${shortName}! Mời bạn chọn hồ sơ người nhận có sẵn để mình hiểu gu hơn, hoặc cứ chat bình thường nhé — bạn có muốn tạo hồ sơ mới không?`;
+    return `Chào${shortName}! Mời bạn chọn hồ sơ người nhận có sẵn để mình hiểu gu hơn, hoặc trò chuyện trực tiếp cùng mình nhé.`;
   }, [user?.fullName]);
 
   const applyRecipient = useCallback(
@@ -285,24 +285,35 @@ export function useGigiChat({
           setOptions(res);
         }
       })
-      .catch(() => {});
+      .catch(e => {
+        if (active) {
+          setErrMsg(parseApiErr(e).message);
+        }
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  const refreshRecipients = useCallback(() => {
-    if (!user) {
-      return;
-    }
-    getRecipients()
-      .then(list => {
-        if (Array.isArray(list)) {
-          dispatch(setRecipients(list));
-        }
-      })
-      .catch(() => {});
-  }, [user, dispatch]);
+  const refreshRecipients = useCallback(
+    (notifyOnError = false) => {
+      if (!user) {
+        return;
+      }
+      getRecipients()
+        .then(list => {
+          if (Array.isArray(list)) {
+            dispatch(setRecipients(list));
+          }
+        })
+        .catch(e => {
+          if (notifyOnError) {
+            showToast(parseApiErr(e).message);
+          }
+        });
+    },
+    [user, dispatch, showToast],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -324,7 +335,7 @@ export function useGigiChat({
     if (!requireAuth('Đăng nhập để chọn hồ sơ người nhận có sẵn.')) {
       return;
     }
-    refreshRecipients();
+    refreshRecipients(true);
     setRecipientSheetOpen(true);
   }, [requireAuth, refreshRecipients]);
 

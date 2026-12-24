@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   AppText,
@@ -294,7 +294,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
         <SystemState state="loading" title="Đang tải hồ sơ…" />
       ) : (
         <>
-          <Card elevated={false} style={styles.summary}>
+          <Card style={styles.summary}>
             <View style={baseStyles.rowBetween}>
               <AppText variant="caption" tabularNums>
                 Đã điền {percent}% thông tin
@@ -439,18 +439,24 @@ export function RecipientFormScreen({ navigation, route }: Props) {
           visible
           title="Ngày sinh"
           onClose={() => setPicker(undefined)}
+          style={styles.pickerSheet}
         >
-          <LunarDatePicker value={picker} onChange={setPicker} />
-          <Button
-            label="Chọn ngày"
-            onPress={() => {
-              setDate(
-                pad(picker.day) + '/' + pad(picker.month) + '/' + picker.year,
-              );
-              setLunar(picker.mode === 'lunar');
-              setPicker(undefined);
-            }}
-          />
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.pickerBody}
+          >
+            <LunarDatePicker value={picker} onChange={setPicker} />
+            <Button
+              label="Chọn ngày"
+              onPress={() => {
+                setDate(
+                  pad(picker.day) + '/' + pad(picker.month) + '/' + picker.year,
+                );
+                setLunar(picker.mode === 'lunar');
+                setPicker(undefined);
+              }}
+            />
+          </ScrollView>
         </BottomSheet>
       ) : null}
       {limit !== undefined ? (
@@ -477,7 +483,9 @@ export function RecipientFormScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: colors.surface },
+  screen: { backgroundColor: colors.canvas },
+  pickerSheet: { maxHeight: '88%' },
+  pickerBody: { gap: spacing[12], paddingBottom: spacing[8] },
   content: { paddingTop: 0, gap: spacing[10] },
   group: { gap: spacing[6] },
   row: { ...common.tags, gap: spacing[6] },

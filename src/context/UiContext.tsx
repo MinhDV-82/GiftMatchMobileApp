@@ -2,7 +2,6 @@ import React, { createContext, useContext, useRef, useState } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BlockUserModal,
   ConfirmModal,
   GiGiConsentModal,
   ReportSheet,
@@ -10,7 +9,7 @@ import {
 } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { goTo } from '@/navigation/navRef';
-import { blockUser, submitReport } from '@/services/safetyApi';
+import { submitReport } from '@/services/safetyApi';
 import { sizing, spacing } from '@/theme';
 import type { ReportPayload, RootStackParamList } from '@/types';
 import { parseApiErr } from '@/utils';
@@ -27,20 +26,12 @@ export interface ReportTarget {
   targetLabel?: string;
 }
 
-export interface BlockUserTarget {
-  userId: number;
-  userName: string;
-  reason?: string;
-  onBlocked?: () => void;
-}
-
 export interface UiContextValue {
   showToast: (msg: string, opts?: ToastOpts) => void;
   hideToast: () => void;
   requireAuth: (note?: string, onAuthed?: () => void) => boolean;
   openGigi: (params?: RootStackParamList['GigiChat']) => void;
   openReport: (target: ReportTarget) => void;
-  openBlockUser: (target: BlockUserTarget) => void;
 }
 
 interface ToastState {
@@ -59,25 +50,18 @@ function defaultTargetLabel(target: ReportTarget): string {
   if (target.targetType === 'GIGI_AI') {
     return 'Phản hồi từ GiGi AI';
   }
-  if (target.targetType === 'WISHLIST') {
-    return `Wishlist #${target.targetId}`;
-  }
-  return `Người dùng #${target.targetId}`;
+  return `Wishlist #${target.targetId}`;
 }
 
 export function UiProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
-  const { user, hasAcceptedAiConsent, acceptAiConsent, addBlockedId } =
-    useAuth();
+  const { user, hasAcceptedAiConsent, acceptAiConsent } = useAuth();
   const [toast, setToast] = useState<ToastState>({ visible: false, msg: '' });
   const [authNote, setAuthNote] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportErr, setReportErr] = useState<string | null>(null);
-  const [blockTarget, setBlockTarget] = useState<BlockUserTarget | null>(null);
-  const [blockLoading, setBlockLoading] = useState(false);
-  const [blockErr, setBlockErr] = useState<string | null>(null);
   const pendingGigi = useRef<RootStackParamList['GigiChat']>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -131,14 +115,6 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
     setReportTarget(target);
   }
 
-  function openBlockUser(target: BlockUserTarget) {
-    if (!requireAuth('Đăng nhập tài khoản GiftMatch để chặn người dùng này.')) {
-      return;
-    }
-    setBlockErr(null);
-    setBlockTarget(target);
-  }
-
   async function handleAgreeAi() {
     setAiModal(false);
     await acceptAiConsent();
@@ -171,27 +147,6 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function handleConfirmBlock() {
-    if (!blockTarget) {
-      return;
-    }
-    setBlockLoading(true);
-    setBlockErr(null);
-    try {
-      await blockUser(blockTarget.userId, blockTarget.reason);
-      await addBlockedId(blockTarget.userId);
-      const done = blockTarget.onBlocked;
-      const name = blockTarget.userName;
-      setBlockTarget(null);
-      showToast(`Đã chặn ${name}.`);
-      done?.();
-    } catch (err) {
-      setBlockErr(parseApiErr(err).message);
-    } finally {
-      setBlockLoading(false);
-    }
-  }
-
   const toastBottom: ViewStyle = {
     bottom:
       Math.max(insets.bottom, spacing[12]) + sizing.tabBarHeight + spacing[20],
@@ -205,7 +160,6 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
         requireAuth,
         openGigi,
         openReport,
-        openBlockUser,
       }}
     >
       <View style={styles.root}>
@@ -260,15 +214,6 @@ export function UiProvider({ children }: { children: React.ReactNode }) {
           error={reportErr}
           onSubmit={handleSubmitReport}
           onClose={() => setReportTarget(null)}
-        />
-
-        <BlockUserModal
-          visible={blockTarget !== null}
-          userName={blockTarget?.userName ?? ''}
-          loading={blockLoading}
-          error={blockErr}
-          onConfirm={handleConfirmBlock}
-          onCancel={() => setBlockTarget(null)}
         />
       </View>
     </UiContext.Provider>

@@ -6,13 +6,11 @@ import {
   AppText,
   Badge,
   Card,
-  Divider,
-  ListRow,
   SegmentedTabs,
   TextLink,
   TopAppBar,
 } from '@/components';
-import { useAuth } from '@/context';
+import { WEB_BASE_URL } from '@/config';
 import { colors, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 
@@ -27,59 +25,55 @@ interface SectionItem {
 
 const TAB_ITEMS = [
   { key: 'privacy', label: 'Chính sách bảo mật' },
-  { key: 'terms', label: 'Điều khoản (EULA)' },
+  { key: 'terms', label: 'Điều khoản sử dụng' },
 ] as const;
+
+const BASE_WEB = (WEB_BASE_URL || 'https://giftmatch.io.vn').replace(/\/+$/, '');
+const DISPLAY_HOST = BASE_WEB.replace(/^https?:\/\//i, '');
+const PRIVACY_URL = `${BASE_WEB}/privacy`;
 
 const PRIVACY_SECTIONS: readonly SectionItem[] = [
   {
     id: 'p1',
     title: '1. Dữ liệu thu thập & Mục đích',
-    body: 'GiftMatch thu thập thông tin tài khoản (họ tên, email), hồ sơ người thân do bạn tự nhập, Wishlist và lịch nhắc sự kiện. Dữ liệu chỉ dùng để gợi ý quà tặng và nhắc sự kiện; tuyệt đối không bán dữ liệu cá nhân cho bên thứ ba.',
+    body: 'GiftMatch lưu thông tin tài khoản bạn cung cấp khi đăng ký bằng Email hoặc Google (họ tên, email, ảnh đại diện và thông tin hồ sơ tự chọn), hồ sơ người thân, Wishlist, lịch sử trò chuyện GiGi AI và lịch nhắc sự kiện. Dữ liệu chỉ dùng để gợi ý quà tặng và nhắc lịch, tuyệt đối không bán cho bên thứ ba.',
   },
   {
     id: 'p2',
-    title: '2. Xử lý dữ liệu AI (Apple 5.1.2(i))',
-    body: 'Khi bạn đồng ý dùng GiGi AI, hệ thống chỉ gửi tiêu chí chọn quà (quan hệ, dịp tặng, sở thích, ngân sách) qua máy chủ GiftMatch đến dịch vụ Google Gemini AI. Tuyệt đối KHÔNG gửi mật khẩu, email, số điện thoại hay danh bạ.',
+    title: '2. Xử lý dữ liệu với Trợ lý GiGi AI',
+    body: 'Khi bạn đồng ý sử dụng GiGi AI, hệ thống chỉ gửi tiêu chí chọn quà (quan hệ, dịp tặng, sở thích, ngân sách và nội dung bạn nhắn) qua máy chủ GiftMatch để tạo gợi ý phù hợp. Tuyệt đối không gửi mật khẩu, email, số điện thoại hay danh bạ cá nhân.',
   },
   {
     id: 'p3',
-    title: '3. Quyền truy cập tối thiểu',
-    body: 'Ứng dụng chỉ xin quyền Thông báo khi bạn chủ động bật nhắc sự kiện. GiftMatch không truy cập Vị trí, Danh bạ, Camera, Micro hay Lịch hệ thống.',
+    title: '3. Thông báo & Quyền truy cập tối thiểu',
+    body: 'Ứng dụng chỉ xin quyền Thông báo thiết bị khi bạn chủ động bật nhắc lịch Âm/Dương và hỗ trợ gửi email nhắc trước 7, 3, 1 ngày. Bạn có thể bật hoặc tắt riêng từng kênh tại mục Lịch nhắc. GiftMatch không truy cập Vị trí, Danh bạ, Camera, Micro hay Lịch hệ thống.',
   },
   {
     id: 'p4',
-    title: '4. Quyền của bạn & Xóa tài khoản',
-    body: 'Bạn có thể xem, sửa hoặc xóa vĩnh viễn tài khoản và toàn bộ dữ liệu ngay trong ứng dụng (Hồ sơ › Xóa tài khoản) hoặc tại https://giftmatch.vn/delete-account.',
+    title: '4. Quyền quản lý dữ liệu cá nhân',
+    body: `Bạn có thể xem, chỉnh sửa hồ sơ cá nhân, người thân và bật/tắt chia sẻ Wishlist bất cứ lúc nào trong ứng dụng. Mọi thắc mắc về quyền riêng tư vui lòng xem thêm tại ${PRIVACY_URL}.`,
   },
 ];
 
 const TERMS_SECTIONS: readonly SectionItem[] = [
   {
     id: 't1',
-    title: '1. Không dung thứ nội dung vi phạm',
-    body: 'Nghiêm cấm nội dung phản cảm, thù ghét, quấy rối, lừa đảo, spam hoặc xâm phạm bản quyền trên Wishlist công khai và mọi nội dung người dùng tạo.',
+    title: '1. Tài khoản & Trách nhiệm sử dụng',
+    body: 'GiftMatch sử dụng tài khoản đăng nhập để đồng bộ hồ sơ người thân, Wishlist và lịch nhắc sự kiện của bạn. Vui lòng bảo mật mật khẩu và sử dụng ứng dụng đúng mục đích hợp pháp.',
   },
   {
     id: 't2',
-    title: '2. Báo cáo & Xử lý trong 24 giờ',
-    body: 'Mọi báo cáo vi phạm (từ khách hoặc thành viên) đều được đội ngũ kiểm duyệt xem xét và gỡ bỏ nội dung hoặc tài khoản vi phạm trong vòng 24 giờ.',
+    title: '2. Nội dung chia sẻ & Báo cáo vi phạm',
+    body: 'Nghiêm cấm nội dung phản cảm, thù ghét, lừa đảo, spam hoặc xâm phạm bản quyền trên Wishlist công khai. Mọi báo cáo vi phạm từ thành viên đều được đội ngũ GiftMatch xem xét và xử lý trong vòng 24 giờ.',
   },
   {
     id: 't3',
-    title: '3. Quyền chặn người dùng',
-    body: 'Bạn có thể chặn bất kỳ tài khoản nào để ẩn toàn bộ Wishlist công khai và nội dung liên quan ngay lập tức, và quản lý danh sách đã chặn trong ứng dụng.',
-  },
-  {
-    id: 't4',
-    title: '4. Lưu ý gợi ý AI & Liên kết mua hàng',
-    body: 'Gợi ý từ GiGi AI mang tính tham khảo; giá bán và giao dịch thực tế do sàn thương mại điện tử hoặc nhà bán hàng bên thứ ba cung cấp.',
+    title: '3. Gợi ý quà AI & Liên kết gian hàng đối tác',
+    body: 'Gợi ý từ GiGi AI mang tính tham khảo. GiftMatch không trực tiếp bán hàng hay thu tiền; giá bán, giao nhận và bảo hành khi mở liên kết đối tác (Shopee, Lazada, Tiki, TikTok Shop hoặc website hãng) tuân theo đơn vị bán hàng tương ứng.',
   },
 ];
 
-const PRIVACY_URL = 'https://giftmatch.vn/privacy';
-
 export function PrivacyTermsScreen({ navigation, route }: Props) {
-  const { user } = useAuth();
   const routeTab = route.params?.tab;
   const [activeTab, setActiveTab] = useState<LegalTab>(
     routeTab === 'terms' ? 'terms' : 'privacy',
@@ -122,7 +116,6 @@ export function PrivacyTermsScreen({ navigation, route }: Props) {
         {list.map(item => (
           <Card
             key={item.id}
-            elevated={false}
             padding={spacing[12]}
             style={styles.sectionCard}
           >
@@ -135,33 +128,12 @@ export function PrivacyTermsScreen({ navigation, route }: Props) {
           </Card>
         ))}
 
-        {user ? (
-          <Card elevated={false} padding={0} style={styles.quickCard}>
-            <ListRow
-              title="Quản lý người dùng đã chặn"
-              leftIcon="ban"
-              showChevron
-              flush
-              onPress={() => navigation.navigate('BlockedUsers')}
-            />
-            <Divider />
-            <ListRow
-              title="Xóa tài khoản vĩnh viễn"
-              variant="danger"
-              leftIcon="trash"
-              showChevron
-              flush
-              onPress={() => navigation.navigate('DeleteAccount')}
-            />
-          </Card>
-        ) : null}
-
         <View style={styles.footerNote}>
           <AppText variant="caption" color="textMuted" tabularNums>
-            Cập nhật lần cuối: 20/12/2026 · Bản công khai: {PRIVACY_URL}
+            Cập nhật lần cuối: 24/12/2026 · Bản công khai: {PRIVACY_URL}
           </AppText>
           <TextLink
-            label="Mở bản công khai tại giftmatch.vn/privacy"
+            label={`Mở bản công khai tại ${DISPLAY_HOST}/privacy`}
             onPress={handleOpenWeb}
           />
         </View>
@@ -191,9 +163,6 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     gap: spacing[6],
-  },
-  quickCard: {
-    overflow: 'hidden',
   },
   footerNote: {
     paddingTop: spacing[4],

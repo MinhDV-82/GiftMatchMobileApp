@@ -118,7 +118,7 @@ export function SaveGiftSheet({
 }: SaveGiftSheetProps) {
   return (
     <BottomSheet visible={visible} title="Lưu món quà này" onClose={onClose}>
-      <Card elevated={false} padding={spacing[8]} style={styles.previewRow}>
+      <Card padding={spacing[8]} style={styles.previewRow}>
         <Image
           source={
             item.thumbnailUrl && !imgBroken

@@ -24,10 +24,5 @@ export type {
   InlineAlertTone,
   ToastBarProps,
 } from './Feedback';
-export { ChatBubble, ListRow } from './DataRows';
-export type {
-  ChatBubbleProps,
-  ChatBubbleRole,
-  ListRowProps,
-  ListRowVariant,
-} from './DataRows';
+export { ListRow } from './DataRows';
+export type { ListRowProps, ListRowVariant } from './DataRows';

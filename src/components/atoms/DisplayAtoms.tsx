@@ -96,7 +96,7 @@ export function Chip({
   style,
 }: ChipProps) {
   const isDashed = variant === 'addAction';
-  const isCrit = variant === 'criteria';
+  const isCompact = variant === 'criteria' || variant === 'recipient';
   const isInk = selected && variant === 'recipient';
 
   const boxStyle = isDashed
@@ -121,7 +121,7 @@ export function Chip({
       onPress={onPress}
       style={({ pressed }) => [
         styles.chipBase,
-        isCrit ? styles.chipCompact : styles.chipRegular,
+        isCompact ? styles.chipCompact : styles.chipRegular,
         boxStyle,
         pressed ? styles.chipPressed : undefined,
         style,
@@ -129,7 +129,7 @@ export function Chip({
     >
       {leftIcon}
       <AppText
-        variant={textVariant ?? (isCrit ? 'caption' : 'bodyCompactMedium')}
+        variant={textVariant ?? (isCompact ? 'caption' : 'bodyCompactMedium')}
         color={textColor ?? txtClr}
         numberOfLines={1}
         style={styles.chipLabel}
@@ -166,15 +166,16 @@ function getInitials(val: string): string {
 
 export function Avatar({ name = '', uri, size = 'md', style }: AvatarProps) {
   const px = typeof size === 'number' ? size : AVATAR_SZ[size];
+  const half = Math.round(px / 2);
   const dim: ViewStyle = {
     width: px,
     height: px,
-    borderRadius: radius.pill,
+    borderRadius: half,
   };
   const imgDim: ImageStyle = {
     width: px,
     height: px,
-    borderRadius: radius.pill,
+    borderRadius: half,
   };
   const initials = getInitials(name);
 

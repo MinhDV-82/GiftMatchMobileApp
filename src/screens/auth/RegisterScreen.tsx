@@ -178,7 +178,7 @@ export function RegisterScreen({ navigation, route }: Props) {
                 navigation.navigate('PrivacyTerms', { tab: 'terms' })
               }
             >
-              Điều khoản (cấm nội dung vi phạm)
+              Điều khoản sử dụng
             </AppText>{' '}
             &amp;{' '}
             <AppText

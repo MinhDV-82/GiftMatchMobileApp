@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SeasonalThemeModal } from '@/components/organisms/SeasonalThemeModal';
+import { STORAGE_KEYS } from '@/config';
 import {
   SEASONAL_THEMES,
   getAutoThemeId,
@@ -9,9 +10,6 @@ import {
   type SeasonalThemeId,
   type SeasonalThemePref,
 } from '@/theme';
-
-const THEME_PREF_KEY = 'giftmatch.seasonalThemePref';
-const THEME_FX_KEY = 'giftmatch.seasonalThemeFx';
 
 export interface ThemeContextValue {
   pref: SeasonalThemePref;
@@ -45,8 +43,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     Promise.all([
-      AsyncStorage.getItem(THEME_PREF_KEY),
-      AsyncStorage.getItem(THEME_FX_KEY),
+      AsyncStorage.getItem(STORAGE_KEYS.themePref),
+      AsyncStorage.getItem(STORAGE_KEYS.themeFx),
     ])
       .then(([savedPref, savedFx]) => {
         if (isValidPref(savedPref)) {
@@ -67,12 +65,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   function setPref(next: SeasonalThemePref) {
     setPrefState(next);
-    AsyncStorage.setItem(THEME_PREF_KEY, next).catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEYS.themePref, next).catch(() => {});
   }
 
   function setFxOn(next: boolean) {
     setFxState(next);
-    AsyncStorage.setItem(THEME_FX_KEY, next ? '1' : '0').catch(() => {});
+    AsyncStorage.setItem(STORAGE_KEYS.themeFx, next ? '1' : '0').catch(() => {});
   }
 
   return (

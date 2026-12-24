@@ -134,7 +134,7 @@ export function IconButton({
   const boxStyle: ViewStyle = {
     width: size,
     height: size,
-    borderRadius: shape === 'circle' ? radius.pill : radius.md,
+    borderRadius: shape === 'circle' ? Math.round(size / 2) : radius.md,
   };
 
   return (
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   fabBase: {
     width: componentTokens.navbarNotch.fabSize,
     height: componentTokens.navbarNotch.fabSize,
-    borderRadius: radius.pill,
+    borderRadius: componentTokens.navbarNotch.fabSize / 2,
     backgroundColor: componentTokens.navbarNotch.fabBg,
     borderWidth: borderWidth.focus,
     borderColor: colors.iconOnBrand,

@@ -104,11 +104,15 @@ export function GigiResultsScreen({ navigation, route }: Props) {
           dispatch(setWishlistItems(res.items));
         }
       })
-      .catch(() => {});
+      .catch(err => {
+        if (active) {
+          showToast(parseApiErr(err).message);
+        }
+      });
     return () => {
       active = false;
     };
-  }, [user, dispatch]);
+  }, [user, dispatch, showToast]);
 
   const targetName =
     session?.recipientName ||

@@ -51,10 +51,7 @@ export function AuthMark({ name }: { name: Mark }) {
 }
 
 interface LayoutProps {
-  title?: string;
-  back?: string;
   onBack?: () => void;
-  tone?: 'error' | 'success';
   mark?: Mark;
   heading: string;
   subtitle: React.ReactNode;
@@ -63,10 +60,7 @@ interface LayoutProps {
 }
 
 export function AuthLayout({
-  title = '',
-  back,
   onBack,
-  tone,
   mark,
   heading,
   subtitle,
@@ -76,10 +70,8 @@ export function AuthLayout({
   return (
     <FormScreenTemplate
       variant="auth"
-      title={title}
-      subtitle={back}
+      title=""
       onBack={onBack}
-      rightSlot={tone && <Badge label={title} tone={tone} />}
       footer={footer}
       style={styles.screen}
     >
@@ -130,7 +122,6 @@ export function SocialButtons({
   return (
     <View style={styles.fields}>
       <SocialAuthButton
-        provider="google"
         disabled={disabled}
         loading={loading}
         label={register ? 'Đăng ký nhanh với Google' : undefined}
@@ -248,9 +239,6 @@ export const styles = StyleSheet.create({
     borderColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
-  login: { borderRadius: radius.md },
-  otp: { borderRadius: ui.markRadius },
-  success: { borderRadius: radius.buttonLg, marginBottom: spacing[6] },
   forgot: { borderRadius: radius.buttonLg },
   expired: { borderRadius: ui.largeMarkRadius },
   tick: {
@@ -259,7 +247,7 @@ export const styles = StyleSheet.create({
     right: -spacing[4],
     width: spacing[24],
     height: spacing[24],
-    borderRadius: radius.pill,
+    borderRadius: 12,
     backgroundColor: colors.textSuccess,
     borderWidth: borderWidth.focus,
     borderColor: colors.surface,

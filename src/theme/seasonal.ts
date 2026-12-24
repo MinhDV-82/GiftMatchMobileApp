@@ -37,7 +37,6 @@ export interface SeasonalTheme {
   banner: ImageSourcePropType | null;
   particleKind: ParticleKind;
   garlandSvg: string;
-  quickIconSvg: string;
 }
 
 const TET_SOLAR_DATES: Record<number, [number, number]> = {
@@ -70,21 +69,6 @@ const GARLAND_SVGS: Record<SeasonalThemeId, string> = {
     '<svg viewBox="0 0 390 22" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M0 4 Q65 12 130 5 Q195 12 260 5 Q325 12 390 4" stroke="#BE185D" stroke-width="1.5"/><circle cx="46" cy="12" r="4.2" fill="#F472B6"/><circle cx="122" cy="10" r="3.5" fill="#FB7185"/><circle cx="195" cy="12" r="4.4" fill="#EC4899"/><circle cx="268" cy="10" r="3.5" fill="#FB7185"/><circle cx="344" cy="12" r="4.2" fill="#F472B6"/></svg>',
 };
 
-const QUICK_ICON_SVGS: Record<SeasonalThemeId, string> = {
-  default:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3z" stroke="#EF6B5B" stroke-width="1.8" stroke-linejoin="round"/><path d="M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" fill="#EF6B5B"/></svg>',
-  christmas:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3L6.5 11H9.5L5.5 17H18.5L14.5 11H17.5L12 3Z" fill="#15803D" stroke="#166534" stroke-width="1.4" stroke-linejoin="round"/><rect x="10.5" y="17" width="3" height="3.5" rx="0.8" fill="#92400E"/><circle cx="12" cy="3" r="1.6" fill="#F59E0B"/></svg>',
-  tet:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="7" r="3" fill="#F59E0B"/><circle cx="16.5" cy="10.5" r="3" fill="#F59E0B"/><circle cx="15" cy="15.5" r="3" fill="#F59E0B"/><circle cx="9" cy="15.5" r="3" fill="#F59E0B"/><circle cx="7.5" cy="10.5" r="3" fill="#F59E0B"/><circle cx="12" cy="12" r="2.2" fill="#DC2626"/></svg>',
-  mid_autumn:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.5 14.5A6.5 6.5 0 0 1 9.5 7.5a6.5 6.5 0 1 0 7 7z" fill="#F59E0B" stroke="#B45309" stroke-width="1.3"/><circle cx="16.5" cy="7" r="1.5" fill="#4338CA"/></svg>',
-  teachers_day:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4.5" fill="#F59E0B" stroke="#1E6348" stroke-width="1.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="#1E6348" stroke-width="1.5" stroke-linecap="round"/></svg>',
-  womens_day:
-    '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 20s-6.5-4.3-6.5-9.2A3.8 3.8 0 0 1 12 8.2a3.8 3.8 0 0 1 6.5 2.6C18.5 15.7 12 20 12 20z" fill="#EC4899" stroke="#BE185D" stroke-width="1.4" stroke-linejoin="round"/></svg>',
-};
-
 export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
   {
     id: 'default',
@@ -108,7 +92,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: null,
     particleKind: 'none',
     garlandSvg: GARLAND_SVGS.default,
-    quickIconSvg: QUICK_ICON_SVGS.default,
   },
   {
     id: 'christmas',
@@ -132,7 +115,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: appImages.themeChristmas,
     particleKind: 'snow',
     garlandSvg: GARLAND_SVGS.christmas,
-    quickIconSvg: QUICK_ICON_SVGS.christmas,
   },
   {
     id: 'tet',
@@ -156,7 +138,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: appImages.themeTet,
     particleKind: 'petal',
     garlandSvg: GARLAND_SVGS.tet,
-    quickIconSvg: QUICK_ICON_SVGS.tet,
   },
   {
     id: 'mid_autumn',
@@ -180,7 +161,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: appImages.themeMidAutumn,
     particleKind: 'star',
     garlandSvg: GARLAND_SVGS.mid_autumn,
-    quickIconSvg: QUICK_ICON_SVGS.mid_autumn,
   },
   {
     id: 'teachers_day',
@@ -204,7 +184,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: appImages.themeTeachersDay,
     particleKind: 'leaf',
     garlandSvg: GARLAND_SVGS.teachers_day,
-    quickIconSvg: QUICK_ICON_SVGS.teachers_day,
   },
   {
     id: 'womens_day',
@@ -228,7 +207,6 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
     banner: appImages.themeWomensDay,
     particleKind: 'rose',
     garlandSvg: GARLAND_SVGS.womens_day,
-    quickIconSvg: QUICK_ICON_SVGS.womens_day,
   },
 ];
 

@@ -160,7 +160,7 @@ export function RecipientsScreen() {
           <SystemState state="loading" title="Đang tải hồ sơ…" />
         ) : (
           <>
-            <Card elevated={false} padding={spacing[12]} style={styles.summary}>
+            <Card padding={spacing[12]} style={styles.summary}>
               <View style={baseStyles.rowBetween}>
                 <AppText variant="caption" tabularNums>
                   Đã lưu {list.length}/{limit} người thân
@@ -205,7 +205,6 @@ export function RecipientsScreen() {
                 <RecipientCard
                   key={item.id}
                   name={fullName(item)}
-                  elevated={false}
                   upcomingText={upcoming(item, events)}
                   avatarSlot={<RecipientAvatar relation={item.relationship} />}
                   rightSlot={
@@ -265,7 +264,7 @@ export function RecipientsScreen() {
               />
             ) : null}
             {list.length < limit ? (
-              <Card elevated={false} onPress={add} style={styles.newCard}>
+              <Card onPress={add} style={styles.newCard}>
                 <View style={styles.plus}>
                   <Art name="plus" />
                 </View>
@@ -302,7 +301,7 @@ const dims = componentTokens.recipient;
 const styles = StyleSheet.create({
   screen: {
     paddingHorizontal: spacing.screenMargin,
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: colors.canvas,
   },
   header: { paddingTop: spacing[4], paddingBottom: spacing[6] },
   content: { ...common.content, paddingBottom: spacing[24] },

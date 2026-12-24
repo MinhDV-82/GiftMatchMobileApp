@@ -21,8 +21,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'WishlistPublic'>;
 
 export function WishlistPublicScreen({ navigation, route }: Props) {
   const token = route.params.token;
-  const { user } = useAuth();
-  const { openReport, openBlockUser, requireAuth, showToast } = useUi();
+  const { user, hasSeenOnboarding } = useAuth();
+  const { openReport, showToast } = useUi();
 
   const [data, setData] = useState<PublicWishlistRes | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,11 +64,25 @@ export function WishlistPublicScreen({ navigation, route }: Props) {
     loadWishlist(false);
   }, [loadWishlist]);
 
+  const exitToHome = () => {
+    if (user) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs', params: { tab: 'Home' } }],
+      });
+      return;
+    }
+    navigation.reset({
+      index: 0,
+      routes: [{ name: hasSeenOnboarding ? 'Login' : 'Onboarding' }],
+    });
+  };
+
   const handleBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.navigate('MainTabs', { tab: 'Home' });
+      exitToHome();
     }
   };
 
@@ -77,24 +91,6 @@ export function WishlistPublicScreen({ navigation, route }: Props) {
     if (!ok) {
       showToast('Không mở được liên kết mua hàng.');
     }
-  };
-
-  const canBlock = Boolean(
-    data?.ownerId && user && data.ownerId !== user.id,
-  );
-
-  const handleBlock = () => {
-    if (!data?.ownerId) {
-      return;
-    }
-    openBlockUser({
-      userId: data.ownerId,
-      userName: data.ownerName,
-      onBlocked: () =>
-        navigation.canGoBack()
-          ? navigation.goBack()
-          : navigation.navigate('MainTabs', { tab: 'Home' }),
-    });
   };
 
   const renderHero = () => {
@@ -133,32 +129,19 @@ export function WishlistPublicScreen({ navigation, route }: Props) {
           onBack={handleBack}
           rightSlot={
             data ? (
-              <View style={styles.headerRight}>
-                <IconButton
-                  icon="flag"
-                  size={34}
-                  accessibilityLabel="Báo cáo Wishlist"
-                  onPress={() => {
-                    if (!requireAuth('Đăng nhập để gửi báo cáo Wishlist này.')) {
-                      return;
-                    }
-                    openReport({
-                      targetType: 'WISHLIST',
-                      targetId: token,
-                      targetLabel:
-                        data.publicTitle || `Wishlist của ${data.ownerName}`,
-                    });
-                  }}
-                />
-                {canBlock ? (
-                  <IconButton
-                    icon="ban"
-                    size={34}
-                    accessibilityLabel="Chặn người dùng"
-                    onPress={handleBlock}
-                  />
-                ) : null}
-              </View>
+              <IconButton
+                icon="flag"
+                size={34}
+                accessibilityLabel="Báo cáo Wishlist"
+                onPress={() => {
+                  openReport({
+                    targetType: 'WISHLIST',
+                    targetId: token,
+                    targetLabel:
+                      data.publicTitle || `Wishlist của ${data.ownerName}`,
+                  });
+                }}
+              />
             ) : undefined
           }
         />
@@ -179,10 +162,8 @@ export function WishlistPublicScreen({ navigation, route }: Props) {
               state="empty"
               title="Wishlist không khả dụng"
               message="Wishlist này không tồn tại hoặc chủ sở hữu đã tắt chia sẻ."
-              actionLabel="Về trang chủ"
-              onAction={() =>
-                navigation.navigate('MainTabs', { tab: 'Home' })
-              }
+              actionLabel={user ? 'Về trang chủ' : 'Đăng nhập'}
+              onAction={exitToHome}
             />
           </View>
         ) : errMsg && !data ? (
@@ -247,11 +228,6 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: spacing.screenMargin,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
   },
   statePad: {
     paddingHorizontal: spacing.screenMargin,
