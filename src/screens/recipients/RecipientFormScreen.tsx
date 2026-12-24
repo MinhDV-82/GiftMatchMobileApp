@@ -34,16 +34,13 @@ import {
   radius,
   spacing,
   tabularNums,
-  typography,
 } from '@/theme';
 import type { Recipient, RootStackParamList } from '@/types';
 import { calcCrmPct, parseApiErr } from '@/utils';
 import {
   ageGroup,
-  budgetText,
   dateText,
   pad,
-  readBudget,
   readDate,
   readRelation,
   relationName,
@@ -279,8 +276,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   const [lunar, setLunar] = useState(false);
   const [likes, setLikes] = useState<string[]>([]);
   const [avoid, setAvoid] = useState<string[]>([]);
-  const [budget, setBudget] = useState('');
-  const [notes, setNotes] = useState('');
   const [picker, setPicker] = useState<LunarDateValue>();
   const [err, setErr] = useState('');
   const [loadErr, setLoadErr] = useState('');
@@ -303,8 +298,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
         setLunar(!!item.isLunarBirthDate);
         setLikes(item.interestSlugs ?? []);
         setAvoid(item.avoidSlugs ?? []);
-        setBudget(budgetText(item));
-        setNotes(item.notes ?? '');
       })
       .catch(e => {
         if (active) setLoadErr(parseApiErr(e).message);
@@ -319,10 +312,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
     date.trim() && (!birthday || (lunar && Number(birthday.slice(-2)) > 30))
       ? 'Ngày sinh không hợp lệ.'
       : '';
-  const amounts =
-    original && budget === budgetText(original)
-      ? { budgetMin: original.budgetMin, budgetMax: original.budgetMax }
-      : readBudget(budget);
   const group =
     original && original.birthday === birthday
       ? original.ageGroup
@@ -335,8 +324,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
     ageGroup: group,
     interestSlugs: likes,
     avoidSlugs: avoid,
-    ...amounts,
-    notes: notes.trim() || null,
   };
   const percent = calcCrmPct(data);
   const progress = { width: `${percent}%` as const };
@@ -355,7 +342,7 @@ export function RecipientFormScreen({ navigation, route }: Props) {
   async function save() {
     setTried(true);
     setErr('');
-    if (!data.name || !relation || dateError || !amounts || busy) return;
+    if (!data.name || !relation || dateError || busy) return;
     setBusy(true);
     try {
       const saved = id
@@ -486,33 +473,6 @@ export function RecipientFormScreen({ navigation, route }: Props) {
           </View>
           <TagField list={likes} other={avoid} onChange={setLikes} />
           <TagField avoid list={avoid} other={likes} onChange={setAvoid} />
-          <View style={common.fields}>
-            <Input
-              compact
-              label="Ngân sách thường tặng"
-              fieldStyle={common.field}
-              containerStyle={baseStyles.flex1}
-              value={budget}
-              onChangeText={setBudget}
-              placeholder="300k – 1.000k"
-              style={[typography.bodyCompactMedium, tabularNums]}
-              error={
-                tried && !amounts
-                  ? 'Nhập số tiền hoặc khoảng từ thấp đến cao.'
-                  : undefined
-              }
-            />
-            <Input
-              compact
-              label="Ghi chú thêm"
-              fieldStyle={common.field}
-              containerStyle={baseStyles.flex1}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Áo XL · Màu trầm"
-              maxLength={500}
-            />
-          </View>
           {err ? (
             <AppText variant="caption" color="textError">
               {err}
