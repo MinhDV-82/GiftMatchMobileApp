@@ -1,5 +1,21 @@
 import type { ApiErr, Recipient } from '@/types';
 
+const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function parseLocalDate(raw?: string | null): Date | null {
+  if (!raw) {
+    return null;
+  }
+  const clean = raw.trim();
+  const ymd = DATE_ONLY_REGEX.exec(clean);
+  if (ymd) {
+    const dt = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  const dt = new Date(clean);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
 export function fmtVnd(val: number | null | undefined): string {
   if (typeof val !== 'number' || !Number.isFinite(val)) {
     return '0₫';
@@ -12,11 +28,8 @@ export function fmtVnd(val: number | null | undefined): string {
 }
 
 export function calcDaysLeft(raw?: string | null): number | null {
-  if (!raw) {
-    return null;
-  }
-  const dt = new Date(raw);
-  if (Number.isNaN(dt.getTime())) {
+  const dt = parseLocalDate(raw);
+  if (!dt) {
     return null;
   }
   const now = new Date();
@@ -25,12 +38,17 @@ export function calcDaysLeft(raw?: string | null): number | null {
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
-export function fmtDateVi(raw?: string | null): string {
-  if (!raw) {
-    return '';
+export function fmtDaysLeft(days: number): string {
+  if (typeof days !== 'number' || !Number.isFinite(days)) {
+    return 'Hôm nay';
   }
-  const dt = new Date(raw);
-  if (Number.isNaN(dt.getTime())) {
+  const safe = Math.max(0, Math.round(days));
+  return safe === 0 ? 'Hôm nay' : `Còn ${safe} ngày`;
+}
+
+export function fmtDateVi(raw?: string | null): string {
+  const dt = parseLocalDate(raw);
+  if (!dt) {
     return '';
   }
   const dd = String(dt.getDate()).padStart(2, '0');
@@ -67,11 +85,15 @@ export function parseApiErr(raw: unknown, status = 0): ApiErr {
     obj.error && typeof obj.error === 'object' ? obj.error : undefined
   ) as Record<string, unknown> | undefined;
   const rawMsg = nested?.message ?? obj.message;
-  const message = Array.isArray(rawMsg)
-    ? rawMsg.join(', ')
-    : typeof rawMsg === 'string' && rawMsg.trim()
+  const joined = Array.isArray(rawMsg)
+    ? rawMsg
+        .map(v => String(v ?? '').trim())
+        .filter(Boolean)
+        .join(', ')
+    : typeof rawMsg === 'string'
     ? rawMsg.trim()
-    : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+    : '';
+  const message = joined || 'Đã có lỗi xảy ra. Vui lòng thử lại.';
   const rawDetails = nested?.details ?? obj.details;
   const details =
     rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)
@@ -82,6 +104,11 @@ export function parseApiErr(raw: unknown, status = 0): ApiErr {
     rawErrors && typeof rawErrors === 'object' && !Array.isArray(rawErrors)
       ? (rawErrors as Record<string, string>)
       : undefined;
+  const rawCode = nested?.errorCode ?? obj.errorCode ?? obj.code;
+  const errorCode =
+    typeof rawCode === 'string' && rawCode.trim()
+      ? rawCode.trim()
+      : 'UNKNOWN_ERROR';
   return {
     status:
       typeof obj.statusCode === 'number'
@@ -89,9 +116,7 @@ export function parseApiErr(raw: unknown, status = 0): ApiErr {
         : typeof obj.status === 'number'
         ? obj.status
         : status,
-    errorCode: String(
-      nested?.errorCode ?? obj.errorCode ?? obj.code ?? 'UNKNOWN_ERROR',
-    ),
+    errorCode,
     message,
     ...(details ? { details } : {}),
     ...(errors ? { errors } : {}),

@@ -74,7 +74,7 @@ export function WishlistShareSheet({
           <>
             <View style={styles.statusBox}>
               <View style={styles.statusTop}>
-                <Badge label="Đang công khai" tone="success" />
+                <Badge label="Công khai" tone="success" />
                 <AppText variant="micro" color="textSecondary" tabularNums>
                   {`${share.viewCount} lượt xem`}
                 </AppText>

@@ -9,7 +9,7 @@
     "start": "react-native start",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm run lint"
+    "verify": "npm run typecheck && npm run lint && npm test -- --watchAll=false"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.2.1",

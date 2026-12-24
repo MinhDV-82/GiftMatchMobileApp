@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Clipboard from '@react-native-clipboard/clipboard';
 import * as Keychain from 'react-native-keychain';
 
 const TOKEN_SERVICE = 'vn.giftmatch.auth.tokens';
@@ -73,28 +72,4 @@ export async function getBoolFlag(key: string): Promise<boolean> {
 
 export async function setBoolFlag(key: string, val: boolean): Promise<void> {
   await AsyncStorage.setItem(key, val ? 'true' : 'false');
-}
-
-export async function getJsonItem<T>(key: string): Promise<T | null> {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    if (!raw) {
-      return null;
-    }
-    return JSON.parse(raw) as T;
-  } catch {
-    return null;
-  }
-}
-
-export async function setJsonItem(key: string, val: unknown): Promise<void> {
-  await AsyncStorage.setItem(key, JSON.stringify(val));
-}
-
-export async function removeItem(key: string): Promise<void> {
-  await AsyncStorage.removeItem(key);
-}
-
-export function copyText(val: string): void {
-  Clipboard.setString(val);
 }

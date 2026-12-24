@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Easing,
   StyleSheet,
@@ -80,22 +81,38 @@ function FallingDot({
     outputRange: [0, 0.85, 0.6, 0],
   });
   const posStyle: ViewStyle = { left };
+  const animStyle = { opacity, transform: [{ translateY }] };
 
   return (
-    <Animated.View
-      style={[
-        styles.dot,
-        posStyle,
-        { opacity, transform: [{ translateY }] },
-      ]}
-    >
+    <Animated.View style={[styles.dot, posStyle, animStyle]}>
       <SvgXml xml={xml} width={size} height={size} />
     </Animated.View>
   );
 }
 
 export function SeasonalOverlay({ kind, enabled }: SeasonalOverlayProps) {
-  if (!enabled || kind === 'none') {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(val => {
+        if (alive) {
+          setReduceMotion(val);
+        }
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setReduceMotion,
+    );
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+
+  if (!enabled || kind === 'none' || reduceMotion) {
     return null;
   }
 

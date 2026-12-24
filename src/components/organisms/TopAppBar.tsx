@@ -9,7 +9,7 @@ import {
 import {
   borderWidth,
   colors,
-  radius,
+  sizing,
   spacing,
   type TypographyVariant,
 } from '@/theme';
@@ -97,8 +97,15 @@ export function TopAppBar({
   }
 
   if (variant === 'homeGreeting') {
+    const hasSub = Boolean(subtitle);
     return (
-      <View style={[styles.container, style]}>
+      <View
+        style={[
+          styles.container,
+          !hasSub ? styles.homeCompact : undefined,
+          style,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Mở hồ sơ"
@@ -106,9 +113,17 @@ export function TopAppBar({
           onPress={onAvatarPress}
           style={styles.leftRow}
         >
-          <Avatar name={userName ?? title} uri={avatarUri} size="md" />
+          <Avatar
+            name={userName ?? title}
+            uri={avatarUri}
+            size={hasSub ? 'md' : sizing.controlSm}
+          />
           <View style={styles.titleBlock}>
-            <AppText variant="titleCard" color="textPrimary" numberOfLines={1}>
+            <AppText
+              variant={titleVariant ?? 'titleCard'}
+              color="textPrimary"
+              numberOfLines={1}
+            >
               {title}
             </AppText>
             {subtitle ? (
@@ -144,15 +159,26 @@ export function TopAppBar({
     return (
       <View style={[styles.container, style]}>
         <View style={styles.centerSide}>{leftSlot ?? backButton}</View>
-        <AppText
-          variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
-          color="textPrimary"
-          numberOfLines={1}
-          align="center"
-          style={styles.flex1}
-        >
-          {title}
-        </AppText>
+        <View style={styles.centerTitleWrap}>
+          <AppText
+            variant={titleVariant ?? (compact ? 'titleNav' : 'titleCard')}
+            color="textPrimary"
+            numberOfLines={1}
+            align="center"
+          >
+            {title}
+          </AppText>
+          {subtitle ? (
+            <AppText
+              variant="micro"
+              color="textSecondary"
+              numberOfLines={1}
+              align="center"
+            >
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
         <View style={styles.centerSideRight}>{rightSlot}</View>
       </View>
     );
@@ -203,6 +229,14 @@ const styles = StyleSheet.create({
     gap: spacing[12],
     paddingVertical: spacing[8],
   },
+  homeCompact: {
+    paddingVertical: spacing[4],
+  },
+  centerTitleWrap: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing[2],
+  },
   leftRow: {
     flex: 1,
     flexDirection: 'row',
@@ -216,11 +250,6 @@ const styles = StyleSheet.create({
   rightSlot: {
     alignItems: 'flex-end',
     justifyContent: 'center',
-  },
-  centerTitleWrap: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing[2],
   },
   centerSide: {
     minWidth: 44,
@@ -246,7 +275,7 @@ const styles = StyleSheet.create({
     right: 6,
     width: 8,
     height: 8,
-    borderRadius: radius.pill,
+    borderRadius: 4,
     backgroundColor: colors.primary,
     borderWidth: borderWidth.hairline,
     borderColor: colors.surface,

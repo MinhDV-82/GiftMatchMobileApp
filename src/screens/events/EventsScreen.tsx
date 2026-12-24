@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  PermissionsAndroid,
-  Platform,
+  AppState,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,15 +19,33 @@ import {
   Badge,
   Button,
   Card,
-  Divider,
   Icon,
+  IconButton,
   SystemState,
-  TextLink,
-  ToggleSwitch,
 } from '@/components';
+import { STORAGE_KEYS } from '@/config';
 import { useAuth, useUi } from '@/context';
 import { EventCalendarCard } from '@/screens/events/EventCalendarCard';
 import { EventCreateSheet } from '@/screens/events/EventCreateSheet';
+import {
+  buildFallbackHolidays,
+  checkOsNotifGranted,
+  getEventSolarParts,
+  getInitialOsNotifStatus,
+  normHoliday,
+  pad2,
+  requestOsNotifPermission,
+  sortEvents,
+  type HolidayItem,
+} from '@/screens/events/eventHelpers';
+import {
+  EventListCard,
+  HolidayListCard,
+} from '@/screens/events/EventListCards';
+import {
+  NotifSettingsSheet,
+  type OsNotifStatus,
+} from '@/screens/events/NotifSettingsSheet';
 import {
   getEvents,
   getHolidays,
@@ -35,204 +53,19 @@ import {
   updateEvent,
   updateNotifSettings,
 } from '@/services';
-import { borderWidth, colors, radius, sizing, spacing } from '@/theme';
-import type { EventItem } from '@/types';
-import { calcDaysLeft, fmtDateVi, parseApiErr } from '@/utils';
+import {
+  borderWidth,
+  colors,
+  defaultHitSlop,
+  radius,
+  sizing,
+  spacing,
+} from '@/theme';
+import type { EventItem, NotifSettings } from '@/types';
+import { parseApiErr } from '@/utils';
 
-interface HolidayItem {
-  id: string;
-  title: string;
-  day: number | null;
-  month: number | null;
-  year: number | null;
-  dateLabel: string;
-  daysLeft: number | null;
-}
-
-const NOTIF_OPTIN_KEY = 'giftmatch.notifOptInDone';
-
-const BASE_HOLIDAYS = [
-  { key: 'tet-duong', title: 'Tết Dương lịch', day: 1, month: 1 },
-  { key: 'valentine', title: 'Lễ Tình nhân Valentine', day: 14, month: 2 },
-  { key: 'quoc-te-phu-nu', title: 'Quốc tế Phụ nữ', day: 8, month: 3 },
-  { key: 'phu-nu-vn', title: 'Ngày Phụ nữ Việt Nam', day: 20, month: 10 },
-  { key: 'nha-giao-vn', title: 'Ngày Nhà giáo Việt Nam', day: 20, month: 11 },
-  { key: 'giang-sinh', title: 'Giáng sinh', day: 24, month: 12 },
-] as const;
-
-function pad2(val: number): string {
-  return String(val).padStart(2, '0');
-}
-
-function sortEvents(list: EventItem[]): EventItem[] {
-  return [...list].sort(
-    (a, b) =>
-      (a.daysLeft ?? Number.MAX_SAFE_INTEGER) -
-      (b.daysLeft ?? Number.MAX_SAFE_INTEGER),
-  );
-}
-
-function getEventSolarParts(item: EventItem): {
-  day: number;
-  month: number;
-  year: number | null;
-} {
-  if (item.nextOccurrenceSolar) {
-    const dt = new Date(item.nextOccurrenceSolar);
-    if (!Number.isNaN(dt.getTime())) {
-      return {
-        day: dt.getDate(),
-        month: dt.getMonth() + 1,
-        year: dt.getFullYear(),
-      };
-    }
-  }
-  return {
-    day: item.eventDay,
-    month: item.eventMonth,
-    year: item.eventYear ?? null,
-  };
-}
-
-function fmtEventDate(item: EventItem): string {
-  const parts = getEventSolarParts(item);
-  const base =
-    item.calendarType === 'LUNAR'
-      ? `${pad2(item.eventDay)}/${pad2(item.eventMonth)} Âm lịch (${pad2(parts.day)}/${pad2(parts.month)})`
-      : `${pad2(item.eventDay)}/${pad2(item.eventMonth)} Dương lịch`;
-  const days = item.daysLeft ?? calcDaysLeft(item.nextOccurrenceSolar);
-  if (days !== null && days !== undefined) {
-    return `${base} · Còn ${Math.max(0, days)} ngày`;
-  }
-  return base;
-}
-
-function fmtRemindLabel(offsets?: number[]): string {
-  const nums =
-    Array.isArray(offsets) && offsets.length > 0 ? offsets : [7, 3, 1];
-  return `Nhắc trước ${nums.join(' · ')} ngày`;
-}
-
-function calcRecurringDaysLeft(day: number, month: number): number {
-  const now = new Date();
-  const y = now.getFullYear();
-  const today = new Date(y, now.getMonth(), now.getDate());
-  let target = new Date(y, month - 1, day);
-  if (target.getTime() < today.getTime()) {
-    target = new Date(y + 1, month - 1, day);
-  }
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
-}
-
-function normHoliday(raw: Record<string, unknown>, idx: number): HolidayItem {
-  const id = String(raw.key ?? raw.id ?? raw.code ?? raw.slug ?? idx);
-  const title = String(
-    raw.title ?? raw.name ?? raw.holidayName ?? 'Ngày lễ nổi bật',
-  );
-  const cal = raw.calendarType === 'LUNAR' ? 'Âm lịch' : 'Dương lịch';
-  const rawDate =
-    typeof raw.nextOccurrenceSolar === 'string'
-      ? raw.nextOccurrenceSolar
-      : typeof raw.solarDate === 'string'
-      ? raw.solarDate
-      : typeof raw.date === 'string'
-      ? raw.date
-      : null;
-
-  let day =
-    typeof raw.day === 'number'
-      ? raw.day
-      : typeof raw.eventDay === 'number'
-      ? raw.eventDay
-      : null;
-  let month =
-    typeof raw.month === 'number'
-      ? raw.month
-      : typeof raw.eventMonth === 'number'
-      ? raw.eventMonth
-      : null;
-  let year: number | null = null;
-
-  if (rawDate) {
-    const dt = new Date(rawDate);
-    if (!Number.isNaN(dt.getTime())) {
-      day = dt.getDate();
-      month = dt.getMonth() + 1;
-      year = dt.getFullYear();
-    }
-  }
-
-  let dateLabel = '';
-  if (day !== null && month !== null) {
-    dateLabel = `${pad2(day)}/${pad2(month)} ${cal}`;
-  } else if (rawDate) {
-    dateLabel = fmtDateVi(rawDate) || rawDate;
-  }
-
-  const daysLeft =
-    typeof raw.daysRemaining === 'number'
-      ? raw.daysRemaining
-      : typeof raw.daysLeft === 'number'
-      ? raw.daysLeft
-      : calcDaysLeft(rawDate);
-
-  return { id, title, day, month, year, dateLabel, daysLeft };
-}
-
-function buildFallbackHolidays(): HolidayItem[] {
-  return BASE_HOLIDAYS.map(h => {
-    const daysLeft = calcRecurringDaysLeft(h.day, h.month);
-    return {
-      id: h.key,
-      title: h.title,
-      day: h.day,
-      month: h.month,
-      year: null,
-      dateLabel: `${pad2(h.day)}/${pad2(h.month)} Dương lịch`,
-      daysLeft,
-    };
-  });
-}
-
-function DateTile({
-  month,
-  day,
-  isHoliday,
-}: {
-  month: number;
-  day: number;
-  isHoliday?: boolean;
-}) {
-  return (
-    <View
-      style={[
-        styles.dateTile,
-        isHoliday ? styles.dateTileHoliday : styles.dateTileEvent,
-      ]}
-    >
-      <View
-        style={[
-          styles.tileBand,
-          isHoliday ? styles.tileBandHoliday : styles.tileBandEvent,
-        ]}
-      >
-        <AppText variant="micro" color="textOnPrimary" style={styles.tileMonth}>
-          T{month}
-        </AppText>
-      </View>
-      <View style={styles.tileDayWrap}>
-        <AppText
-          variant="caption"
-          color={isHoliday ? 'textWarning' : 'textBrand'}
-          tabularNums
-          style={styles.tileDay}
-        >
-          {pad2(day)}
-        </AppText>
-      </View>
-    </View>
-  );
-}
+const notifOptInKey = (userId: number) =>
+  `${STORAGE_KEYS.notifOptInPrefix}${userId}`;
 
 export function EventsScreen() {
   const insets = useSafeAreaInsets();
@@ -250,12 +83,52 @@ export function EventsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState('');
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [notifSettings, setNotifSettings] = useState<NotifSettings>({
+    channelInApp: true,
+    channelWebPush: true,
+    channelEmail: true,
+    remindEvent7Days: true,
+    remindEvent3Days: true,
+    remindEvent1Day: true,
+    remindSpecialHolidays: true,
+  });
+  const [osNotifStatus, setOsNotifStatus] = useState<OsNotifStatus>(
+    getInitialOsNotifStatus,
+  );
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [enablingNotif, setEnablingNotif] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const userId = user?.id ?? 0;
+
+  const checkOsPermission = useCallback(async () => {
+    const ok = await checkOsNotifGranted();
+    if (ok === null) {
+      return;
+    }
+    setOsNotifStatus(prev =>
+      ok ? 'granted' : prev === 'blocked' ? 'blocked' : 'denied',
+    );
+  }, []);
+
+  useEffect(() => {
+    checkOsPermission();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        checkOsPermission();
+      }
+    });
+    return () => sub.remove();
+  }, [checkOsPermission]);
+
+  const requestOsPermission = useCallback(async (): Promise<OsNotifStatus> => {
+    const status = await requestOsNotifPermission();
+    setOsNotifStatus(status);
+    return status;
+  }, []);
 
   const getData = useCallback(
     async (isRefresh = false) => {
@@ -272,7 +145,7 @@ export function EventsScreen() {
             getHolidays(userId),
             getEvents(userId),
             getNotifSettings(userId),
-            AsyncStorage.getItem(NOTIF_OPTIN_KEY),
+            AsyncStorage.getItem(notifOptInKey(userId)),
           ]);
 
           if (holRes.status === 'fulfilled' && Array.isArray(holRes.value)) {
@@ -283,14 +156,14 @@ export function EventsScreen() {
           } else if (evRes.status === 'rejected') {
             setErr(parseApiErr(evRes.reason).message);
           }
+          if (setRes.status === 'fulfilled' && setRes.value) {
+            setNotifSettings(prev => ({ ...prev, ...setRes.value }));
+          }
           const localOpt =
             optRes.status === 'fulfilled' && optRes.value === '1';
-          if (localOpt) {
-            setPushEnabled(true);
-          } else if (setRes.status === 'fulfilled' && setRes.value) {
-            setPushEnabled(false);
-          }
+          setPushEnabled(localOpt);
         } else {
+          setEvents([]);
           setPushEnabled(false);
           const holList = await getHolidays();
           setHolidays(
@@ -350,6 +223,12 @@ export function EventsScreen() {
     );
   };
 
+  const handleOpenSettings = () => {
+    requireAuth('Đăng nhập để cài đặt thông báo nhắc lịch.', () =>
+      setSettingsOpen(true),
+    );
+  };
+
   const handleEnableNotif = async () => {
     if (!user) {
       requireAuth('Đăng nhập để bật thông báo nhắc các ngày quan trọng.');
@@ -357,29 +236,85 @@ export function EventsScreen() {
     }
     setEnablingNotif(true);
     try {
-      if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-        const perm = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
-        if (perm) {
-          await PermissionsAndroid.request(perm).catch(() => null);
-        }
-      }
-      await updateNotifSettings(
-        {
-          channelWebPush: true,
-          channelInApp: true,
-          remindEvent7Days: true,
-          remindEvent3Days: true,
-          remindEvent1Day: true,
-        },
-        user.id,
-      );
-      await AsyncStorage.setItem(NOTIF_OPTIN_KEY, '1').catch(() => {});
+      const status = await requestOsPermission();
+      const next: Partial<NotifSettings> = {
+        channelWebPush: true,
+        channelInApp: true,
+        channelEmail: true,
+        remindEvent7Days: true,
+        remindEvent3Days: true,
+        remindEvent1Day: true,
+        remindSpecialHolidays: true,
+      };
+      const saved = await updateNotifSettings(next, user.id);
+      setNotifSettings(prev => ({ ...prev, ...next, ...saved }));
+      await AsyncStorage.setItem(notifOptInKey(user.id), '1').catch(() => {});
       setPushEnabled(true);
-      showToast('Đã bật nhắc sự kiện trước 7 · 3 · 1 ngày.');
+      if (status === 'granted') {
+        showToast('Đã bật nhắc sự kiện trên app & qua Email.');
+      } else {
+        showToast('Đã bật nhắc qua Email. Cấp quyền máy để nhận trên app.', {
+          actionLabel: 'Cài đặt',
+          onAction: () => {
+            Linking.openSettings().catch(() => {});
+          },
+        });
+      }
     } catch (e) {
       showToast(parseApiErr(e).message);
     } finally {
       setEnablingNotif(false);
+    }
+  };
+
+  const handleUpdateNotifSettings = async (patch: Partial<NotifSettings>) => {
+    if (!user || savingSettings) {
+      return;
+    }
+    const prev = notifSettings;
+    setNotifSettings({ ...prev, ...patch });
+    setSavingSettings(true);
+    try {
+      let osResult = osNotifStatus;
+      if (patch.channelInApp === true && osNotifStatus !== 'granted') {
+        osResult = await requestOsPermission();
+      }
+      const saved = await updateNotifSettings(patch, user.id);
+      setNotifSettings(cur => ({ ...cur, ...saved }));
+      if (patch.channelInApp === true && osResult !== 'granted') {
+        showToast('Hãy bật quyền Thông báo trong Cài đặt thiết bị.', {
+          actionLabel: 'Mở Cài đặt',
+          onAction: () => {
+            Linking.openSettings().catch(() => {});
+          },
+        });
+      } else {
+        showToast('Đã lưu cài đặt thông báo.');
+      }
+    } catch (e) {
+      setNotifSettings(prev);
+      showToast(parseApiErr(e).message);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleRequestOsInSheet = async () => {
+    setSavingSettings(true);
+    try {
+      const status = await requestOsPermission();
+      if (status === 'granted') {
+        showToast('Đã cấp quyền thông báo trên thiết bị.');
+      } else if (status === 'blocked') {
+        showToast('Quyền thông báo đang bị chặn trong Cài đặt máy.', {
+          actionLabel: 'Mở Cài đặt',
+          onAction: () => {
+            Linking.openSettings().catch(() => {});
+          },
+        });
+      }
+    } finally {
+      setSavingSettings(false);
     }
   };
 
@@ -398,11 +333,7 @@ export function EventsScreen() {
     setEvents(optimistic);
     setTogglingId(item.id);
     try {
-      const updated = await updateEvent(
-        item.id,
-        { isActive: next },
-        user.id,
-      );
+      const updated = await updateEvent(item.id, { isActive: next }, user.id);
       setEvents(optimistic.map(ev => (ev.id === item.id ? updated : ev)));
       showToast(next ? 'Đã bật nhắc sự kiện.' : 'Đã tạm tắt nhắc sự kiện.');
     } catch (e) {
@@ -418,6 +349,16 @@ export function EventsScreen() {
     setEvents(sortEvents([created, ...events]));
     showToast('Đã thêm sự kiện nhắc nhở.');
     getData(true);
+  };
+
+  const openEventGigi = (item: EventItem) => {
+    const prompt = item.recipientNameSnapshot
+      ? `Gợi ý quà ${item.title} cho ${item.recipientNameSnapshot}`
+      : `Gợi ý quà cho dịp ${item.title}`;
+    openGigi({
+      recipientId: item.recipientId ?? undefined,
+      initialPrompt: prompt,
+    });
   };
 
   const monthNum = viewMonth + 1;
@@ -459,7 +400,8 @@ export function EventsScreen() {
   });
 
   const monthTotalCount = monthHolidays.length + monthEvents.length;
-  const showBanner = !notifDismissed && !pushEnabled;
+  const showBanner =
+    !notifDismissed && (!pushEnabled || osNotifStatus !== 'granted');
   const scrollBottomStyle: ViewStyle = {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[32],
   };
@@ -476,16 +418,27 @@ export function EventsScreen() {
           </AppText>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Thêm sự kiện nhắc nhở"
-          onPress={handleOpenAdd}
-          style={styles.addBtn}
-        >
-          <AppText variant="caption" color="textBrand">
-            + Thêm
-          </AppText>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <IconButton
+            icon={osNotifStatus === 'granted' ? 'bellFilled' : 'bell'}
+            iconColor={
+              osNotifStatus === 'granted' ? 'iconBrand' : 'iconPrimary'
+            }
+            accessibilityLabel="Cài đặt thông báo nhắc lịch"
+            onPress={handleOpenSettings}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Thêm sự kiện nhắc nhở"
+            hitSlop={defaultHitSlop}
+            onPress={handleOpenAdd}
+            style={styles.addBtn}
+          >
+            <AppText variant="caption" color="textBrand">
+              + Thêm
+            </AppText>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -512,17 +465,17 @@ export function EventsScreen() {
         />
 
         {showBanner ? (
-          <Card elevated={false} padding={spacing[10]} style={styles.notifStrip}>
+          <Card padding={spacing[10]} style={styles.notifStrip}>
             <View style={styles.notifLeft}>
               <View style={styles.bellTile}>
                 <Icon name="bell" size="sm" color="iconBrand" />
               </View>
               <View style={styles.flex1}>
                 <AppText variant="bodyCompactMedium" color="textPrimary">
-                  Bật nhắc trước 7 · 3 · 1 ngày
+                  Bật nhắc qua App & Email
                 </AppText>
                 <AppText variant="micro" color="textSecondary">
-                  Chỉ xin quyền Thông báo · Không đọc Danh bạ
+                  Nhắc trước 7 · 3 · 1 ngày · Chỉ xin quyền Thông báo
                 </AppText>
               </View>
             </View>
@@ -541,7 +494,7 @@ export function EventsScreen() {
                 accessibilityLabel="Ẩn thông báo"
                 disabled={enablingNotif}
                 onPress={() => setNotifDismissed(true)}
-                hitSlop={spacing[6]}
+                hitSlop={defaultHitSlop}
               >
                 <Icon name="close" size={14} color="iconSecondary" />
               </Pressable>
@@ -589,125 +542,27 @@ export function EventsScreen() {
           ) : (
             <View style={styles.listGap}>
               {monthHolidays.map(item => (
-                <Card
+                <HolidayListCard
                   key={item.id}
-                  elevated={false}
-                  padding={spacing[12]}
-                  style={styles.holidayCard}
+                  item={item}
+                  fallbackMonth={monthNum}
                   onPress={() =>
                     openGigi({
                       initialPrompt: `Gợi ý quà cho dịp ${item.title}`,
                     })
                   }
-                >
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.cardLeft}>
-                      <DateTile
-                        month={item.month ?? monthNum}
-                        day={item.day ?? 1}
-                        isHoliday
-                      />
-                      <View style={styles.flex1}>
-                        <AppText
-                          variant="bodySemibold"
-                          color="textPrimary"
-                          numberOfLines={1}
-                        >
-                          {item.title}
-                        </AppText>
-                        <AppText
-                          variant="caption"
-                          color="textWarning"
-                          tabularNums
-                          numberOfLines={1}
-                        >
-                          {item.dateLabel}
-                          {item.daysLeft !== null
-                            ? ` · Còn ${Math.max(0, item.daysLeft)} ngày`
-                            : ''}
-                        </AppText>
-                      </View>
-                    </View>
-                    <Badge label="Dịp lễ" tone="warning" />
-                  </View>
-
-                  <Divider />
-
-                  <View style={styles.cardFoot}>
-                    <AppText variant="micro" color="textMuted">
-                      Dịp lễ sắp tới
-                    </AppText>
-                    <AppText variant="caption" color="textWarning">
-                      Gợi ý quà →
-                    </AppText>
-                  </View>
-                </Card>
+                />
               ))}
 
-              {monthEvents.map(item => {
-                const p = getEventSolarParts(item);
-                const linkLabel = item.recipientNameSnapshot
-                  ? `Chọn quà cho ${item.recipientNameSnapshot} →`
-                  : 'Xem gợi ý quà →';
-                const prompt = item.recipientNameSnapshot
-                  ? `Gợi ý quà ${item.title} cho ${item.recipientNameSnapshot}`
-                  : `Gợi ý quà cho dịp ${item.title}`;
-
-                return (
-                  <Card
-                    key={item.id}
-                    elevated={false}
-                    padding={spacing[12]}
-                    style={styles.eventCard}
-                  >
-                    <View style={styles.cardTopRow}>
-                      <View style={styles.cardLeft}>
-                        <DateTile month={p.month} day={p.day} />
-                        <View style={styles.flex1}>
-                          <AppText
-                            variant="bodySemibold"
-                            color="textPrimary"
-                            numberOfLines={1}
-                          >
-                            {item.title}
-                          </AppText>
-                          <AppText
-                            variant="caption"
-                            color="textBrand"
-                            tabularNums
-                            numberOfLines={1}
-                          >
-                            {fmtEventDate(item)}
-                          </AppText>
-                        </View>
-                      </View>
-
-                      <ToggleSwitch
-                        value={item.isActive !== false}
-                        disabled={togglingId !== null}
-                        onChange={next => handleToggleEvent(item, next)}
-                      />
-                    </View>
-
-                    <Divider />
-
-                    <View style={styles.cardFoot}>
-                      <AppText variant="micro" color="textMuted">
-                        {fmtRemindLabel(item.remindDaysBefore)}
-                      </AppText>
-                      <TextLink
-                        label={linkLabel}
-                        onPress={() =>
-                          openGigi({
-                            recipientId: item.recipientId ?? undefined,
-                            initialPrompt: prompt,
-                          })
-                        }
-                      />
-                    </View>
-                  </Card>
-                );
-              })}
+              {monthEvents.map(item => (
+                <EventListCard
+                  key={item.id}
+                  item={item}
+                  disabled={togglingId !== null}
+                  onToggle={next => handleToggleEvent(item, next)}
+                  onSuggest={() => openEventGigi(item)}
+                />
+              ))}
             </View>
           )}
         </View>
@@ -722,82 +577,40 @@ export function EventsScreen() {
             </View>
 
             <View style={styles.listGap}>
-              {otherEvents.map(item => {
-                const p = getEventSolarParts(item);
-                const linkLabel = item.recipientNameSnapshot
-                  ? `Chọn quà cho ${item.recipientNameSnapshot} →`
-                  : 'Xem gợi ý quà →';
-                const prompt = item.recipientNameSnapshot
-                  ? `Gợi ý quà ${item.title} cho ${item.recipientNameSnapshot}`
-                  : `Gợi ý quà cho dịp ${item.title}`;
-
-                return (
-                  <Card
-                    key={item.id}
-                    elevated={false}
-                    padding={spacing[12]}
-                    style={styles.eventCard}
-                  >
-                    <View style={styles.cardTopRow}>
-                      <View style={styles.cardLeft}>
-                        <DateTile month={p.month} day={p.day} />
-                        <View style={styles.flex1}>
-                          <AppText
-                            variant="bodySemibold"
-                            color="textPrimary"
-                            numberOfLines={1}
-                          >
-                            {item.title}
-                          </AppText>
-                          <AppText
-                            variant="caption"
-                            color="textBrand"
-                            tabularNums
-                            numberOfLines={1}
-                          >
-                            {fmtEventDate(item)}
-                          </AppText>
-                        </View>
-                      </View>
-
-                      <ToggleSwitch
-                        value={item.isActive !== false}
-                        disabled={togglingId !== null}
-                        onChange={next => handleToggleEvent(item, next)}
-                      />
-                    </View>
-
-                    <Divider />
-
-                    <View style={styles.cardFoot}>
-                      <AppText variant="micro" color="textMuted">
-                        {fmtRemindLabel(item.remindDaysBefore)}
-                      </AppText>
-                      <TextLink
-                        label={linkLabel}
-                        onPress={() =>
-                          openGigi({
-                            recipientId: item.recipientId ?? undefined,
-                            initialPrompt: prompt,
-                          })
-                        }
-                      />
-                    </View>
-                  </Card>
-                );
-              })}
+              {otherEvents.map(item => (
+                <EventListCard
+                  key={item.id}
+                  item={item}
+                  disabled={togglingId !== null}
+                  onToggle={next => handleToggleEvent(item, next)}
+                  onSuggest={() => openEventGigi(item)}
+                />
+              ))}
             </View>
           </View>
         ) : null}
       </ScrollView>
 
       {user ? (
-        <EventCreateSheet
-          visible={sheetOpen}
-          userId={user.id}
-          onClose={() => setSheetOpen(false)}
-          onCreated={handleCreated}
-        />
+        <>
+          <EventCreateSheet
+            visible={sheetOpen}
+            userId={user.id}
+            userEmail={user.email ?? undefined}
+            onClose={() => setSheetOpen(false)}
+            onCreated={handleCreated}
+          />
+          <NotifSettingsSheet
+            visible={settingsOpen}
+            email={user.email}
+            osStatus={osNotifStatus}
+            settings={notifSettings}
+            saving={savingSettings}
+            onRequestOsPermission={handleRequestOsInSheet}
+            onUpdate={handleUpdateNotifSettings}
+            onClose={() => setSettingsOpen(false)}
+          />
+        </>
       ) : null}
     </SafeAreaView>
   );
@@ -823,6 +636,11 @@ const styles = StyleSheet.create({
   headerCopy: {
     flex: 1,
     gap: spacing[2],
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[8],
   },
   addBtn: {
     paddingHorizontal: spacing[12],
@@ -888,73 +706,5 @@ const styles = StyleSheet.create({
   },
   listGap: {
     gap: spacing[10],
-  },
-  eventCard: {
-    borderRadius: radius.md,
-    gap: spacing[8],
-  },
-  holidayCard: {
-    borderRadius: radius.md,
-    borderColor: colors.borderWarning,
-    gap: spacing[8],
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[10],
-  },
-  cardLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[10],
-  },
-  cardFoot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[8],
-  },
-  dateTile: {
-    width: 38,
-    height: 40,
-    borderRadius: radius.sm,
-    borderWidth: borderWidth.hairline,
-    overflow: 'hidden',
-  },
-  dateTileEvent: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
-  },
-  dateTileHoliday: {
-    backgroundColor: colors.warningSoft,
-    borderColor: colors.borderWarning,
-  },
-  tileBand: {
-    height: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileBandEvent: {
-    backgroundColor: colors.primary,
-  },
-  tileBandHoliday: {
-    backgroundColor: colors.borderWarning,
-  },
-  tileMonth: {
-    fontSize: 8,
-    lineHeight: 10,
-    includeFontPadding: false,
-  },
-  tileDayWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileDay: {
-    fontSize: 13,
-    lineHeight: 16,
-    includeFontPadding: false,
   },
 });

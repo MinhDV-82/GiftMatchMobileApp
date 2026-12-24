@@ -53,7 +53,7 @@ export function WishlistShareHeader({
           <View style={styles.shareInfo}>
             <View style={styles.shareBadgeRow}>
               <Badge
-                label={isShared ? 'Đang công khai' : 'Riêng tư'}
+                label={isShared ? 'Công khai' : 'Riêng tư'}
                 tone={isShared ? 'success' : 'muted'}
               />
               {isShared && share ? (

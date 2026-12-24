@@ -1,5 +1,5 @@
 export interface ReportPayload {
-  targetType: 'WISHLIST' | 'GIGI_AI' | 'USER';
+  targetType: 'WISHLIST' | 'GIGI_AI';
   targetId: string;
   reason:
     | 'INAPPROPRIATE'
@@ -8,12 +8,4 @@ export interface ReportPayload {
     | 'HARASSMENT'
     | 'OTHER';
   description?: string;
-}
-
-export interface BlockedUser {
-  id: number;
-  blockedUserId: number;
-  blockedUserName: string;
-  reason?: string | null;
-  createdAt: string;
 }

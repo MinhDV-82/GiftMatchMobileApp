@@ -55,7 +55,4 @@ export type RootStackParamList = {
   ProfileEdit: undefined;
   ChangePassword: undefined;
   PrivacyTerms: { tab?: 'privacy' | 'terms' } | undefined;
-  BlockedUsers: undefined;
-  DeleteAccount: undefined;
-  DeleteAccountSuccess: undefined;
 };

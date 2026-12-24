@@ -19,7 +19,7 @@ import {
   ScreenContainer,
   TopAppBar,
 } from '@/components';
-import { borderWidth, colors, radius, spacing } from '@/theme';
+import { borderWidth, colors, defaultHitSlop, radius, spacing } from '@/theme';
 import type { RootStackParamList } from '@/types';
 import { GigiInfoSheet } from './GigiInfoSheet';
 import { GigiProfileCard } from './GigiProfileCard';
@@ -48,7 +48,7 @@ export function GigiChatScreen({ navigation, route }: Props) {
             title="GiGi AI"
             subtitle="Trợ lý chọn quà"
             compact
-            centerTitle
+            centerTitle={false}
             onBack={navigation.canGoBack() ? navigation.goBack : undefined}
             rightSlot={
               <View style={styles.headerRight}>
@@ -111,20 +111,6 @@ export function GigiChatScreen({ navigation, route }: Props) {
             scrollRef.current?.scrollToEnd({ animated: true })
           }
         >
-          {!chat.user ? (
-            <InlineAlert
-              tone="info"
-              title="Chế độ Khách"
-              message="Đăng nhập để GiGi AI ghi nhớ hồ sơ và gợi ý quà thật."
-              actionLabel="Đăng nhập"
-              onAction={() =>
-                chat.requireAuth(
-                  'Đăng nhập để bắt đầu trò chuyện cùng GiGi AI.',
-                )
-              }
-            />
-          ) : null}
-
           <View style={styles.gigiBubble}>
             <AppText variant="bodyCompact" color="textPrimary">
               {chat.welcomeText}
@@ -185,6 +171,7 @@ export function GigiChatScreen({ navigation, route }: Props) {
                 </View>
                 <Pressable
                   accessibilityRole="button"
+                  hitSlop={defaultHitSlop}
                   onPress={() =>
                     chat.openReport({
                       targetType: 'GIGI_AI',
@@ -274,7 +261,6 @@ export function GigiChatScreen({ navigation, route }: Props) {
                 <Icon name="sparklesFilled" size={15} color="iconOnBrand" />
               }
               onPress={chat.submitMatching}
-              style={styles.ctaShadow}
             />
           ) : null}
 
@@ -443,12 +429,5 @@ const styles = StyleSheet.create({
   },
   quickRow: {
     gap: spacing[8],
-  },
-  ctaShadow: {
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    elevation: 5,
   },
 });

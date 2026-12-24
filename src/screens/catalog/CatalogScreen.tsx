@@ -34,7 +34,9 @@ import {
   filterLocalList,
   getBudgetLabel,
   getDiscountPct,
+  getMeaningLabel,
   getMerchantName,
+  getTagLabel,
   pickFallbackImg,
   type FilterVal,
 } from '@/screens/catalog/CatalogSheets';
@@ -70,6 +72,7 @@ function buildInitFilter(params?: RootStackParamList['Catalog']): FilterVal {
     b => b.minPrice === params.minPrice && b.maxPrice === params.maxPrice,
   );
   const rFound = RECIPIENT_OPTS.find(r => r.slug === params.recipient);
+  const oFound = OCCASION_OPTS.find(o => o.key === params.occasion);
   return {
     budgetKey: bFound?.key ?? '',
     minPrice: params.minPrice,
@@ -77,6 +80,7 @@ function buildInitFilter(params?: RootStackParamList['Catalog']): FilterVal {
     recipient: params.recipient ?? '',
     recipientLabel: params.recipientLabel ?? rFound?.label ?? params.recipient ?? '',
     occasion: params.occasion ?? '',
+    occasionLabel: oFound?.label ?? params.occasion ?? '',
     meaning: params.meaning ?? '',
     merchantSource: params.merchantSource ?? '',
     tag: params.tag ?? '',
@@ -136,8 +140,9 @@ export function CatalogScreen({ navigation, route }: Props) {
       setErr('');
       try {
         const query: ProductQuery = { sort, limit: 100 };
+        const qParts: string[] = [];
         if (kw.trim()) {
-          query.q = kw.trim();
+          qParts.push(kw.trim());
         }
         if (filter.minPrice != null) {
           query.minPrice = filter.minPrice;
@@ -145,7 +150,11 @@ export function CatalogScreen({ navigation, route }: Props) {
         if (filter.maxPrice != null) {
           query.maxPrice = filter.maxPrice;
         }
-        if (filter.recipient) {
+        if (filter.recipient === 'custom') {
+          if (filter.recipientLabel.trim()) {
+            qParts.push(filter.recipientLabel.trim());
+          }
+        } else if (filter.recipient) {
           query.recipient = filter.recipient;
         }
         if (filter.tag) {
@@ -154,7 +163,11 @@ export function CatalogScreen({ navigation, route }: Props) {
         if (filter.merchantSource) {
           query.merchantSource = filter.merchantSource;
         }
-        if (filter.occasion === 'cam-on') {
+        if (filter.occasion === 'custom') {
+          if (filter.occasionLabel.trim()) {
+            qParts.push(filter.occasionLabel.trim());
+          }
+        } else if (filter.occasion === 'cam-on') {
           query.meaning = filter.meaning ? `${filter.meaning},biet-on` : 'biet-on';
         } else if (filter.occasion === 'le-tet') {
           query.occasion = 'tet';
@@ -164,9 +177,11 @@ export function CatalogScreen({ navigation, route }: Props) {
         if (filter.meaning && !query.meaning) {
           query.meaning = filter.meaning;
         }
+        if (qParts.length > 0) {
+          query.q = qParts.join(' ');
+        }
 
         const arr = await getProducts(query);
-        console.log('catalog list', arr.length);
         setList(Array.isArray(arr) ? arr : []);
         setPage(1);
       } catch (e) {
@@ -202,7 +217,9 @@ export function CatalogScreen({ navigation, route }: Props) {
   const savedSet = new Set(wishlistItems.map(w => w.productId));
   const budgetLabel = getBudgetLabel(filter);
   const occLabel =
-    OCCASION_OPTS.find(o => o.key === filter.occasion)?.label ?? filter.occasion;
+    filter.occasionLabel ||
+    OCCASION_OPTS.find(o => o.key === filter.occasion)?.label ||
+    filter.occasion;
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
@@ -352,14 +369,16 @@ export function CatalogScreen({ navigation, route }: Props) {
                     variant="criteria"
                     selected
                     label={`${occLabel} ×`}
-                    onPress={() => setFilter(prev => ({ ...prev, occasion: '' }))}
+                    onPress={() =>
+                      setFilter(prev => ({ ...prev, occasion: '', occasionLabel: '' }))
+                    }
                   />
                 ) : null}
                 {filter.meaning ? (
                   <Chip
                     variant="criteria"
                     selected
-                    label={`${filter.meaning === 'suc-khoe' ? 'Sức khỏe' : filter.meaning} ×`}
+                    label={`${getMeaningLabel(filter.meaning)} ×`}
                     onPress={() => setFilter(prev => ({ ...prev, meaning: '' }))}
                   />
                 ) : null}
@@ -375,11 +394,16 @@ export function CatalogScreen({ navigation, route }: Props) {
                   <Chip
                     variant="criteria"
                     selected
-                    label={`#${filter.tag} ×`}
+                    label={`${getTagLabel(filter.tag)} ×`}
                     onPress={() => setFilter(prev => ({ ...prev, tag: '' }))}
                   />
                 ) : null}
-                <TextLink label="Xóa lọc" onPress={clearAll} />
+                <TextLink
+                  label="Xóa lọc"
+                  textVariant="caption"
+                  style={styles.clearLink}
+                  onPress={clearAll}
+                />
               </ScrollView>
             ) : null}
           </>
@@ -505,7 +529,7 @@ export function CatalogScreen({ navigation, route }: Props) {
               })}
             </View>
 
-            <Card elevated={false} padding={spacing[12]} style={styles.pageBar}>
+            <Card padding={spacing[12]} style={styles.pageBar}>
               <AppText variant="caption" color="textSecondary" tabularNums>
                 Trang {page} / {totalPages}
               </AppText>
@@ -564,6 +588,10 @@ const styles = StyleSheet.create({
     gap: spacing[8],
     alignItems: 'center',
     paddingVertical: spacing[2],
+  },
+  clearLink: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing[4],
   },
   metaBar: {
     flexDirection: 'row',

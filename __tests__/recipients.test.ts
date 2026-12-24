@@ -17,7 +17,6 @@ import {
 } from '@/screens/recipients/recipientFormat';
 import { calcCrmPct, parseApiErr } from '@/utils/format';
 
-jest.mock('@/config', () => ({}));
 jest.mock('@/services/storage', () => ({ getTokens: jest.fn() }));
 
 const item = { id: 8, name: 'Lan', relationship: 'MOTHER' };

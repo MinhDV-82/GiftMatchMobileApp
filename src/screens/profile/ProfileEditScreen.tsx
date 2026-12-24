@@ -251,23 +251,13 @@ export function ProfileEditScreen({ navigation }: Props) {
       title="Chỉnh sửa hồ sơ"
       onBack={() => navigation.goBack()}
       footer={
-        <View style={styles.footerActions}>
-          <Button
-            label="Lưu thay đổi"
-            variant="primary"
-            fullWidth
-            loading={saving}
-            onPress={handleSave}
-          />
-          <Button
-            label="Xóa tài khoản"
-            variant="ghost"
-            size="sm"
-            fullWidth
-            disabled={saving}
-            onPress={() => navigation.navigate('DeleteAccount')}
-          />
-        </View>
+        <Button
+          label="Lưu thay đổi"
+          variant="primary"
+          fullWidth
+          loading={saving}
+          onPress={handleSave}
+        />
       }
     >
       <View style={styles.avatarBlock}>
@@ -302,7 +292,8 @@ export function ProfileEditScreen({ navigation }: Props) {
       {err ? <InlineAlert tone="error" message={err} /> : null}
 
       <Input
-        label="Họ và tên *"
+        label="Họ và tên"
+        required
         value={fullName}
         onChangeText={val => {
           setFullName(val);
@@ -448,8 +439,5 @@ const styles = StyleSheet.create({
   },
   sheetList: {
     gap: spacing[10],
-  },
-  footerActions: {
-    gap: spacing[8],
   },
 });

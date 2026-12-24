@@ -1,16 +1,12 @@
-import type { EventItem, NotifItem, NotifSettings } from '@/types';
+import type { EventItem, NotifSettings } from '@/types';
 import { apiReq } from './http';
 
-export function getEvents(userId?: number) {
+export function getEvents(userId: number) {
   return apiReq<EventItem[]>('/events', { params: { userId } });
 }
 
-export function getUpcomingEvents(userId?: number) {
+export function getUpcomingEvents(userId: number) {
   return apiReq<EventItem[]>('/events/upcoming', { params: { userId } });
-}
-
-export function getEvent(id: number | string, userId?: number) {
-  return apiReq<EventItem>(`/events/${id}`, { params: { userId } });
 }
 
 export function createEvent(payload: Record<string, unknown>) {
@@ -20,7 +16,7 @@ export function createEvent(payload: Record<string, unknown>) {
 export function updateEvent(
   id: number | string,
   payload: Record<string, unknown>,
-  userId?: number,
+  userId: number,
 ) {
   return apiReq<EventItem>(`/events/${id}`, {
     method: 'PATCH',
@@ -29,36 +25,15 @@ export function updateEvent(
   });
 }
 
-export function deleteEvent(id: number | string, userId?: number) {
-  return apiReq<void>(`/events/${id}`, {
-    method: 'DELETE',
-    params: { userId },
-  });
-}
-
 export async function getHolidays(userId?: number) {
   const res = await apiReq<{ items?: Record<string, unknown>[] }>(
     '/notifications/holidays',
-    { auth: false, params: { userId } },
+    { optionalAuth: true, params: userId ? { userId } : undefined },
   );
   return res?.items ?? [];
 }
 
-export async function getNotifs(userId?: number) {
-  const res = await apiReq<{ items?: NotifItem[] }>('/notifications', {
-    params: { userId },
-  });
-  return res?.items ?? [];
-}
-
-export function markNotifRead(id: number | string, userId?: number) {
-  return apiReq<void>(`/notifications/${id}/read`, {
-    method: 'PATCH',
-    params: { userId },
-  });
-}
-
-export function getNotifSettings(userId?: number) {
+export function getNotifSettings(userId: number) {
   return apiReq<NotifSettings>('/notifications/settings', {
     params: { userId },
   });
@@ -66,7 +41,7 @@ export function getNotifSettings(userId?: number) {
 
 export function updateNotifSettings(
   payload: Partial<NotifSettings>,
-  userId?: number,
+  userId: number,
 ) {
   return apiReq<NotifSettings>('/notifications/settings', {
     method: 'PUT',

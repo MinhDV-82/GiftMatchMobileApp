@@ -11,12 +11,6 @@ import type { LoginRes, User } from '@/types';
 import { parseApiErr } from '@/utils';
 import { apiReq } from './http';
 
-export interface DeleteAccountPayload {
-  password?: string;
-  confirmation?: string;
-  reason?: string;
-}
-
 let googleReady = false;
 
 function initGoogle() {
@@ -166,12 +160,5 @@ export function updateMe(payload: Record<string, unknown>) {
 }
 
 export function logout() {
-  return apiReq<void>('/auth/logout', { method: 'POST' });
-}
-
-export function deleteAccountPermanent(payload?: DeleteAccountPayload) {
-  return apiReq<void>('/auth/account', {
-    method: 'DELETE',
-    body: payload ?? {},
-  });
+  return apiReq<void>('/auth/logout', { method: 'POST', skipRefresh: true });
 }

@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Image,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -9,29 +7,18 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SvgXml } from 'react-native-svg';
 import {
-  Defs,
-  LinearGradient,
-  Rect,
-  Stop,
-  Svg,
-  SvgXml,
-} from 'react-native-svg';
-import {
-  AppText,
-  Badge,
-  Card,
   Chip,
-  GigiMascot,
-  Icon,
+  IconButton,
   ProductCard,
-  SearchBar,
   SeasonalOverlay,
   SystemState,
   TopAppBar,
   type MainTabKey,
 } from '@/components';
 import { HomeBentoRow } from '@/screens/home/HomeBentoRow';
+import { HomeHeroCard } from '@/screens/home/HomeHeroCard';
 import { useAuth, useTheme, useUi } from '@/context';
 import { goTo } from '@/navigation/navRef';
 import {
@@ -39,7 +26,7 @@ import {
   getMeaningSlugList,
   getTagSlugList,
   pickFallbackImg,
-} from '@/screens/catalog/CatalogSheets';
+} from '@/screens/catalog/catalogHelpers';
 import {
   addWishlistItem,
   getDiscoveryHome,
@@ -54,7 +41,12 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '@/store';
-import { borderWidth, colors, radius, sizing, spacing } from '@/theme';
+import { colors, sizing, spacing } from '@/theme';
+import {
+  BASE_HOLIDAYS,
+  calcRecurringDaysLeft,
+  pad2,
+} from '@/screens/events/eventHelpers';
 import type { DiscoveryHomeRes, EventItem, GiftProduct } from '@/types';
 import { calcDaysLeft, fmtVnd, parseApiErr } from '@/utils';
 
@@ -63,36 +55,21 @@ export interface HomeScreenProps {
 }
 
 function getNextHoliday() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const today = new Date(y, now.getMonth(), now.getDate());
-  const list = [
-    { name: 'Tết Dương lịch', m: 1, d: 1, kw: 'lễ' },
-    { name: 'Valentine', m: 2, d: 14, kw: 'nến' },
-    { name: 'Quốc tế Phụ nữ', m: 3, d: 8, kw: 'lụa' },
-    { name: 'Phụ nữ VN', m: 10, d: 20, kw: 'mẹ' },
-    { name: 'Nhà giáo VN', m: 11, d: 20, kw: 'bút' },
-    { name: 'Giáng sinh', m: 12, d: 24, kw: 'nến' },
-  ];
-  let best = list[0];
+  let best: (typeof BASE_HOLIDAYS)[number] = BASE_HOLIDAYS[0];
   let minDays = 999;
-  for (const h of list) {
-    let dt = new Date(y, h.m - 1, h.d);
-    if (dt.getTime() < today.getTime()) {
-      dt = new Date(y + 1, h.m - 1, h.d);
-    }
-    const diff = Math.round((dt.getTime() - today.getTime()) / 86400000);
+  for (const h of BASE_HOLIDAYS) {
+    const diff = calcRecurringDaysLeft(h.day, h.month);
     if (diff < minDays) {
       minDays = diff;
       best = h;
     }
   }
-  const dd = String(best.d).padStart(2, '0');
-  const mm = String(best.m).padStart(2, '0');
+  const dd = pad2(best.day);
+  const mm = pad2(best.month);
   return {
-    name: best.name,
+    name: best.shortTitle,
     day: dd,
-    monthLabel: `T${best.m}`,
+    monthLabel: `T${best.month}`,
     dateStr: `${dd}/${mm}`,
     days: minDays,
     kw: best.kw,
@@ -202,7 +179,6 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
       setErr('');
       try {
         const res = await getDiscoveryHome();
-        console.log('home ok', res?.featuredDeals?.length);
         setHomeData(res);
       } catch (e) {
         setErr(parseApiErr(e).message);
@@ -241,9 +217,12 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const firstRec = hasRec ? recipients[0] : null;
   const firstRecName = firstRec ? getShortName(firstRec.name) : 'Mẹ';
   const firstEvent = hasRec && events.length > 0 ? events[0] : null;
-  const eventDays = firstEvent?.daysLeft ?? calcDaysLeft(firstEvent?.nextOccurrenceSolar) ?? 3;
+  const eventDays =
+    firstEvent?.daysLeft ?? calcDaysLeft(firstEvent?.nextOccurrenceSolar) ?? 3;
   const holiday = getNextHoliday();
-  const motherRec = recipients.find(r => mapRelToSlug(r.relationship) === 'mother');
+  const motherRec = recipients.find(
+    r => mapRelToSlug(r.relationship) === 'mother',
+  );
 
   const allProds = collectHomeProducts(homeData);
   const filteredProds = (() => {
@@ -288,7 +267,9 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
     try {
       if (savedSet.has(item.id)) {
         await removeWishlistItem(item.id);
-        dispatch(setWishlistItems(wishlistItems.filter(w => w.productId !== item.id)));
+        dispatch(
+          setWishlistItems(wishlistItems.filter(w => w.productId !== item.id)),
+        );
         showToast('Đã bỏ lưu khỏi Wishlist');
       } else {
         const added = await addWishlistItem(item.id);
@@ -317,24 +298,11 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const greetingTitle = user
     ? `Chào ${getShortName(user.fullName || user.firstName)}`
     : 'Chào bạn';
-  const greetingSub = hasRec
-    ? firstEvent
-      ? `Sắp tới ${firstEvent.title} · ${fmtEvDate(firstEvent)}`
-      : `Đã lưu ${recipients.length} người thân · Chọn quà cùng GiGi`
-    : 'Chọn quà tinh tế cùng GiGi';
 
   const topPad: ViewStyle = { paddingTop: insets.top + spacing[4] };
   const scrollBottom: ViewStyle = {
     paddingBottom: insets.bottom + sizing.tabBarHeight + spacing[48],
   };
-  const quickThemeBtnStyle: ViewStyle = {
-    backgroundColor: theme.accentSoft,
-    borderColor: theme.accentBorder,
-  };
-  const heroSurfaceStyle: ViewStyle | undefined = isSeasonal
-    ? { backgroundColor: theme.heroBg, borderColor: theme.heroBorder }
-    : undefined;
-  const scrimGradId = `hero-scrim-${theme.id}`;
 
   const openDetail = (item: GiftProduct, isSpot = false) => {
     goTo('ProductDetail', {
@@ -376,181 +344,34 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
         <TopAppBar
           variant="homeGreeting"
           title={greetingTitle}
-          subtitle={greetingSub}
-          userName={user?.fullName || 'Khách'}
+          userName={user?.fullName || 'Bạn'}
           avatarUri={user?.avatarUrl || undefined}
           hasUnreadNotif={events.length > 0}
           onAvatarPress={() => goTo('Profile')}
           onNotifPress={() =>
-            onSwitchTab ? onSwitchTab('Events') : goTo('MainTabs', { tab: 'Events' })
+            onSwitchTab
+              ? onSwitchTab('Events')
+              : goTo('MainTabs', { tab: 'Events' })
           }
           rightSlot={
-            <Pressable
-              accessibilityRole="button"
+            <IconButton
+              icon="palette"
+              iconColor={isSeasonal ? theme.accent : 'iconPrimary'}
               accessibilityLabel="Chọn giao diện theo mùa"
               onPress={openPicker}
-              style={[styles.themeQuickBtn, quickThemeBtnStyle]}
-            >
-              <SvgXml xml={theme.quickIconSvg} width={18} height={18} />
-            </Pressable>
+            />
           }
         />
 
-        {isSeasonal && theme.banner ? (
-          <Card
-            elevated={false}
-            padding={0}
-            style={[styles.seasonalHeroCard, heroSurfaceStyle]}
-          >
-            <Image
-              source={theme.banner}
-              resizeMode="cover"
-              style={styles.seasonalHeroBg}
-            />
-            <View pointerEvents="none" style={styles.seasonalScrim}>
-              <Svg width="100%" height="100%" preserveAspectRatio="none">
-                <Defs>
-                  <LinearGradient id={scrimGradId} x1="0" y1="0" x2="1" y2="0">
-                    <Stop
-                      offset="0"
-                      stopColor={theme.scrimColor}
-                      stopOpacity="0.72"
-                    />
-                    <Stop
-                      offset="0.52"
-                      stopColor={theme.scrimColor}
-                      stopOpacity="0.36"
-                    />
-                    <Stop
-                      offset="1"
-                      stopColor={theme.scrimColor}
-                      stopOpacity="0"
-                    />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  x="0"
-                  y="0"
-                  width="100%"
-                  height="100%"
-                  fill={`url(#${scrimGradId})`}
-                />
-              </Svg>
-            </View>
-            <View style={[styles.heroBody, styles.seasonalHeroPad]}>
-              <View style={styles.seasonalBadge}>
-                <AppText variant="micro" color="textOnPrimary" numberOfLines={1}>
-                  {theme.badgeText}
-                </AppText>
-              </View>
-              <AppText
-                variant="titleCard"
-                color="textOnPrimary"
-                numberOfLines={1}
-              >
-                {theme.headline}
-              </AppText>
-              <View style={styles.promptRow}>
-                {theme.chips.map(ch => (
-                  <Pressable
-                    key={ch.label}
-                    accessibilityRole="button"
-                    onPress={() => openGigi({ initialPrompt: ch.prompt })}
-                    style={styles.seasonalChip}
-                  >
-                    <AppText variant="micro" color={theme.accent}>
-                      {ch.label}
-                    </AppText>
-                  </Pressable>
-                ))}
-              </View>
-              <SearchBar
-                value=""
-                onChangeText={() => {}}
-                placeholder={theme.searchPlaceholder}
-                onPressBox={() => goTo('Catalog')}
-                onFilterPress={() => goTo('Catalog', { openFilter: true })}
-                style={styles.seasonalSearchBar}
-              />
-            </View>
-          </Card>
-        ) : (
-          <Card elevated={false} padding={0} style={styles.heroCard}>
-            <View pointerEvents="none" style={styles.seasonalScrim}>
-              <Svg width="100%" height="100%" preserveAspectRatio="none">
-                <Defs>
-                  <LinearGradient
-                    id="defaultHeroGrad"
-                    x1="0"
-                    y1="0"
-                    x2="0.85"
-                    y2="1"
-                  >
-                    <Stop offset="0" stopColor="#FFEAE4" />
-                    <Stop offset="0.5" stopColor="#FFF7F5" />
-                    <Stop offset="1" stopColor="#FFFFFF" />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  x="0"
-                  y="0"
-                  width="100%"
-                  height="100%"
-                  fill="url(#defaultHeroGrad)"
-                />
-              </Svg>
-            </View>
-            <View pointerEvents="none" style={styles.heroMascot}>
-              <GigiMascot variant="default" size={110} />
-            </View>
-            <View style={[styles.heroBody, styles.defaultHeroPad]}>
-              <Badge label="✦ Trợ lý quà tặng GiGi" tone="brand" />
-              <AppText
-                variant="titleCard"
-                color="textPrimary"
-                numberOfLines={1}
-                style={styles.heroTitle}
-              >
-                Hôm nay chọn quà tặng ai?
-              </AppText>
-              <View style={styles.promptRow}>
-                <Chip
-                  variant="criteria"
-                  label="Sinh nhật"
-                  leftIcon={<Icon name="gift" size={12} color="iconBrand" />}
-                  style={styles.promptChip}
-                  onPress={() => openGigi({ initialPrompt: 'Gợi ý quà sinh nhật tinh tế' })}
-                />
-                <Chip
-                  variant="criteria"
-                  label="Tặng Mẹ"
-                  leftIcon={<Icon name="heart" size={12} color="iconBrand" />}
-                  style={styles.promptChip}
-                  onPress={() =>
-                    openGigi({
-                      recipientId: motherRec?.id,
-                      initialPrompt: 'Gợi ý quà tặng Mẹ ý nghĩa',
-                    })
-                  }
-                />
-                <Chip
-                  variant="criteria"
-                  label="Biếu Sếp"
-                  leftIcon={<Icon name="sparkles" size={12} color="iconBrand" />}
-                  style={styles.promptChip}
-                  onPress={() => openGigi({ initialPrompt: 'Gợi ý quà biếu Sếp lịch sự' })}
-                />
-              </View>
-              <SearchBar
-                value=""
-                onChangeText={() => {}}
-                placeholder="Tìm quà trong Kho quà..."
-                onPressBox={() => goTo('Catalog')}
-                onFilterPress={() => goTo('Catalog', { openFilter: true })}
-              />
-            </View>
-          </Card>
-        )}
+        <HomeHeroCard
+          theme={theme}
+          isSeasonal={isSeasonal}
+          motherRecipientId={motherRec?.id}
+          onOpenGigi={openGigi}
+          onOpenCatalog={openFilter =>
+            goTo('Catalog', openFilter ? { openFilter: true } : undefined)
+          }
+        />
 
         <HomeBentoRow
           hasRec={hasRec}
@@ -672,96 +493,9 @@ const styles = StyleSheet.create({
     height: 20,
     marginBottom: -4,
   },
-  themeQuickBtn: {
-    width: sizing.controlSm,
-    height: sizing.controlSm,
-    borderRadius: radius.pill,
-    borderWidth: borderWidth.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   scrollContent: {
     paddingHorizontal: spacing.screenMargin,
     gap: spacing[12],
-  },
-  heroCard: {
-    backgroundColor: colors.surface,
-    borderColor: '#F2CFC7',
-    borderRadius: 22,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  defaultHeroPad: {
-    padding: spacing[12],
-  },
-  seasonalHeroCard: {
-    borderRadius: radius.card,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  seasonalHeroBg: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-  },
-  seasonalHeroPad: {
-    paddingHorizontal: spacing[14],
-    paddingVertical: spacing[12],
-  },
-  seasonalScrim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-  },
-  seasonalBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing[10],
-    paddingVertical: spacing[2],
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderWidth: borderWidth.hairline,
-    borderColor: 'rgba(255, 255, 255, 0.38)',
-  },
-  seasonalChip: {
-    height: 24,
-    paddingHorizontal: spacing[10],
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seasonalSearchBar: {
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-  },
-  heroMascot: {
-    position: 'absolute',
-    right: 4,
-    top: -2,
-    width: 110,
-    height: 110,
-  },
-  heroBody: {
-    gap: spacing[8],
-  },
-  heroTitle: {
-    maxWidth: '72%',
-  },
-  promptRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[6],
-  },
-  promptChip: {
-    height: 30,
-    paddingHorizontal: spacing[8],
-    gap: spacing[4],
   },
   chipsRow: {
     gap: spacing[8],

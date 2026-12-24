@@ -11,14 +11,12 @@ import {
   borderWidth,
   colors,
   componentTokens,
-  shadows,
   spacing,
 } from '@/theme';
 
 export interface CardProps extends ViewProps {
   muted?: boolean;
   subtle?: boolean;
-  elevated?: boolean;
   padding?: keyof typeof spacing | number;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -27,7 +25,6 @@ export interface CardProps extends ViewProps {
 export function Card({
   muted = false,
   subtle = false,
-  elevated = true,
   padding = 'cardPad',
   onPress,
   style,
@@ -45,7 +42,6 @@ export function Card({
   const boxStyle: StyleProp<ViewStyle> = [
     styles.base,
     bgStyle,
-    elevated && !muted && !subtle ? shadows.card : undefined,
     padStyle,
     style,
   ];

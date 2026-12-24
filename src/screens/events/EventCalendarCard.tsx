@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Card, Divider, Icon } from '@/components';
-import { borderWidth, colors, radius, spacing } from '@/theme';
+import { borderWidth, colors, defaultHitSlop, radius, spacing } from '@/theme';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
 
@@ -94,12 +94,13 @@ export function EventCalendarCard({
   }
 
   return (
-    <Card elevated={false} padding={spacing[12]} style={styles.card}>
+    <Card padding={spacing[12]} style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.monthNav}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tháng trước"
+            hitSlop={defaultHitSlop}
             onPress={onPrevMonth}
             style={styles.navBtn}
           >
@@ -113,6 +114,7 @@ export function EventCalendarCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tháng sau"
+            hitSlop={defaultHitSlop}
             onPress={onNextMonth}
             style={styles.navBtn}
           >
@@ -185,7 +187,13 @@ export function EventCalendarCard({
                   onPress={() => onSelectDay(cell.day)}
                   style={styles.dayCell}
                 >
-                  <View style={[styles.dayCircle, circleStyle]}>
+                  <View
+                    style={[
+                      styles.dayCircle,
+                      circleStyle,
+                      isToday && isSel && styles.circleTodaySel,
+                    ]}
+                  >
                     <AppText
                       variant={
                         isToday || isSel || hasEv || hasHol
@@ -229,7 +237,11 @@ export function EventCalendarCard({
         </View>
 
         {selDay !== null ? (
-          <Pressable onPress={() => onSelectDay(selDay)}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={defaultHitSlop}
+            onPress={() => onSelectDay(selDay)}
+          >
             <AppText variant="micro" color="textBrand">
               Bỏ lọc ngày
             </AppText>
@@ -269,7 +281,7 @@ const styles = StyleSheet.create({
   todayBtn: {
     paddingHorizontal: spacing[10],
     paddingVertical: spacing[4],
-    borderRadius: radius.pill,
+    borderRadius: 14,
     backgroundColor: colors.primarySoft,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
@@ -291,18 +303,22 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    height: 36,
-    gap: 2,
+    height: 38,
+    gap: 3,
   },
   dayCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: radius.pill,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   circleToday: {
     backgroundColor: colors.primary,
+  },
+  circleTodaySel: {
+    borderWidth: borderWidth.focus,
+    borderColor: colors.primaryPressed,
   },
   circleSel: {
     backgroundColor: colors.primarySoft,
@@ -332,13 +348,13 @@ const styles = StyleSheet.create({
   dotEvent: {
     width: 5,
     height: 5,
-    borderRadius: radius.pill,
+    borderRadius: 3,
     backgroundColor: colors.primary,
   },
   dotHoliday: {
     width: 5,
     height: 5,
-    borderRadius: radius.pill,
+    borderRadius: 3,
     backgroundColor: colors.borderWarning,
   },
   legendRow: {

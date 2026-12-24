@@ -2,20 +2,18 @@ import React, { useState } from 'react';
 import {
   Image,
   ImageSourcePropType,
-  Pressable,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from 'react-native';
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
-import { borderWidth, colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import {
   AppText,
   Avatar,
   Badge,
   Chip,
-  Divider,
   Icon,
   Icon2D,
   IconButton,
@@ -74,19 +72,14 @@ export function ProductCard({
       (matchScore !== undefined ? `Hợp ${matchScore}%` : 'Quà ý nghĩa hôm nay');
 
     return (
-      <Card
-        onPress={onPress}
-        elevated={false}
-        padding={0}
-        style={[styles.heroCard, style]}
-      >
+      <Card onPress={onPress} padding={0} style={[styles.heroCard, style]}>
         <View pointerEvents="none" style={styles.heroGradBg}>
           <Svg width="100%" height="100%" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="spotlightCardGrad" x1="0" y1="0" x2="1" y2="0.8">
-                <Stop offset="0" stopColor="#FFFFFF" />
-                <Stop offset="0.36" stopColor="#FFFFFF" />
-                <Stop offset="0.72" stopColor="#FFF5F2" />
+                <Stop offset="0" stopColor={colors.surface} />
+                <Stop offset="0.36" stopColor={colors.surface} />
+                <Stop offset="0.72" stopColor={colors.primarySoft} />
                 <Stop offset="1" stopColor="#FFEAE4" />
               </LinearGradient>
             </Defs>
@@ -171,7 +164,6 @@ export function ProductCard({
   return (
     <Card
       onPress={onPress}
-      elevated={false}
       padding={spacing[8]}
       style={[styles.gridCard, style]}
     >
@@ -242,7 +234,7 @@ export function ProductCard({
             </AppText>
             {ratingText ? (
               <View style={styles.ratingRow}>
-                <Icon name="starFilled" size={11} color="#F2B544" />
+                <Icon name="starFilled" size={11} color="gold" />
                 <AppText variant="micro" color="textPrimary" tabularNums>
                   {ratingText}
                 </AppText>
@@ -259,7 +251,6 @@ export interface RecipientCardProps {
   avatarSlot?: React.ReactNode;
   rightSlot?: React.ReactNode;
   children?: React.ReactNode;
-  elevated?: boolean;
   name: string;
   relation?: string;
   upcomingText?: string;
@@ -273,7 +264,6 @@ export function RecipientCard({
   avatarSlot,
   rightSlot,
   children,
-  elevated,
   name,
   relation,
   upcomingText,
@@ -283,11 +273,7 @@ export function RecipientCard({
   style,
 }: RecipientCardProps) {
   return (
-    <Card
-      elevated={elevated}
-      onPress={onPress}
-      style={[styles.entityCard, style]}
-    >
+    <Card onPress={onPress} style={[styles.entityCard, style]}>
       <View style={styles.entityTop}>
         {avatarSlot ?? <Avatar name={name} uri={avatarUri} size="md" />}
         <View style={styles.flex1}>
@@ -331,76 +317,6 @@ export function RecipientCard({
   );
 }
 
-export interface EventCardProps {
-  title: string;
-  dateText?: string;
-  lunarText?: string;
-  daysLeftText?: string;
-  recipientName?: string;
-  elevated?: boolean;
-  rightSlot?: React.ReactNode;
-  footerSlot?: React.ReactNode;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function EventCard({
-  title,
-  dateText,
-  lunarText,
-  daysLeftText,
-  recipientName,
-  elevated = true,
-  rightSlot,
-  footerSlot,
-  onPress,
-  style,
-}: EventCardProps) {
-  return (
-    <Card
-      elevated={elevated}
-      onPress={onPress}
-      style={[styles.eventCard, style]}
-    >
-      <View style={styles.eventMainRow}>
-        <Icon2D name="lichAmDuong" size="sm" />
-        <View style={styles.eventTextCol}>
-          <AppText variant="titleNav" color="textPrimary" numberOfLines={2}>
-            {title}
-          </AppText>
-          {dateText ? (
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              tabularNums
-              numberOfLines={1}
-            >
-              {dateText}
-              {lunarText ? ` · ${lunarText}` : ''}
-            </AppText>
-          ) : null}
-          {recipientName ? (
-            <AppText variant="micro" color="textMuted" numberOfLines={1}>
-              Người nhận: {recipientName}
-            </AppText>
-          ) : null}
-        </View>
-        {rightSlot ? (
-          rightSlot
-        ) : daysLeftText ? (
-          <Badge label={daysLeftText} tone="warning" />
-        ) : null}
-      </View>
-      {footerSlot ? (
-        <>
-          <Divider />
-          {footerSlot}
-        </>
-      ) : null}
-    </Card>
-  );
-}
-
 export interface ScoreFactorItem {
   label: string;
   score: number;
@@ -428,7 +344,7 @@ export function ScoreCard({
   style,
 }: ScoreCardProps) {
   return (
-    <Card elevated={false} style={[styles.scoreCard, style]}>
+    <Card style={[styles.scoreCard, style]}>
       <View style={styles.scoreHeader}>
         <View style={styles.flex1}>
           <AppText variant="titleCard" color="textPrimary">
@@ -482,116 +398,13 @@ export function ScoreCard({
   );
 }
 
-export interface GiftTimelineItem {
-  id: string;
-  date: string;
-  giftName: string;
-  occasion: string;
-  priceText?: string;
-}
-
-export interface GiftTimelineProps {
-  items: readonly GiftTimelineItem[];
-  style?: StyleProp<ViewStyle>;
-}
-
-export function GiftTimeline({ items, style }: GiftTimelineProps) {
-  return (
-    <View style={[styles.timelineWrap, style]}>
-      {items.map((item, idx) => (
-        <View key={item.id} style={styles.timelineRow}>
-          <View style={styles.timelineRail}>
-            <View style={styles.timelineDot} />
-            {idx < items.length - 1 ? (
-              <View style={styles.timelineLine} />
-            ) : null}
-          </View>
-          <View style={styles.timelineBody}>
-            <AppText variant="micro" color="textMuted">
-              {item.date} · {item.occasion}
-            </AppText>
-            <AppText variant="bodySemibold" color="textPrimary">
-              {item.giftName}
-            </AppText>
-            {item.priceText ? (
-              <AppText variant="caption" color="textBrand" tabularNums>
-                {item.priceText}
-              </AppText>
-            ) : null}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-export interface NotifRowProps {
-  title: string;
-  body: string;
-  timeText: string;
-  unread?: boolean;
-  onPress?: () => void;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function NotifRow({
-  title,
-  body,
-  timeText,
-  unread = false,
-  onPress,
-  style,
-}: NotifRowProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.notifBox,
-        unread ? styles.notifUnread : styles.notifRead,
-        pressed ? styles.pressed : undefined,
-        style,
-      ]}
-    >
-      <View style={styles.notifIcon}>
-        <Icon
-          name={unread ? 'bellFilled' : 'bell'}
-          size="sm"
-          color={unread ? 'iconBrand' : 'iconSecondary'}
-        />
-      </View>
-      <View style={styles.flex1}>
-        <View style={styles.notifHeader}>
-          <AppText
-            variant="bodySemibold"
-            color="textPrimary"
-            numberOfLines={1}
-            style={styles.flex1}
-          >
-            {title}
-          </AppText>
-          <AppText variant="micro" color="textMuted">
-            {timeText}
-          </AppText>
-        </View>
-        <AppText variant="bodyCompact" color="textSecondary" numberOfLines={2}>
-          {body}
-        </AppText>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  pressed: {
-    opacity: 0.88,
-  },
   heroCard: {
     backgroundColor: colors.surface,
-    borderColor: '#F2D5CE',
+    borderColor: colors.borderBrandSoft,
     borderRadius: 22,
     overflow: 'hidden',
     position: 'relative',
@@ -733,18 +546,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing[6],
   },
-  eventCard: {
-    gap: spacing[12],
-  },
-  eventMainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[12],
-  },
-  eventTextCol: {
-    flex: 1,
-    gap: spacing[2],
-  },
   scoreCard: {
     gap: spacing[12],
   },
@@ -774,64 +575,5 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radius.pill,
     backgroundColor: colors.textSuccess,
-  },
-  timelineWrap: {
-    gap: spacing[4],
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    gap: spacing[12],
-  },
-  timelineRail: {
-    alignItems: 'center',
-    width: 14,
-  },
-  timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    marginTop: spacing[4],
-  },
-  timelineLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: colors.borderSubtle,
-    marginTop: spacing[4],
-  },
-  timelineBody: {
-    flex: 1,
-    paddingBottom: spacing[14],
-    gap: spacing[2],
-  },
-  notifBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing[12],
-    padding: spacing[14],
-    borderRadius: radius.card,
-    borderWidth: borderWidth.hairline,
-  },
-  notifRead: {
-    backgroundColor: colors.surface,
-    borderColor: colors.borderSubtle,
-  },
-  notifUnread: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.borderBrandSoft,
-  },
-  notifIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notifHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[8],
-    marginBottom: spacing[2],
   },
 });

@@ -1,4 +1,14 @@
+import Clipboard from '@react-native-clipboard/clipboard';
 import { Linking, Share } from 'react-native';
+
+export function copyText(text: string): boolean {
+  const clean = text.trim();
+  if (!clean) {
+    return false;
+  }
+  Clipboard.setString(clean);
+  return true;
+}
 
 export async function openExternalUrl(raw?: string | null): Promise<boolean> {
   if (!raw) {

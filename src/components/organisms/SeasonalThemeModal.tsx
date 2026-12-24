@@ -8,7 +8,13 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { AppText, Divider, Icon, ToggleSwitch } from '@/components/atoms';
+import {
+  AppText,
+  Divider,
+  Icon,
+  IconButton,
+  ToggleSwitch,
+} from '@/components/atoms';
 import {
   SEASONAL_THEMES,
   borderWidth,
@@ -78,14 +84,12 @@ export function SeasonalThemeModal({
               </AppText>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
+            <IconButton
+              icon="close"
+              size={34}
               accessibilityLabel="Đóng chọn giao diện"
               onPress={onClose}
-              style={styles.closeBtn}
-            >
-              <Icon name="close" size={16} color="iconSecondary" />
-            </Pressable>
+            />
           </View>
 
           <View style={styles.autoStrip}>
@@ -240,14 +244,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing[2],
   },
-  closeBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   autoStrip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -313,7 +309,7 @@ const styles = StyleSheet.create({
     right: spacing[6],
     width: 20,
     height: 20,
-    borderRadius: radius.pill,
+    borderRadius: 10,
     borderWidth: borderWidth.active,
     borderColor: colors.surface,
     alignItems: 'center',

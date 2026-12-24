@@ -21,7 +21,7 @@ import {
   TextArea,
 } from '@/components/molecules';
 import { BottomSheet, ConfirmModal } from './Overlays';
-import { colors, icon2dSize, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import type { ReportPayload } from '@/types';
 
 type ReportReason = ReportPayload['reason'];
@@ -51,7 +51,7 @@ export function GiGiConsentModal({
       onConfirm={onAgree}
       onCancel={onDecline}
     >
-      <Card muted elevated={false} padding={spacing[12]} style={styles.bulletBox}>
+      <Card muted padding={spacing[12]} style={styles.bulletBox}>
         <AppText variant="caption" color="textPrimary">
           • Chỉ gửi tiêu chí chọn quà: quan hệ, dịp tặng, sở thích và ngân sách
           dự kiến.
@@ -213,79 +213,12 @@ export function ReportSheet({
   );
 }
 
-export interface BlockUserModalProps {
-  visible: boolean;
-  userName: string;
-  loading?: boolean;
-  error?: string | null;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-export function BlockUserModal({
-  visible,
-  userName,
-  loading = false,
-  error,
-  onConfirm,
-  onCancel,
-}: BlockUserModalProps) {
-  return (
-    <ConfirmModal
-      visible={visible}
-      title="Chặn người dùng này?"
-      message={`Tài khoản: ${userName}`}
-      confirmLabel="Chặn người dùng ngay"
-      cancelLabel="Hủy bỏ"
-      destructive
-      stackedActions
-      loading={loading}
-      iconSlot={
-        <View style={styles.blockIconBox}>
-          <Icon name="ban" size="lg" color="textError" />
-        </View>
-      }
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    >
-      <Card elevated={false} padding={spacing[12]} style={styles.dangerBox}>
-        <AppText variant="caption" color="textPrimary">
-          • Ẩn toàn bộ Wishlist công khai và nội dung chia sẻ của người dùng
-          này ngay lập tức.
-        </AppText>
-        <AppText variant="caption" color="textPrimary">
-          • Ngăn tài khoản này tương tác hoặc hiển thị lại trong ứng dụng của
-          bạn.
-        </AppText>
-        <AppText variant="caption" color="textPrimary">
-          • Bạn có thể bỏ chặn bất cứ lúc nào tại Hồ sơ › Người dùng đã chặn.
-        </AppText>
-      </Card>
-
-      {error ? <InlineAlert tone="error" message={error} /> : null}
-    </ConfirmModal>
-  );
-}
-
 const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  blockIconBox: {
-    width: icon2dSize.mdPlus,
-    height: icon2dSize.mdPlus,
-    borderRadius: radius.pill,
-    backgroundColor: colors.errorSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   bulletBox: {
     gap: spacing[8],
-  },
-  dangerBox: {
-    gap: spacing[8],
-    backgroundColor: colors.errorSoft,
-    borderColor: colors.borderError,
   },
   linkRow: {
     alignItems: 'center',

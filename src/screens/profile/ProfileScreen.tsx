@@ -25,11 +25,7 @@ import {
   TopAppBar,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
-import {
-  getBlockedUsers,
-  getMyWishlist,
-  getRecipients,
-} from '@/services';
+import { getMyWishlist, getRecipients } from '@/services';
 import {
   setRecipients,
   setWishlistItems,
@@ -45,7 +41,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 export function ProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
-  const { user, blockedIds, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { showToast } = useUi();
 
   const recList = useAppSelector(s => s.recipients.list);
@@ -54,23 +50,20 @@ export function ProfileScreen({ navigation }: Props) {
 
   const [showLogout, setShowLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [remoteBlocked, setRemoteBlocked] = useState<number | null>(null);
 
   const userId = user?.id ?? null;
 
   useEffect(() => {
     if (!userId) {
-      setRemoteBlocked(null);
       return;
     }
 
     let active = true;
 
     async function getData() {
-      const [recRes, wishRes, blockRes] = await Promise.allSettled([
+      const [recRes, wishRes] = await Promise.allSettled([
         getRecipients(),
         getMyWishlist(),
-        getBlockedUsers(),
       ]);
 
       if (!active) {
@@ -83,9 +76,6 @@ export function ProfileScreen({ navigation }: Props) {
       if (wishRes.status === 'fulfilled') {
         dispatch(setWishlistItems(wishRes.value.items));
         dispatch(setWishlistShare(wishRes.value.share));
-      }
-      if (blockRes.status === 'fulfilled') {
-        setRemoteBlocked(blockRes.value.length);
       }
     }
 
@@ -107,8 +97,6 @@ export function ProfileScreen({ navigation }: Props) {
   const maxQuota = user?.maxRecipientsQuota || 3;
   const wishCount = wishItems.length;
   const shareActive = Boolean(wishShare?.isActive);
-  const blockedCount =
-    remoteBlocked !== null ? remoteBlocked : blockedIds.length;
   const showChangePw = Boolean(
     user && (!user.provider || user.provider === 'email'),
   );
@@ -126,7 +114,10 @@ export function ProfileScreen({ navigation }: Props) {
       await signOut();
       setShowLogout(false);
       showToast('Đã đăng xuất tài khoản.');
-      navigation.navigate('MainTabs', { tab: 'Home' });
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
     } finally {
       setLoggingOut(false);
     }
@@ -162,232 +153,171 @@ export function ProfileScreen({ navigation }: Props) {
         contentContainerStyle={[styles.content, bottomPadStyle]}
         showsVerticalScrollIndicator={false}
       >
-        {!user ? (
-          <>
-            <Card style={styles.guestCard}>
-              <Avatar size={64} />
-              <AppText variant="h2Section" color="textPrimary" align="center">
-                Bạn đang dùng chế độ Khách
+        <Card style={styles.profileCard}>
+          <Avatar
+            name={user?.fullName ?? undefined}
+            uri={user?.avatarUrl ?? undefined}
+            size="lg"
+          />
+          <View style={styles.profileInfo}>
+            <AppText
+              variant="h2Section"
+              color="textPrimary"
+              numberOfLines={1}
+            >
+              {user?.fullName || 'Thành viên GiftMatch'}
+            </AppText>
+            <AppText
+              variant="bodyCompact"
+              color="textSecondary"
+              numberOfLines={1}
+            >
+              {user?.email || 'Tài khoản GiftMatch'}
+            </AppText>
+            <View style={styles.badgeWrap}>
+              <Badge label="Thành viên GiftMatch" tone="muted" />
+            </View>
+          </View>
+        </Card>
+
+        <View style={styles.statsRow}>
+          <Card
+            padding={spacing[12]}
+            style={styles.kpiCard}
+            onPress={() =>
+              navigation.navigate('MainTabs', { tab: 'Recipients' })
+            }
+          >
+            <View style={styles.kpiIconTile}>
+              <Icon name="users" size="sm" color="textBrand" />
+            </View>
+            <View style={styles.kpiInfo}>
+              <AppText
+                variant="titleCard"
+                color="textPrimary"
+                tabularNums
+                numberOfLines={1}
+              >
+                {recCount}/{maxQuota}
               </AppText>
               <AppText
-                variant="bodyCompact"
+                variant="caption"
                 color="textSecondary"
-                align="center"
+                numberOfLines={1}
               >
-                Đăng nhập để lưu hồ sơ người thân và Wishlist của bạn.
+                Người thân
               </AppText>
-              <Button
-                label="Đăng nhập / Đăng ký"
-                variant="primary"
-                fullWidth
-                onPress={() => navigation.navigate('Login')}
-              />
-            </Card>
-
-            <View style={styles.sectionBlock}>
-              <AppText variant="caption" color="textSecondary">
-                An toàn & Quyền riêng tư
-              </AppText>
-              <Card padding={0} style={styles.groupCard}>
-                <ListRow
-                  title="Chính sách & Điều khoản"
-                  leftIcon="info"
-                  showChevron
-                  flush
-                  onPress={() =>
-                    navigation.navigate('PrivacyTerms', { tab: 'privacy' })
-                  }
-                />
-              </Card>
             </View>
-          </>
-        ) : (
-          <>
-            <Card style={styles.profileCard}>
-              <Avatar
-                name={user.fullName ?? undefined}
-                uri={user.avatarUrl ?? undefined}
-                size="lg"
-              />
-              <View style={styles.profileInfo}>
-                <AppText
-                  variant="h2Section"
-                  color="textPrimary"
-                  numberOfLines={1}
-                >
-                  {user.fullName || 'Thành viên GiftMatch'}
-                </AppText>
-                <AppText
-                  variant="bodyCompact"
-                  color="textSecondary"
-                  numberOfLines={1}
-                >
-                  {user.email || 'Tài khoản GiftMatch'}
-                </AppText>
-                <View style={styles.badgeWrap}>
-                  <Badge label="Thành viên GiftMatch" tone="muted" />
-                </View>
-              </View>
-            </Card>
+            <Icon name="chevronRight" size="xs" color="textMuted" />
+          </Card>
 
-            <View style={styles.statsRow}>
-              <Card
-                padding={spacing[12]}
-                style={styles.kpiCard}
-                onPress={() =>
-                  navigation.navigate('MainTabs', { tab: 'Recipients' })
-                }
+          <Card
+            padding={spacing[12]}
+            style={styles.kpiCard}
+            onPress={() => navigation.navigate('WishlistManage')}
+          >
+            <View style={styles.kpiIconTile}>
+              <Icon name="heart" size="sm" color="textBrand" />
+            </View>
+            <View style={styles.kpiInfo}>
+              <AppText
+                variant="titleCard"
+                color="textPrimary"
+                tabularNums
+                numberOfLines={1}
               >
-                <View style={styles.kpiIconTile}>
-                  <Icon name="users" size="sm" color="textBrand" />
-                </View>
-                <View style={styles.kpiInfo}>
-                  <AppText
-                    variant="titleCard"
-                    color="textPrimary"
-                    tabularNums
-                    numberOfLines={1}
-                  >
-                    {recCount}/{maxQuota}
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    color="textSecondary"
-                    numberOfLines={1}
-                  >
-                    Người thân
-                  </AppText>
-                </View>
-                <Icon name="chevronRight" size="xs" color="textMuted" />
-              </Card>
-
-              <Card
-                padding={spacing[12]}
-                style={styles.kpiCard}
-                onPress={() => navigation.navigate('WishlistManage')}
+                {wishCount} món
+              </AppText>
+              <AppText
+                variant="caption"
+                color="textSecondary"
+                numberOfLines={1}
               >
-                <View style={styles.kpiIconTile}>
-                  <Icon name="heart" size="sm" color="textBrand" />
-                </View>
-                <View style={styles.kpiInfo}>
-                  <AppText
-                    variant="titleCard"
-                    color="textPrimary"
-                    tabularNums
-                    numberOfLines={1}
-                  >
-                    {wishCount} món
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    color="textSecondary"
-                    numberOfLines={1}
-                  >
-                    Wishlist
-                  </AppText>
-                </View>
-                <Icon name="chevronRight" size="xs" color="textMuted" />
-              </Card>
-            </View>
-
-            <View style={styles.sectionBlock}>
-              <AppText variant="caption" color="textSecondary">
-                Tài khoản
+                Wishlist
               </AppText>
-              <Card padding={0} style={styles.groupCard}>
-                <ListRow
-                  title="Chỉnh sửa thông tin"
-                  leftIcon="edit"
-                  showChevron
-                  flush
-                  onPress={() => navigation.navigate('ProfileEdit')}
-                />
-                {showChangePw ? (
-                  <>
-                    <Divider />
-                    <ListRow
-                      title="Đổi mật khẩu"
-                      leftIcon="info"
-                      showChevron
-                      flush
-                      onPress={() => navigation.navigate('ChangePassword')}
-                    />
-                  </>
-                ) : null}
-                <Divider />
-                <ListRow
-                  title="Wishlist của tôi"
-                  leftIcon="heart"
-                  rightSlot={
-                    <Badge
-                      label={shareActive ? 'Đang bật' : 'Riêng tư'}
-                      tone={shareActive ? 'success' : 'muted'}
-                    />
-                  }
-                  showChevron
-                  flush
-                  onPress={() => navigation.navigate('WishlistManage')}
-                />
-                <Divider />
-                <ListRow
-                  title="Lịch sử trò chuyện GiGi"
-                  leftIcon="sparkles"
-                  showChevron
-                  flush
-                  onPress={() => navigation.navigate('GigiHistory')}
-                />
-              </Card>
             </View>
+            <Icon name="chevronRight" size="xs" color="textMuted" />
+          </Card>
+        </View>
 
-            <View style={styles.sectionBlock}>
-              <AppText variant="caption" color="textSecondary">
-                An toàn & Quyền riêng tư
-              </AppText>
-              <Card padding={0} style={styles.groupCard}>
-                <ListRow
-                  title="Chính sách & Điều khoản"
-                  leftIcon="info"
-                  showChevron
-                  flush
-                  onPress={() =>
-                    navigation.navigate('PrivacyTerms', { tab: 'privacy' })
-                  }
-                />
+        <View style={styles.sectionBlock}>
+          <AppText variant="caption" color="textSecondary">
+            Tài khoản
+          </AppText>
+          <Card padding={0} style={styles.groupCard}>
+            <ListRow
+              title="Chỉnh sửa thông tin"
+              leftIcon="edit"
+              showChevron
+              flush
+              onPress={() => navigation.navigate('ProfileEdit')}
+            />
+            {showChangePw ? (
+              <>
                 <Divider />
                 <ListRow
-                  title="Người dùng đã chặn"
-                  leftIcon="ban"
-                  rightSlot={
-                    blockedCount > 0 ? (
-                      <Badge label={String(blockedCount)} tone="muted" />
-                    ) : undefined
-                  }
+                  title="Đổi mật khẩu"
+                  leftIcon="lock"
                   showChevron
                   flush
-                  onPress={() => navigation.navigate('BlockedUsers')}
+                  onPress={() => navigation.navigate('ChangePassword')}
                 />
-                <Divider />
-                <ListRow
-                  title="Xóa tài khoản vĩnh viễn"
-                  variant="danger"
-                  leftIcon="trash"
-                  showChevron
-                  flush
-                  onPress={() => navigation.navigate('DeleteAccount')}
+              </>
+            ) : null}
+            <Divider />
+            <ListRow
+              title="Wishlist của tôi"
+              leftIcon="heart"
+              rightSlot={
+                <Badge
+                  label={shareActive ? 'Công khai' : 'Riêng tư'}
+                  tone={shareActive ? 'success' : 'muted'}
                 />
-              </Card>
-            </View>
+              }
+              showChevron
+              flush
+              onPress={() => navigation.navigate('WishlistManage')}
+            />
+            <Divider />
+            <ListRow
+              title="Lịch sử trò chuyện GiGi"
+              leftIcon="sparkles"
+              showChevron
+              flush
+              onPress={() => navigation.navigate('GigiHistory')}
+            />
+          </Card>
+        </View>
 
-            <View style={styles.logoutWrap}>
-              <Button
-                label="Đăng xuất"
-                variant="secondary"
-                fullWidth
-                onPress={() => setShowLogout(true)}
-              />
-            </View>
-          </>
-        )}
+        <View style={styles.sectionBlock}>
+          <AppText variant="caption" color="textSecondary">
+            An toàn & Quyền riêng tư
+          </AppText>
+          <Card padding={0} style={styles.groupCard}>
+            <ListRow
+              title="Chính sách & Điều khoản"
+              leftIcon="shield"
+              showChevron
+              flush
+              onPress={() =>
+                navigation.navigate('PrivacyTerms', { tab: 'privacy' })
+              }
+            />
+          </Card>
+        </View>
+
+        {user ? (
+          <View style={styles.logoutWrap}>
+            <Button
+              label="Đăng xuất"
+              variant="secondary"
+              fullWidth
+              leftIcon={<Icon name="logout" size="sm" color="textBrand" />}
+              style={styles.logoutBtn}
+              onPress={() => setShowLogout(true)}
+            />
+          </View>
+        ) : null}
       </ScrollView>
 
       <ConfirmModal
@@ -421,11 +351,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenMargin,
     paddingTop: spacing[12],
     gap: spacing[16],
-  },
-  guestCard: {
-    alignItems: 'center',
-    gap: spacing[12],
-    paddingVertical: spacing[24],
   },
   profileCard: {
     flexDirection: 'row',
@@ -471,5 +396,10 @@ const styles = StyleSheet.create({
   },
   logoutWrap: {
     paddingTop: spacing[4],
+  },
+  logoutBtn: {
+    backgroundColor: colors.errorSoft,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.borderBrandSoft,
   },
 });

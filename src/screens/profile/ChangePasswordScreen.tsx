@@ -89,8 +89,17 @@ export function ChangePasswordScreen({ navigation }: Props) {
     } catch (e) {
       const rawErr = e as ApiErr | undefined;
       const apiErr = parseApiErr(e);
-      if (rawErr?.errors?.oldPassword || apiErr.errors?.oldPassword) {
-        const msg = 'Mật khẩu hiện tại không đúng.';
+      const oldPwCode = String(
+        apiErr.details?.oldPassword ??
+          apiErr.errors?.oldPassword ??
+          rawErr?.errors?.oldPassword ??
+          '',
+      );
+      if (oldPwCode) {
+        const msg =
+          oldPwCode === 'missingOldPassword'
+            ? 'Vui lòng nhập mật khẩu hiện tại.'
+            : 'Mật khẩu hiện tại không đúng.';
         setOldErr(msg);
         setErr(msg);
       } else {
@@ -127,7 +136,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
       {err ? <InlineAlert tone="error" message={err} /> : null}
 
       <Input
-        label="Mật khẩu hiện tại *"
+        label="Mật khẩu hiện tại"
+        required
         value={oldPw}
         onChangeText={val => {
           setOldPw(val);
@@ -146,7 +156,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
       />
 
       <Input
-        label="Mật khẩu mới *"
+        label="Mật khẩu mới"
+        required
         value={newPw}
         onChangeText={val => {
           setNewPw(val);
@@ -177,7 +188,8 @@ export function ChangePasswordScreen({ navigation }: Props) {
       </View>
 
       <Input
-        label="Xác nhận mật khẩu mới *"
+        label="Xác nhận mật khẩu mới"
+        required
         value={confirmPw}
         onChangeText={val => {
           setConfirmPw(val);
@@ -201,7 +213,7 @@ export function ChangePasswordScreen({ navigation }: Props) {
         </View>
       ) : null}
 
-      <Card subtle elevated={false} padding={spacing[12]} style={styles.infoCard}>
+      <Card subtle padding={spacing[12]} style={styles.infoCard}>
         <View style={styles.infoIcon}>
           <Icon name="info" size="xs" color="iconBrand" />
         </View>

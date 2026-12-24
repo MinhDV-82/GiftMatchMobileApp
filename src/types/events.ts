@@ -16,15 +16,6 @@ export interface EventItem {
   notes?: string | null;
 }
 
-export interface NotifItem {
-  id: number;
-  title: string;
-  body: string;
-  isRead: boolean;
-  createdAt: string;
-  category?: string;
-}
-
 export interface NotifSettings {
   channelWebPush?: boolean;
   channelEmail?: boolean;

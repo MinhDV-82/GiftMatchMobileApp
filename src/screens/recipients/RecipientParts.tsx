@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import icons from '@/assets/icons/recipients.json';
 import { AppText, Card, Chip, ConfirmModal, Icon2D } from '@/components';
@@ -9,7 +9,6 @@ import {
   colors,
   componentTokens,
   radius,
-  shadows,
   sizing,
   spacing,
 } from '@/theme';
@@ -40,23 +39,6 @@ export function RecipientAvatar({
         <Icon2D name={label === 'Sếp' ? 'bieuSep' : 'hoSoCrm'} size={size} />
       )}
     </View>
-  );
-}
-
-export function BackLink({
-  label,
-  onPress,
-}: {
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.back}>
-      <Art name="back" />
-      <AppText variant="bodyCompactMedium" color="textSecondary">
-        {label}
-      </AppText>
-    </Pressable>
   );
 }
 
@@ -124,7 +106,6 @@ export function QuotaModal({
           </AppText>
         </Card>
         <Card
-          elevated={false}
           padding={spacing[10]}
           style={[styles.stat, styles.free]}
         >
@@ -144,7 +125,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderSubtle,
-    ...shadows.subtle,
   },
   avatar: {
     width: dims.avatar,
@@ -168,7 +148,7 @@ export const styles = StyleSheet.create({
     paddingTop: spacing[24],
   },
   stats: { ...baseStyles.row, gap: spacing[8], marginTop: spacing[12] },
-  manage: { height: spacing[48], ...shadows.fabGlow },
+  manage: { height: spacing[48] },
   dismiss: {
     height: sizing.touchTarget,
     backgroundColor: colors.surfaceMuted,
@@ -184,7 +164,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderColor: colors.borderBrandDash,
   },
-  back: { ...baseStyles.row, gap: spacing[4], minHeight: sizing.touchTarget },
   tag: {
     maxWidth: '100%',
     height: dims.tagHeight,

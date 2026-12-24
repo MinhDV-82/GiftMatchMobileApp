@@ -9,6 +9,8 @@ export interface ApiReqOpts {
   body?: unknown;
   params?: Record<string, string | number | boolean | undefined | null>;
   auth?: boolean;
+  optionalAuth?: boolean;
+  skipRefresh?: boolean;
   timeoutMs?: number;
 }
 
@@ -19,9 +21,33 @@ export const apiClient = axios.create({
 });
 
 let refreshPromise: Promise<string | null> | null = null;
+let authEpoch = 0;
+let onUnauthorized: (() => void) | null = null;
+
+export function bumpAuthEpoch(): void {
+  authEpoch += 1;
+}
+
+export function setUnauthorizedHandler(cb: (() => void) | null): void {
+  onUnauthorized = cb;
+}
+
+function normalizeAxiosError(err: unknown) {
+  if (axios.isAxiosError(err)) {
+    return parseApiErr(
+      err.response?.data ?? err.message,
+      err.response?.status ?? 0,
+    );
+  }
+  return parseApiErr(err, 0);
+}
 
 async function refreshToken(): Promise<string | null> {
+  const startEpoch = authEpoch;
   const cur = await getTokens();
+  if (authEpoch !== startEpoch) {
+    return null;
+  }
   if (!cur?.refreshToken) {
     await clearTokens();
     return null;
@@ -30,6 +56,9 @@ async function refreshToken(): Promise<string | null> {
     const res = await apiClient.post('/auth/refresh', undefined, {
       headers: { Authorization: `Bearer ${cur.refreshToken}` },
     });
+    if (authEpoch !== startEpoch) {
+      return null;
+    }
     const data = (res.data?.data ?? res.data) as RefreshRes;
     if (!data?.token) {
       await clearTokens();
@@ -38,7 +67,9 @@ async function refreshToken(): Promise<string | null> {
     await saveTokens(data.token, data.refreshToken || cur.refreshToken);
     return data.token;
   } catch {
-    await clearTokens();
+    if (authEpoch === startEpoch) {
+      await clearTokens();
+    }
     return null;
   }
 }
@@ -53,7 +84,16 @@ function refreshTokenOnce(): Promise<string | null> {
 }
 
 export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
-  const useAuth = opts?.auth !== false;
+  if (!API_BASE_URL) {
+    throw {
+      status: 0,
+      errorCode: 'CONFIG_ERROR',
+      message: 'Thiếu cấu hình máy chủ API. Vui lòng kiểm tra file môi trường.',
+    };
+  }
+  const reqEpoch = authEpoch;
+  const isOptional = Boolean(opts?.optionalAuth);
+  const useAuth = isOptional || opts?.auth !== false;
   const headers: Record<string, string> = {};
   if (useAuth) {
     const tok = await getTokens();
@@ -75,25 +115,49 @@ export async function apiReq<T>(path: string, opts?: ApiReqOpts): Promise<T> {
   } catch (err) {
     if (
       useAuth &&
+      !opts?.skipRefresh &&
       headers.Authorization &&
       axios.isAxiosError(err) &&
       err.response?.status === 401
     ) {
+      if (authEpoch !== reqEpoch) {
+        throw normalizeAxiosError(err);
+      }
       const nextTok = await refreshTokenOnce();
-      if (nextTok) {
-        const res = await apiClient.request({
-          ...reqCfg,
-          headers: { Authorization: `Bearer ${nextTok}` },
-        });
-        return (res.data?.data !== undefined ? res.data.data : res.data) as T;
+      if (nextTok && authEpoch === reqEpoch) {
+        try {
+          const res = await apiClient.request({
+            ...reqCfg,
+            headers: { Authorization: `Bearer ${nextTok}` },
+          });
+          return (res.data?.data !== undefined ? res.data.data : res.data) as T;
+        } catch (retryErr) {
+          if (
+            !isOptional &&
+            authEpoch === reqEpoch &&
+            axios.isAxiosError(retryErr) &&
+            retryErr.response?.status === 401
+          ) {
+            onUnauthorized?.();
+          }
+          throw normalizeAxiosError(retryErr);
+        }
+      }
+      if (isOptional) {
+        try {
+          const res = await apiClient.request({
+            ...reqCfg,
+            headers: {},
+          });
+          return (res.data?.data !== undefined ? res.data.data : res.data) as T;
+        } catch (anonErr) {
+          throw normalizeAxiosError(anonErr);
+        }
+      }
+      if (authEpoch === reqEpoch) {
+        onUnauthorized?.();
       }
     }
-    if (axios.isAxiosError(err)) {
-      throw parseApiErr(
-        err.response?.data ?? err.message,
-        err.response?.status ?? 0,
-      );
-    }
-    throw parseApiErr(err, 0);
+    throw normalizeAxiosError(err);
   }
 }

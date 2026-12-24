@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Badge, Card, Icon, Icon2D, IconButton } from '@/components';
-import { borderWidth, colors, radius, shadows, spacing } from '@/theme';
+import { borderWidth, colors, radius, spacing } from '@/theme';
 import { fmtVnd } from '@/utils';
 import { calcDropPct, formatMerchant } from './wishlistHelpers';
 
@@ -160,7 +160,6 @@ export function WishlistItemCard({
 const styles = StyleSheet.create({
   card: {
     gap: spacing[10],
-    ...shadows.card,
   },
   body: {
     flexDirection: 'row',

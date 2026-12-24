@@ -39,6 +39,6 @@ export function disableShare() {
 export function getPublicWishlist(token: string) {
   return apiReq<PublicWishlistRes>(
     `/wishlists/public/${encodeURIComponent(token)}`,
-    { auth: false },
+    { optionalAuth: true },
   );
 }

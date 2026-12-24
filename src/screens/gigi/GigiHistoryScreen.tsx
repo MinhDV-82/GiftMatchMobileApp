@@ -142,7 +142,6 @@ export function GigiHistoryScreen({ navigation }: Props) {
 
     return (
       <Card
-        elevated={false}
         onPress={() =>
           navigation.navigate('GigiResults', {
             sessionId: item.id,

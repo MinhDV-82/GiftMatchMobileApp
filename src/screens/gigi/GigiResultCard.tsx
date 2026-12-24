@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Badge, Card, Icon2D, IconButton } from '@/components';
 import { borderWidth, colors, radius, spacing } from '@/theme';
 import type { MatchingRec } from '@/types';
-import { fmtVnd } from '@/utils';
+import { fmtVnd, formatMerchantName } from '@/utils';
 
 interface GigiResultCardProps {
   item: MatchingRec;
@@ -50,7 +50,10 @@ export function GigiResultCard({
                 {fmtVnd(item.price)}
               </AppText>
               {item.merchantSource ? (
-                <Badge label={item.merchantSource} tone="muted" />
+                <Badge
+                  label={formatMerchantName(item.merchantSource)}
+                  tone="muted"
+                />
               ) : null}
             </View>
           ) : (
@@ -101,7 +104,7 @@ export function GigiResultCard({
   }
 
   return (
-    <Card elevated={false} padding={spacing[12]} style={styles.regularCard}>
+    <Card padding={spacing[12]} style={styles.regularCard}>
       {content}
     </Card>
   );
