@@ -25,9 +25,9 @@ import {
   borderWidth,
   colors,
   componentTokens,
+  defaultHitSlop,
   icon2dSize,
   radius,
-  sizing,
   spacing,
 } from '@/theme';
 import type { EventItem, RootStackParamList } from '@/types';
@@ -121,10 +121,10 @@ export function RecipientsScreen() {
         style={styles.header}
         rightSlot={
           <Button
-            label="Thêm mới"
+            label="+ Thêm"
             size="sm"
             variant="secondary"
-            leftIcon={<Art name="add" />}
+            hitSlop={defaultHitSlop}
             onPress={add}
             disabled={!!user && loading}
             style={styles.add}
@@ -272,11 +272,11 @@ const styles = StyleSheet.create({
   header: { paddingTop: spacing[4], paddingBottom: spacing[6] },
   content: { ...common.content, paddingBottom: spacing[24] },
   add: {
-    height: sizing.touchTarget,
+    height: spacing[32],
+    paddingHorizontal: spacing[12],
     borderRadius: radius.pill,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.primary,
-    gap: spacing[4],
+    borderColor: colors.borderBrandSoft,
   },
   summary: { gap: spacing[8] },
   search: {
