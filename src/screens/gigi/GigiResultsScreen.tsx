@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -303,12 +301,8 @@ export function GigiResultsScreen({ navigation, route }: Props) {
   const failed = isFailedStatus(session?.status);
 
   return (
-    <ScreenContainer withBottomTabClearance={false}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex1}
-      >
-        <View style={styles.headerWrap}>
+    <ScreenContainer withBottomTabClearance={false} avoidKeyboard>
+      <View style={styles.headerWrap}>
           <TopAppBar
             title="Gợi ý từ GiGi"
             subtitle={subtitle || undefined}
@@ -329,6 +323,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
         <ScrollView
           style={styles.flex1}
           contentContainerStyle={styles.feedContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {loading ? (
@@ -476,7 +471,6 @@ export function GigiResultsScreen({ navigation, route }: Props) {
             disabled={refining || loading}
           />
         </View>
-      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }

@@ -1,7 +1,7 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -37,13 +37,20 @@ export function GigiChatScreen({ navigation, route }: Props) {
     resetKey: route.params?.resetKey,
   });
 
+  useEffect(() => {
+    const showEvt =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const sub = Keyboard.addListener(showEvt, () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => {
+      sub.remove();
+    };
+  }, []);
+
   return (
-    <ScreenContainer withBottomTabClearance={false}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex1}
-      >
-        <View style={styles.headerWrap}>
+    <ScreenContainer withBottomTabClearance={false} avoidKeyboard>
+      <View style={styles.headerWrap}>
           <TopAppBar
             title="GiGi AI"
             subtitle="Trợ lý chọn quà"
@@ -272,7 +279,6 @@ export function GigiChatScreen({ navigation, route }: Props) {
             disabled={chat.parsing || chat.submitting}
           />
         </View>
-      </KeyboardAvoidingView>
 
       <GigiRecipientSheet
         visible={chat.recipientSheetOpen}
