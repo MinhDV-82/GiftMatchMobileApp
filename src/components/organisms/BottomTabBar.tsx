@@ -4,13 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { tabIconSvgs } from '@/assets/icons/tabIcons';
 import { useTheme } from '@/context/ThemeContext';
-import {
-  componentTokens,
-  radius,
-  shadows,
-  sizing,
-  spacing,
-} from '@/theme';
+import { componentTokens, radius, shadows, sizing, spacing } from '@/theme';
 import { AppText, CenterGiGiFAB } from '@/components/atoms';
 
 export type MainTabKey = 'Home' | 'Recipients' | 'Events' | 'Discover';
@@ -22,7 +16,7 @@ export interface BottomTabItem {
 
 export const MAIN_TABS: readonly BottomTabItem[] = [
   { key: 'Home', label: 'Trang chủ' },
-  { key: 'Recipients', label: 'Người thân' },
+  { key: 'Recipients', label: 'Người nhận' },
   { key: 'Events', label: 'Lịch nhắc' },
   { key: 'Discover', label: 'Tiện ích' },
 ] as const;

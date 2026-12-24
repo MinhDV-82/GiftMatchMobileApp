@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
-  Badge,
   BottomSheet,
   Button,
   Icon,
@@ -74,7 +73,6 @@ export function WishlistShareSheet({
           <>
             <View style={styles.statusBox}>
               <View style={styles.statusTop}>
-                <Badge label="Công khai" tone="success" />
                 <AppText variant="micro" color="textSecondary" tabularNums>
                   {`${share.viewCount} lượt xem`}
                 </AppText>

@@ -135,7 +135,7 @@ export function GigiResultsScreen({ navigation, route }: Props) {
   };
 
   const handleToggleSave = async (rec: MatchingRec) => {
-    if (!requireAuth('Đăng nhập để lưu món quà tặng người thân.')) {
+    if (!requireAuth('Đăng nhập để lưu món quà tặng người nhận.')) {
       return;
     }
     const isSaved = savedIds.has(rec.productId);
@@ -303,174 +303,172 @@ export function GigiResultsScreen({ navigation, route }: Props) {
   return (
     <ScreenContainer withBottomTabClearance={false} avoidKeyboard>
       <View style={styles.headerWrap}>
-          <TopAppBar
-            title="Gợi ý từ GiGi"
-            subtitle={subtitle || undefined}
-            compact
-            centerTitle
-            onBack={navigation.canGoBack() ? navigation.goBack : undefined}
-            rightSlot={
-              <IconButton
-                icon="clock"
-                size={40}
-                accessibilityLabel="Lịch sử trò chuyện"
-                onPress={() => navigation.navigate('GigiHistory')}
-              />
-            }
+        <TopAppBar
+          title="Gợi ý từ GiGi"
+          subtitle={subtitle || undefined}
+          compact
+          centerTitle
+          onBack={navigation.canGoBack() ? navigation.goBack : undefined}
+          rightSlot={
+            <IconButton
+              icon="clock"
+              size={40}
+              accessibilityLabel="Lịch sử trò chuyện"
+              onPress={() => navigation.navigate('GigiHistory')}
+            />
+          }
+        />
+      </View>
+
+      <ScrollView
+        style={styles.flex1}
+        contentContainerStyle={styles.feedContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {loading ? (
+          <SystemState
+            state="loading"
+            title="Đang chọn món quà phù hợp..."
+            message="Vui lòng chờ trong giây lát."
           />
-        </View>
-
-        <ScrollView
-          style={styles.flex1}
-          contentContainerStyle={styles.feedContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {loading ? (
-            <SystemState
-              state="loading"
-              title="Đang chọn món quà phù hợp..."
-              message="Vui lòng chờ trong giây lát."
-            />
-          ) : errMsg && recs.length === 0 ? (
-            <SystemState
-              state="error"
-              title="Không tải được gợi ý"
-              message={errMsg}
-              actionLabel="Thử lại"
-              onAction={loadSession}
-            />
-          ) : failed || recs.length === 0 ? (
-            <SystemState
-              state="empty"
-              title="Chưa tìm thấy món quà phù hợp"
-              message={
-                session?.errorReason ??
-                'Bạn thử mở rộng ngân sách hoặc nhắn GiGi điều chỉnh tiêu chí nhé.'
-              }
-              actionLabel="Thử tiêu chí khác"
-              onAction={() => navigation.goBack()}
-            />
-          ) : (
-            <View style={styles.listGap}>
-              {refining ? (
-                <View style={styles.refineRow}>
-                  <ActivityIndicator size="small" color={colors.primary} />
-                  <AppText variant="caption" color="textSecondary">
-                    Đang cập nhật gợi ý mới...
-                  </AppText>
-                </View>
-              ) : null}
-
-              {topOne ? (
-                <GigiResultCard
-                  item={topOne}
-                  featured
-                  isSaved={savedIds.has(topOne.productId)}
-                  saving={savingId === topOne.productId}
-                  onPress={() => handleOpenDetail(topOne)}
-                  onToggleSave={() => handleToggleSave(topOne)}
-                />
-              ) : null}
-
-              {restRecs.map((rec, idx) => (
-                <GigiResultCard
-                  key={`${rec.productId}-${rec.id ?? idx}`}
-                  item={rec}
-                  isSaved={savedIds.has(rec.productId)}
-                  saving={savingId === rec.productId}
-                  onPress={() => handleOpenDetail(rec)}
-                  onToggleSave={() => handleToggleSave(rec)}
-                />
-              ))}
-
-              <View style={styles.moreRow}>
-                {canShowMore ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={handleShowMore}
-                    style={styles.moreBtn}
-                  >
-                    <AppText variant="caption" color="textBrand">
-                      {`Xem thêm ${remainingCount} sản phẩm`}
-                    </AppText>
-                  </Pressable>
-                ) : null}
-                {visibleCount > 3 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setVisibleCount(3)}
-                    style={styles.collapseBtn}
-                  >
-                    <AppText variant="caption" color="textSecondary">
-                      Thu gọn
-                    </AppText>
-                  </Pressable>
-                ) : null}
+        ) : errMsg && recs.length === 0 ? (
+          <SystemState
+            state="error"
+            title="Không tải được gợi ý"
+            message={errMsg}
+            actionLabel="Thử lại"
+            onAction={loadSession}
+          />
+        ) : failed || recs.length === 0 ? (
+          <SystemState
+            state="empty"
+            title="Chưa tìm thấy món quà phù hợp"
+            message={
+              session?.errorReason ??
+              'Bạn thử mở rộng ngân sách hoặc nhắn GiGi điều chỉnh tiêu chí nhé.'
+            }
+            actionLabel="Thử tiêu chí khác"
+            onAction={() => navigation.goBack()}
+          />
+        ) : (
+          <View style={styles.listGap}>
+            {refining ? (
+              <View style={styles.refineRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <AppText variant="caption" color="textSecondary">
+                  Đang cập nhật gợi ý mới...
+                </AppText>
               </View>
+            ) : null}
+
+            {topOne ? (
+              <GigiResultCard
+                item={topOne}
+                featured
+                isSaved={savedIds.has(topOne.productId)}
+                saving={savingId === topOne.productId}
+                onPress={() => handleOpenDetail(topOne)}
+                onToggleSave={() => handleToggleSave(topOne)}
+              />
+            ) : null}
+
+            {restRecs.map((rec, idx) => (
+              <GigiResultCard
+                key={`${rec.productId}-${rec.id ?? idx}`}
+                item={rec}
+                isSaved={savedIds.has(rec.productId)}
+                saving={savingId === rec.productId}
+                onPress={() => handleOpenDetail(rec)}
+                onToggleSave={() => handleToggleSave(rec)}
+              />
+            ))}
+
+            <View style={styles.moreRow}>
+              {canShowMore ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleShowMore}
+                  style={styles.moreBtn}
+                >
+                  <AppText variant="caption" color="textBrand">
+                    {`Xem thêm ${remainingCount} sản phẩm`}
+                  </AppText>
+                </Pressable>
+              ) : null}
+              {visibleCount > 3 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setVisibleCount(3)}
+                  style={styles.collapseBtn}
+                >
+                  <AppText variant="caption" color="textSecondary">
+                    Thu gọn
+                  </AppText>
+                </Pressable>
+              ) : null}
             </View>
-          )}
+          </View>
+        )}
+      </ScrollView>
+
+      <View style={styles.dock}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickRow}
+        >
+          <Pressable
+            accessibilityRole="button"
+            disabled={refining}
+            onPress={() => handleAdjustBudget('lower')}
+            style={styles.quickChip}
+          >
+            <AppText variant="caption" color="textPrimary">
+              Rẻ hơn
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={refining}
+            onPress={() => handleAdjustBudget('higher')}
+            style={styles.quickChip}
+          >
+            <AppText variant="caption" color="textPrimary">
+              Cao cấp hơn
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={refining}
+            onPress={() => handleRefineSend('Gợi ý hướng quà mới độc đáo hơn')}
+            style={styles.quickChip}
+          >
+            <AppText variant="caption" color="textPrimary">
+              Đổi hướng khác
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              navigation.navigate('GigiChat', { resetKey: Date.now() })
+            }
+            style={styles.quickChip}
+          >
+            <AppText variant="caption" color="textPrimary">
+              Đổi người nhận
+            </AppText>
+          </Pressable>
         </ScrollView>
 
-        <View style={styles.dock}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickRow}
-          >
-            <Pressable
-              accessibilityRole="button"
-              disabled={refining}
-              onPress={() => handleAdjustBudget('lower')}
-              style={styles.quickChip}
-            >
-              <AppText variant="caption" color="textPrimary">
-                Rẻ hơn
-              </AppText>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={refining}
-              onPress={() => handleAdjustBudget('higher')}
-              style={styles.quickChip}
-            >
-              <AppText variant="caption" color="textPrimary">
-                Cao cấp hơn
-              </AppText>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={refining}
-              onPress={() =>
-                handleRefineSend('Gợi ý hướng quà mới độc đáo hơn')
-              }
-              style={styles.quickChip}
-            >
-              <AppText variant="caption" color="textPrimary">
-                Đổi hướng khác
-              </AppText>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate('GigiChat', { resetKey: Date.now() })
-              }
-              style={styles.quickChip}
-            >
-              <AppText variant="caption" color="textPrimary">
-                Đổi người nhận
-              </AppText>
-            </Pressable>
-          </ScrollView>
-
-          <AiChatComposer
-            value={refineText}
-            onChangeText={setRefineText}
-            onSend={handleRefineSend}
-            placeholder="Nhắn GiGi tinh chỉnh thêm..."
-            disabled={refining || loading}
-          />
-        </View>
+        <AiChatComposer
+          value={refineText}
+          onChangeText={setRefineText}
+          onSend={handleRefineSend}
+          placeholder="Nhắn GiGi tinh chỉnh thêm..."
+          disabled={refining || loading}
+        />
+      </View>
     </ScreenContainer>
   );
 }

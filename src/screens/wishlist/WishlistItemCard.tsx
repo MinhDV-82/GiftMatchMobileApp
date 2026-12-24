@@ -93,51 +93,9 @@ export function WishlistItemCard({
         </View>
       </Pressable>
 
-      <View style={styles.actions}>
-        {mode === 'manage' ? (
-          <>
-            <View style={styles.leftActions}>
-              {hasBuy ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={onBuyPress}
-                  style={styles.brandPill}
-                >
-                  <AppText variant="caption" color="textBrand">
-                    Mua ngay
-                  </AppText>
-                  <Icon name="externalLink" size={13} color="iconBrand" />
-                </Pressable>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={onPress}
-                style={styles.surfacePill}
-              >
-                <AppText variant="caption" color="textPrimary">
-                  Xem chi tiết ›
-                </AppText>
-              </Pressable>
-            </View>
-            <IconButton
-              icon="trash"
-              size={34}
-              disabled={removing}
-              accessibilityLabel="Xóa khỏi Wishlist"
-              onPress={onRemovePress}
-            />
-          </>
-        ) : (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onPress}
-              style={styles.surfacePill}
-            >
-              <AppText variant="caption" color="textPrimary">
-                Xem chi tiết
-              </AppText>
-            </Pressable>
+      {mode === 'manage' ? (
+        <View style={styles.actions}>
+          <View style={styles.leftActions}>
             {hasBuy ? (
               <Pressable
                 accessibilityRole="button"
@@ -145,14 +103,34 @@ export function WishlistItemCard({
                 style={styles.brandPill}
               >
                 <AppText variant="caption" color="textBrand">
-                  Mua tặng
+                  Mua ngay
                 </AppText>
                 <Icon name="externalLink" size={13} color="iconBrand" />
               </Pressable>
             ) : null}
-          </>
-        )}
-      </View>
+          </View>
+          <IconButton
+            icon="trash"
+            size={34}
+            disabled={removing}
+            accessibilityLabel="Xóa khỏi Wishlist"
+            onPress={onRemovePress}
+          />
+        </View>
+      ) : hasBuy ? (
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onBuyPress}
+            style={styles.brandPill}
+          >
+            <AppText variant="caption" color="textBrand">
+              Mua tặng
+            </AppText>
+            <Icon name="externalLink" size={13} color="iconBrand" />
+          </Pressable>
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -218,15 +196,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderWidth: borderWidth.hairline,
     borderColor: colors.borderBrandSoft,
-  },
-  surfacePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing[12],
-    paddingVertical: spacing[8],
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSubtle,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderSubtle,
   },
 });

@@ -155,8 +155,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
   const hasScore = typeof matchScore === 'number' && matchScore > 0;
   const rawScore = hasScore ? matchScore : 0;
   const score10 = rawScore > 10 ? rawScore / 10 : rawScore;
-  const targetRec =
-    recipients.find(r => r.id === recipientId) ?? null;
+  const targetRec = recipients.find(r => r.id === recipientId) ?? null;
   const targetName = recipientName || targetRec?.name || '';
   const hasTarget = Boolean(targetName);
   const showScoreChip = hasScore || hasTarget;
@@ -180,14 +179,16 @@ export function ProductDetailScreen({ navigation, route }: Props) {
   };
 
   const handleGalleryScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, galleryW));
+    const next = Math.round(
+      e.nativeEvent.contentOffset.x / Math.max(1, galleryW),
+    );
     setImgIdx(Math.max(0, Math.min(imgs.length - 1, next)));
   };
 
   const handleOpenSave = () => {
     if (
       !requireAuth(
-        'Đăng nhập để lưu món quà tặng người thân hoặc thêm vào Wishlist.',
+        'Đăng nhập để lưu món quà tặng người nhận hoặc thêm vào Wishlist.',
       )
     ) {
       return;
@@ -234,7 +235,7 @@ export function ProductDetailScreen({ navigation, route }: Props) {
           setSavedByRec(prev => ({ ...prev, [String(selTarget)]: saved.id }));
         }
         setShowSave(false);
-        showToast(`✓ Đã lưu quà tặng ${rec?.name ?? 'người thân'}`, {
+        showToast(`✓ Đã lưu quà tặng ${rec?.name ?? 'người nhận'}`, {
           actionLabel: 'Hoàn tác',
           onAction: () => {
             if (!savedGiftId) {
@@ -309,11 +310,11 @@ export function ProductDetailScreen({ navigation, route }: Props) {
     item?.affiliateUrl,
   );
   const altShop = getAltMerchant(item?.merchantSource);
-  const discPct = item
-    ? getDiscountPct(item.price, item.originalPrice)
-    : 0;
+  const discPct = item ? getDiscountPct(item.price, item.originalPrice) : 0;
   const showOrig = Boolean(
-    item && typeof item.originalPrice === 'number' && item.originalPrice > item.price,
+    item &&
+      typeof item.originalPrice === 'number' &&
+      item.originalPrice > item.price,
   );
 
   return (
@@ -365,16 +366,27 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                 onMomentumScrollEnd={handleGalleryScroll}
               >
                 {imgs.map((uri, idx) => (
-                  <View key={`${idx}-${uri}`} style={[styles.slide, slideWStyle]}>
+                  <View
+                    key={`${idx}-${uri}`}
+                    style={[styles.slide, slideWStyle]}
+                  >
                     <Image
-                      source={uri && !badImgs[idx] ? { uri } : pickFallbackImg(item)}
-                      onError={() => setBadImgs(prev => ({ ...prev, [idx]: true }))}
+                      source={
+                        uri && !badImgs[idx] ? { uri } : pickFallbackImg(item)
+                      }
+                      onError={() =>
+                        setBadImgs(prev => ({ ...prev, [idx]: true }))
+                      }
                       style={styles.fullImg}
                     />
                   </View>
                 ))}
               </ScrollView>
-              <Badge label={merchantName} tone="muted" style={styles.merchantBadge} />
+              <Badge
+                label={merchantName}
+                tone="muted"
+                style={styles.merchantBadge}
+              />
               <View style={styles.counterPill}>
                 <AppText variant="micro" color="textOnPrimary" tabularNums>
                   {imgIdx + 1} / {imgs.length}
@@ -391,7 +403,9 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                       selected
                       label={
                         hasScore
-                          ? `✦ ${score10.toFixed(1)}/10 ${hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'}`
+                          ? `✦ ${score10.toFixed(1)}/10 ${
+                              hasTarget ? `Hợp với ${targetName}` : 'Điểm gợi ý'
+                            }`
                           : `✦ Hợp với ${targetName}`
                       }
                       onPress={() => setShowScore(true)}
@@ -429,7 +443,9 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                     {fmtVnd(item.originalPrice)}
                   </AppText>
                 ) : null}
-                {discPct > 0 ? <Badge label={`-${discPct}%`} tone="success" /> : null}
+                {discPct > 0 ? (
+                  <Badge label={`-${discPct}%`} tone="success" />
+                ) : null}
               </View>
             </View>
 
@@ -449,7 +465,11 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                 style={styles.storeBest}
               >
                 <View style={styles.flex1}>
-                  <AppText variant="caption" color="textPrimary" numberOfLines={1}>
+                  <AppText
+                    variant="caption"
+                    color="textPrimary"
+                    numberOfLines={1}
+                  >
                     {merchantName}
                   </AppText>
                   <AppText variant="micro" color="textSecondary" tabularNums>
@@ -475,7 +495,11 @@ export function ProductDetailScreen({ navigation, route }: Props) {
                 style={styles.storeAlt}
               >
                 <View style={styles.flex1}>
-                  <AppText variant="caption" color="textPrimary" numberOfLines={1}>
+                  <AppText
+                    variant="caption"
+                    color="textPrimary"
+                    numberOfLines={1}
+                  >
                     Tìm thêm trên {altShop.name}
                   </AppText>
                   <AppText variant="micro" color="textSecondary">
@@ -488,7 +512,8 @@ export function ProductDetailScreen({ navigation, route }: Props) {
 
             <Card muted padding={spacing[10]}>
               <AppText variant="micro" color="textSecondary">
-                ⓘ Mở sàn đối tác ngoài app. GiftMatch chỉ gợi ý, không trực tiếp bán hàng.
+                ⓘ Mở sàn đối tác ngoài app. GiftMatch chỉ gợi ý, không trực tiếp
+                bán hàng.
               </AppText>
             </Card>
           </ScrollView>

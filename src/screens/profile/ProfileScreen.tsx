@@ -1,404 +1,416 @@
-import React, { useEffect, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
 import {
   AppText,
   Avatar,
   Badge,
+  BottomSheet,
   Button,
-  Card,
-  ConfirmModal,
-  Divider,
-  GigiMascot,
+  FormScreenTemplate,
   Icon,
-  ListRow,
-  TextLink,
-  TopAppBar,
+  InlineAlert,
+  Input,
+  SelectionTile,
+  SystemState,
 } from '@/components';
 import { useAuth, useUi } from '@/context';
-import { getMyWishlist, getRecipients } from '@/services';
+import { updateMe } from '@/services';
 import {
-  setRecipients,
-  setWishlistItems,
-  setWishlistShare,
-  useAppDispatch,
-  useAppSelector,
-} from '@/store';
-import { borderWidth, colors, radius, spacing } from '@/theme';
+  borderWidth,
+  componentTokens,
+  spacing,
+  tabularNums,
+} from '@/theme';
 import type { RootStackParamList } from '@/types';
+import { parseApiErr } from '@/utils';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
-export function ProfileScreen({ navigation }: Props) {
-  const insets = useSafeAreaInsets();
-  const dispatch = useAppDispatch();
-  const { user, signOut } = useAuth();
-  const { showToast } = useUi();
+type GenderVal = 'male' | 'female' | 'other';
 
-  const recList = useAppSelector(s => s.recipients.list);
-  const wishItems = useAppSelector(s => s.wishlist.items);
-  const wishShare = useAppSelector(s => s.wishlist.share);
+interface GenderOption {
+  value: GenderVal;
+  label: string;
+}
 
-  const [showLogout, setShowLogout] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
+const GENDER_OPTIONS: readonly GenderOption[] = [
+  { value: 'male', label: 'Nam' },
+  { value: 'female', label: 'Nữ' },
+  { value: 'other', label: 'Khác' },
+];
 
-  const userId = user?.id ?? null;
+const PHONE_REGEX = /^(0|\+84)\d{9}$/;
 
-  useEffect(() => {
-    if (!userId) {
-      return;
-    }
+function normGender(raw?: string | null): GenderVal | null {
+  if (raw === 'male' || raw === 'female' || raw === 'other') {
+    return raw;
+  }
+  return null;
+}
 
-    let active = true;
+function getGenderLabel(val: GenderVal | null): string {
+  const found = GENDER_OPTIONS.find(item => item.value === val);
+  return found ? found.label : 'Chọn giới tính';
+}
 
-    async function getData() {
-      const [recRes, wishRes] = await Promise.allSettled([
-        getRecipients(),
-        getMyWishlist(),
-      ]);
+function toDisplayDate(raw?: string | null): string {
+  if (!raw) {
+    return '';
+  }
+  const clean = raw.trim();
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})/.exec(clean);
+  if (ymd) {
+    return `${ymd[3]}/${ymd[2]}/${ymd[1]}`;
+  }
+  return clean;
+}
 
-      if (!active) {
-        return;
-      }
-
-      if (recRes.status === 'fulfilled') {
-        dispatch(setRecipients(recRes.value));
-      }
-      if (wishRes.status === 'fulfilled') {
-        dispatch(setWishlistItems(wishRes.value.items));
-        dispatch(setWishlistShare(wishRes.value.share));
-      }
-    }
-
-    getData();
-    const unsub =
-      typeof navigation.addListener === 'function'
-        ? navigation.addListener('focus', () => {
-            getData();
-          })
-        : undefined;
-
-    return () => {
-      active = false;
-      unsub?.();
-    };
-  }, [dispatch, navigation, userId]);
-
-  const recCount = recList.length;
-  const wishCount = wishItems.length;
-  const shareActive = Boolean(wishShare?.isActive);
-  const showChangePw = Boolean(
-    user && (!user.provider || user.provider === 'email'),
-  );
-
-  const bottomPadStyle: ViewStyle = {
-    paddingBottom: Math.max(insets.bottom, spacing[16]) + spacing[24],
-  };
-
-  async function handleLogout() {
-    if (loggingOut) {
-      return;
-    }
-    setLoggingOut(true);
-    try {
-      await signOut();
-      setShowLogout(false);
-      showToast('Đã đăng xuất tài khoản.');
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'Login' }],
-      });
-    } finally {
-      setLoggingOut(false);
-    }
+function parseBirthDate(raw: string): { ok: boolean; iso: string | null } {
+  const clean = raw.trim();
+  if (!clean) {
+    return { ok: true, iso: null };
   }
 
-  function handleCloseLogout() {
-    if (!loggingOut) {
-      setShowLogout(false);
+  let day = 0;
+  let month = 0;
+  let year = 0;
+
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(clean);
+  const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(clean);
+
+  if (dmy) {
+    day = Number(dmy[1]);
+    month = Number(dmy[2]);
+    year = Number(dmy[3]);
+  } else if (ymd) {
+    year = Number(ymd[1]);
+    month = Number(ymd[2]);
+    day = Number(ymd[3]);
+  } else {
+    return { ok: false, iso: null };
+  }
+
+  const now = new Date();
+  if (year < 1900 || year > now.getFullYear() || month < 1 || month > 12) {
+    return { ok: false, iso: null };
+  }
+
+  const dt = new Date(year, month - 1, day, 0, 0, 0, 0);
+  if (
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day ||
+    dt.getTime() > now.getTime()
+  ) {
+    return { ok: false, iso: null };
+  }
+
+  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(
+    2,
+    '0',
+  )}`;
+  return { ok: true, iso };
+}
+
+export interface ProfileInfoFormProps {
+  title: string;
+  onBack: () => void;
+  onLogin: () => void;
+}
+
+export function ProfileInfoForm({
+  title,
+  onBack,
+  onLogin,
+}: ProfileInfoFormProps) {
+  const { user, refreshProfile } = useAuth();
+  const { showToast } = useUi();
+
+  const [fullName, setFullName] = useState(user?.fullName ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [birthDateText, setBirthDateText] = useState(
+    toDisplayDate(user?.birthDate),
+  );
+  const [gender, setGender] = useState<GenderVal | null>(
+    normGender(user?.gender),
+  );
+  const [showGenderSheet, setShowGenderSheet] = useState(false);
+
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const [nameErr, setNameErr] = useState('');
+  const [phoneErr, setPhoneErr] = useState('');
+  const [birthErr, setBirthErr] = useState('');
+
+  if (!user) {
+    return (
+      <FormScreenTemplate title={title} onBack={onBack}>
+        <SystemState
+          state="empty"
+          title="Cần đăng nhập"
+          message="Đăng nhập tài khoản GiftMatch để cập nhật thông tin cá nhân của bạn."
+          actionLabel="Đăng nhập ngay"
+          onAction={onLogin}
+        />
+      </FormScreenTemplate>
+    );
+  }
+
+  async function handleSave() {
+    if (saving) {
+      return;
+    }
+
+    setErr('');
+    setNameErr('');
+    setPhoneErr('');
+    setBirthErr('');
+
+    const cleanName = fullName.trim();
+    const cleanPhone = phone.trim();
+    const parsedDate = parseBirthDate(birthDateText);
+
+    let valid = true;
+
+    if (!cleanName) {
+      setNameErr('Vui lòng nhập họ và tên.');
+      valid = false;
+    } else if (cleanName.length > 200) {
+      setNameErr('Họ và tên tối đa 200 ký tự.');
+      valid = false;
+    }
+
+    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
+      setPhoneErr('Số điện thoại không hợp lệ (VD: 0901234567).');
+      valid = false;
+    }
+
+    if (!parsedDate.ok) {
+      setBirthErr('Ngày sinh theo định dạng DD/MM/YYYY.');
+      valid = false;
+    }
+
+    if (!valid) {
+      return;
+    }
+
+    const payload: Record<string, unknown> = {
+      fullName: cleanName,
+    };
+
+    if (cleanPhone) {
+      payload.phone = cleanPhone;
+    } else if (user?.phone) {
+      payload.phone = null;
+    }
+
+    if (parsedDate.iso) {
+      payload.birthDate = parsedDate.iso;
+    } else if (user?.birthDate) {
+      payload.birthDate = null;
+    }
+
+    if (gender) {
+      payload.gender = gender;
+    } else if (user?.gender) {
+      payload.gender = null;
+    }
+
+    setSaving(true);
+    try {
+      await updateMe(payload);
+      await refreshProfile();
+      showToast('Đã cập nhật hồ sơ cá nhân.');
+      onBack();
+    } catch (e) {
+      const apiErr = parseApiErr(e);
+      setErr(apiErr.message);
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <View style={styles.headerWrap}>
-        <TopAppBar
-          title="Hồ sơ cá nhân"
-          compact
-          centerTitle
-          onBack={() => navigation.goBack()}
-          rightSlot={
-            user ? (
-              <TextLink
-                label="Sửa"
-                onPress={() => navigation.navigate('ProfileEdit')}
-              />
-            ) : undefined
-          }
+    <FormScreenTemplate
+      title={title}
+      onBack={onBack}
+      footer={
+        <Button
+          label="Lưu thay đổi"
+          variant="primary"
+          fullWidth
+          loading={saving}
+          onPress={handleSave}
+        />
+      }
+    >
+      <View style={styles.avatarBlock}>
+        <Avatar
+          name={fullName.trim() || user?.fullName || undefined}
+          uri={user?.avatarUrl ?? undefined}
+          size={72}
         />
       </View>
 
-      <ScrollView
-        style={styles.flex1}
-        contentContainerStyle={[styles.content, bottomPadStyle]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Card style={styles.profileCard}>
-          <Avatar
-            name={user?.fullName ?? undefined}
-            uri={user?.avatarUrl ?? undefined}
-            size="lg"
-          />
-          <View style={styles.profileInfo}>
-            <AppText
-              variant="h2Section"
-              color="textPrimary"
-              numberOfLines={1}
-            >
-              {user?.fullName || 'Thành viên GiftMatch'}
-            </AppText>
-            <AppText
-              variant="bodyCompact"
-              color="textSecondary"
-              numberOfLines={1}
-            >
-              {user?.email || 'Tài khoản GiftMatch'}
-            </AppText>
-            <View style={styles.badgeWrap}>
-              <Badge label="Thành viên GiftMatch" tone="muted" />
-            </View>
-          </View>
-        </Card>
+      {err ? <InlineAlert tone="error" message={err} /> : null}
 
-        <View style={styles.statsRow}>
-          <Card
-            padding={spacing[12]}
-            style={styles.kpiCard}
-            onPress={() =>
-              navigation.navigate('MainTabs', { tab: 'Recipients' })
-            }
-          >
-            <View style={styles.kpiIconTile}>
-              <Icon name="users" size="sm" color="textBrand" />
-            </View>
-            <View style={styles.kpiInfo}>
-              <AppText
-                variant="titleCard"
-                color="textPrimary"
-                tabularNums
-                numberOfLines={1}
-              >
-                {recCount} hồ sơ
-              </AppText>
-              <AppText
-                variant="caption"
-                color="textSecondary"
-                numberOfLines={1}
-              >
-                Người thân
-              </AppText>
-            </View>
-            <Icon name="chevronRight" size="xs" color="textMuted" />
-          </Card>
-
-          <Card
-            padding={spacing[12]}
-            style={styles.kpiCard}
-            onPress={() => navigation.navigate('WishlistManage')}
-          >
-            <View style={styles.kpiIconTile}>
-              <Icon name="heart" size="sm" color="textBrand" />
-            </View>
-            <View style={styles.kpiInfo}>
-              <AppText
-                variant="titleCard"
-                color="textPrimary"
-                tabularNums
-                numberOfLines={1}
-              >
-                {wishCount} món
-              </AppText>
-              <AppText
-                variant="caption"
-                color="textSecondary"
-                numberOfLines={1}
-              >
-                Wishlist
-              </AppText>
-            </View>
-            <Icon name="chevronRight" size="xs" color="textMuted" />
-          </Card>
-        </View>
-
-        <View style={styles.sectionBlock}>
-          <AppText variant="caption" color="textSecondary">
-            Tài khoản
-          </AppText>
-          <Card padding={0} style={styles.groupCard}>
-            <ListRow
-              title="Chỉnh sửa thông tin"
-              leftIcon="edit"
-              showChevron
-              flush
-              onPress={() => navigation.navigate('ProfileEdit')}
-            />
-            {showChangePw ? (
-              <>
-                <Divider />
-                <ListRow
-                  title="Đổi mật khẩu"
-                  leftIcon="lock"
-                  showChevron
-                  flush
-                  onPress={() => navigation.navigate('ChangePassword')}
-                />
-              </>
-            ) : null}
-            <Divider />
-            <ListRow
-              title="Wishlist của tôi"
-              leftIcon="heart"
-              rightSlot={
-                <Badge
-                  label={shareActive ? 'Công khai' : 'Riêng tư'}
-                  tone={shareActive ? 'success' : 'muted'}
-                />
-              }
-              showChevron
-              flush
-              onPress={() => navigation.navigate('WishlistManage')}
-            />
-            <Divider />
-            <ListRow
-              title="Lịch sử trò chuyện GiGi"
-              leftIcon="sparkles"
-              showChevron
-              flush
-              onPress={() => navigation.navigate('GigiHistory')}
-            />
-          </Card>
-        </View>
-
-        <View style={styles.sectionBlock}>
-          <AppText variant="caption" color="textSecondary">
-            An toàn & Quyền riêng tư
-          </AppText>
-          <Card padding={0} style={styles.groupCard}>
-            <ListRow
-              title="Chính sách & Điều khoản"
-              leftIcon="shield"
-              showChevron
-              flush
-              onPress={() =>
-                navigation.navigate('PrivacyTerms', { tab: 'privacy' })
-              }
-            />
-          </Card>
-        </View>
-
-        {user ? (
-          <View style={styles.logoutWrap}>
-            <Button
-              label="Đăng xuất"
-              variant="secondary"
-              fullWidth
-              leftIcon={<Icon name="logout" size="sm" color="textBrand" />}
-              style={styles.logoutBtn}
-              onPress={() => setShowLogout(true)}
-            />
-          </View>
-        ) : null}
-      </ScrollView>
-
-      <ConfirmModal
-        visible={showLogout}
-        title="Đăng xuất khỏi GiftMatch?"
-        message="Dữ liệu người thân và Wishlist của bạn vẫn được giữ nguyên khi đăng nhập lại."
-        confirmLabel="Xác nhận đăng xuất"
-        cancelLabel="Ở lại ứng dụng"
-        stackedActions
-        loading={loggingOut}
-        iconSlot={<GigiMascot variant="thinking" size={68} />}
-        onConfirm={handleLogout}
-        onCancel={handleCloseLogout}
+      <Input
+        label="Họ và tên"
+        required
+        value={fullName}
+        onChangeText={val => {
+          setFullName(val);
+          if (nameErr) {
+            setNameErr('');
+          }
+        }}
+        placeholder="Nhập họ và tên"
+        maxLength={200}
+        error={nameErr || undefined}
       />
-    </SafeAreaView>
+
+      <Input
+        label="Email"
+        readOnly
+        value={user.email ?? ''}
+        rightSlot={
+          user.email ? (
+            <Badge label="✓ Đã xác thực" tone="success" />
+          ) : undefined
+        }
+      />
+
+      <Input
+        label="Số điện thoại"
+        value={phone}
+        onChangeText={val => {
+          setPhone(val);
+          if (phoneErr) {
+            setPhoneErr('');
+          }
+        }}
+        keyboardType="phone-pad"
+        placeholder="0901234567"
+        maxLength={15}
+        style={tabularNums}
+        error={phoneErr || undefined}
+      />
+
+      <View style={styles.twoColRow}>
+        <View style={styles.colItem}>
+          <Input
+            label="Ngày sinh"
+            value={birthDateText}
+            onChangeText={val => {
+              setBirthDateText(val);
+              if (birthErr) {
+                setBirthErr('');
+              }
+            }}
+            placeholder="DD/MM/YYYY"
+            maxLength={10}
+            style={tabularNums}
+            error={birthErr || undefined}
+          />
+        </View>
+
+        <View style={styles.colItem}>
+          <View style={styles.selectWrap}>
+            <AppText variant="caption" color="textPrimary">
+              Giới tính
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Chọn giới tính"
+              onPress={() => setShowGenderSheet(true)}
+              style={({ pressed }) => [
+                styles.selectField,
+                pressed ? styles.pressed : undefined,
+              ]}
+            >
+              <AppText
+                variant="body"
+                color={gender ? 'textPrimary' : 'textMuted'}
+                numberOfLines={1}
+                style={styles.flex1}
+              >
+                {getGenderLabel(gender)}
+              </AppText>
+              <Icon name="chevronRight" size="xs" color="iconSecondary" />
+            </Pressable>
+          </View>
+        </View>
+      </View>
+
+      <BottomSheet
+        visible={showGenderSheet}
+        title="Chọn giới tính"
+        onClose={() => setShowGenderSheet(false)}
+      >
+        <View style={styles.sheetList}>
+          {GENDER_OPTIONS.map(item => (
+            <SelectionTile
+              key={item.value}
+              title={item.label}
+              selected={gender === item.value}
+              onPress={() => {
+                setGender(item.value);
+                setShowGenderSheet(false);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
+    </FormScreenTemplate>
+  );
+}
+
+export function ProfileScreen({ navigation }: Props) {
+  return (
+    <ProfileInfoForm
+      title="Thông tin hồ sơ"
+      onBack={() => navigation.goBack()}
+      onLogin={() => navigation.navigate('Login')}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-  },
   flex1: {
     flex: 1,
   },
-  headerWrap: {
-    paddingHorizontal: spacing.screenMargin,
-  },
-  content: {
-    paddingHorizontal: spacing.screenMargin,
-    paddingTop: spacing[12],
-    gap: spacing[16],
-  },
-  profileCard: {
-    flexDirection: 'row',
+  avatarBlock: {
     alignItems: 'center',
-    gap: spacing[14],
+    paddingVertical: spacing[8],
   },
-  profileInfo: {
-    flex: 1,
-    gap: spacing[4],
-  },
-  badgeWrap: {
-    marginTop: spacing[2],
-  },
-  statsRow: {
+  twoColRow: {
     flexDirection: 'row',
-    gap: spacing[10],
+    alignItems: 'flex-start',
+    gap: spacing[12],
   },
-  kpiCard: {
+  colItem: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[10],
   },
-  kpiIconTile: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
+  selectWrap: {
+    gap: spacing[6],
+    width: '100%',
+  },
+  selectField: {
+    height: componentTokens.input.height,
+    backgroundColor: componentTokens.input.bg,
+    borderRadius: componentTokens.input.radius,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
+    borderColor: componentTokens.input.border,
+    paddingHorizontal: spacing[14],
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  kpiInfo: {
-    flex: 1,
-    gap: spacing[2],
-  },
-  sectionBlock: {
     gap: spacing[8],
   },
-  groupCard: {
-    overflow: 'hidden',
+  pressed: {
+    opacity: 0.85,
   },
-  logoutWrap: {
-    paddingTop: spacing[4],
-  },
-  logoutBtn: {
-    backgroundColor: colors.errorSoft,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.borderBrandSoft,
+  sheetList: {
+    gap: spacing[10],
   },
 });

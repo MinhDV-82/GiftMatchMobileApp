@@ -45,7 +45,7 @@ const SLIDES: readonly SlideItem[] = [
     decorSvg:
       '<svg width="342" height="280" viewBox="0 0 342 280" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="171" cy="236" rx="118" ry="20" fill="#FFF0EB"/><rect x="40" y="34" width="124" height="106" rx="18" fill="#FFFFFF" stroke="#23272D" stroke-width="2.5"/><path d="M40 52 C40 42 48 34 58 34 H146 C156 34 164 42 164 52 V64 H40 V52Z" fill="#EF6B5B"/><rect x="64" y="24" width="8" height="20" rx="4" fill="#F2B544" stroke="#23272D" stroke-width="2"/><rect x="132" y="24" width="8" height="20" rx="4" fill="#F2B544" stroke="#23272D" stroke-width="2"/><circle cx="68" cy="84" r="7" fill="#F5EFE6"/><circle cx="92" cy="84" r="7" fill="#F5EFE6"/><circle cx="116" cy="84" r="7" fill="#FEF3C7" stroke="#F2B544" stroke-width="1.6"/><circle cx="140" cy="84" r="7" fill="#F5EFE6"/><circle cx="68" cy="112" r="7" fill="#F5EFE6"/><circle cx="92" cy="112" r="8" fill="#EF6B5B"/><circle cx="116" cy="112" r="7" fill="#F5EFE6"/><circle cx="140" cy="112" r="7" fill="#F5EFE6"/><path d="M276 48 A16 16 0 1 0 296 68 A12 12 0 1 1 276 48Z" fill="#F2B544" stroke="#23272D" stroke-width="2.2"/></svg>',
     title: 'Nhớ ngày quan trọng Âm & Dương',
-    desc: 'Lưu sinh nhật, kỷ niệm của người thân để được nhắc sớm trước ngày lễ.',
+    desc: 'Lưu sinh nhật, kỷ niệm của người nhận để được nhắc sớm trước ngày lễ.',
   },
   {
     variant: 'happy',

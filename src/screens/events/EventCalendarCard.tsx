@@ -225,7 +225,7 @@ export function EventCalendarCard({
           <View style={styles.legendItem}>
             <View style={styles.dotEvent} />
             <AppText variant="micro" color="textSecondary">
-              Hôm nay / Người thân
+              Hôm nay / Người nhận
             </AppText>
           </View>
           <View style={styles.legendItem}>

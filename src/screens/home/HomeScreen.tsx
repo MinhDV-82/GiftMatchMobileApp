@@ -261,7 +261,9 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
   const savedSet = new Set(wishlistItems.map(w => w.productId));
 
   const handleHeart = async (item: GiftProduct) => {
-    if (!requireAuth('Đăng nhập tài khoản để lưu món quà vào Wishlist của bạn.')) {
+    if (
+      !requireAuth('Đăng nhập tài khoản để lưu món quà vào Wishlist của bạn.')
+    ) {
       return;
     }
     try {
@@ -390,7 +392,7 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
               return;
             }
             requireAuth(
-              'Đăng nhập để lưu hồ sơ người thân và nhắc lịch quan trọng.',
+              'Đăng nhập để lưu hồ sơ người nhận và nhắc lịch quan trọng.',
               () => goTo('RecipientForm'),
             );
           }}
@@ -443,10 +445,16 @@ export function HomeScreen({ onSwitchTab }: HomeScreenProps) {
                 badgeLabel={
                   hasRec
                     ? `✦ Hợp nhất cho ${firstRecName} · 96%`
-                    : `✦ ${(homeData?.todaysMeaning?.title || 'Quà ý nghĩa hôm nay').replace(/^Ý nghĩa hôm nay:\s*/i, '')}`
+                    : `✦ ${(
+                        homeData?.todaysMeaning?.title || 'Quà ý nghĩa hôm nay'
+                      ).replace(/^Ý nghĩa hôm nay:\s*/i, '')}`
                 }
                 badgeTone="brand"
-                quote={`“${spotItem.customMeaningText || homeData?.todaysMeaning?.quote || 'Món quà nhỏ trao đúng lúc luôn ấm áp.'}”`}
+                quote={`“${
+                  spotItem.customMeaningText ||
+                  homeData?.todaysMeaning?.quote ||
+                  'Món quà nhỏ trao đúng lúc luôn ấm áp.'
+                }”`}
                 imageUri={spotItem.thumbnailUrl || undefined}
                 fallbackSource={pickFallbackImg(spotItem)}
                 onPress={() => openDetail(spotItem, true)}
