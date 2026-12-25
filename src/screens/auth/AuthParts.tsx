@@ -82,6 +82,7 @@ export function AuthLayout({
           mark === 'forgot' && styles.forgotHeader,
           mark === 'login' && styles.loginHeader,
           !mark && styles.registerHeader,
+          !mark && !onBack && styles.registerHeaderStandalone,
         ]}
       >
         {mark && <AuthMark name={mark} />}
@@ -222,6 +223,7 @@ export const styles = StyleSheet.create({
     gap: spacing[6],
   },
   registerHeader: { marginTop: spacing[2], marginBottom: spacing[8] },
+  registerHeaderStandalone: { marginTop: spacing[20] },
   forgotHeader: { marginTop: spacing[16], gap: spacing[10] },
   center: { alignItems: 'center' },
   titles: { gap: spacing[4] },
