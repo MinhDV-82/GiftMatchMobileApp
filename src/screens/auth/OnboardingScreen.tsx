@@ -80,7 +80,7 @@ export function OnboardingScreen({ navigation }: Props) {
 
     try {
       await completeOnboarding();
-      navigation.navigate('Register');
+      navigation.replace('Register');
     } catch (err) {
       showToast(parseApiErr(err).message);
     } finally {
